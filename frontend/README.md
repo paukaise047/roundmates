@@ -4,14 +4,11 @@ Frontend for the SEBA Master project (Team 54).
 
 ## Tech Stack
 
-- **TypeScript**
-- **Vue**
-- Document database backend
+- **JavaScript**
+- **React 19**
+- **Vite**
 
 ## Getting Started
-
-> The application code is not in place yet. Once the project is scaffolded, the
-> commands below will be the typical workflow.
 
 ```bash
 # Install dependencies
@@ -28,7 +25,11 @@ npm run build
 
 ```
 .
-├── Claude.md      # Guidelines for AI-assisted development
+├── roundmates/        # React app (Vite)
+│   ├── src/
+│   ├── public/
+│   └── index.html
+├── Claude.md          # Guidelines for AI-assisted development
 ├── .gitignore
 └── README.md
 ```
