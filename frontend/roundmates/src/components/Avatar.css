@@ -1,0 +1,10 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 600;
+  border: 2px solid var(--card-bg); /* white ring so overlapping avatars stay separated */
+  flex-shrink: 0;
+}
