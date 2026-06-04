@@ -83,3 +83,20 @@ How to write code for our team.
 
 - Don't add an npm package without saying what it does and why a built-in won't work.
 - Prefer one well-known library over several small ones.
+
+# 10. App structure
+
+The react app should use the following project structure
+
+```
+
+src/
+├── pages/          # route-level components, one per page
+├── components/     # reusable UI pieces (Button, Card, Navbar…)
+├── layouts/        # shared shells (e.g. with a header/sidebar)
+├── hooks/          # custom hooks
+├── lib/ or utils/  # helpers, API clients, constants
+├── assets/         # images, fonts, etc.
+├── App.jsx
+└── main.jsx
+```
