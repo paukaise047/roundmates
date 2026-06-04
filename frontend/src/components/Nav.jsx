@@ -1,23 +1,30 @@
-import './Nav.css'
-
 // Top navigation bar. The links are placeholders (href="#") for now because
 // we don't have routing or other pages yet — they will become real routes later.
 function Nav() {
   return (
-    <header className="nav">
-      <div className="nav-inner">
-        <div className="nav-brand">
-          <span className="nav-logo">R</span>
-          <span className="nav-wordmark">roundmates</span>
+    <header className="h-16 border-b border-border bg-page">
+      {/* Centered content row with the shared max width. */}
+      <div className="max-w-content h-full mx-auto px-6 flex items-center gap-8">
+        <div className="flex items-center gap-2.5">
+          <span className="w-7.5 h-7.5 rounded-lg bg-green-dark text-white font-bold flex items-center justify-center">
+            R
+          </span>
+          <span className="text-[19px] font-bold">roundmates</span>
         </div>
 
-        <nav className="nav-links">
-          <a href="#">Discover</a>
-          <a href="#">Games</a>
-          <a href="#">Friends</a>
+        {/* mr-auto pushes the links to the left and the login button to the far right. */}
+        <nav className="flex gap-7 mr-auto">
+          <a href="#" className="text-[15px] text-ink-muted hover:text-ink">Discover</a>
+          <a href="#" className="text-[15px] text-ink-muted hover:text-ink">Games</a>
+          <a href="#" className="text-[15px] text-ink-muted hover:text-ink">Friends</a>
         </nav>
 
-        <a href="#" className="nav-login">Login / Account</a>
+        <a
+          href="#"
+          className="text-sm font-medium py-2 px-4 border border-border rounded-lg hover:bg-green-soft"
+        >
+          Login / Account
+        </a>
       </div>
     </header>
   )

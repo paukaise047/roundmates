@@ -1,5 +1,4 @@
 import GameCard from './GameCard'
-import './LiveGames.css'
 
 // Hardcoded demo data for now (no backend yet). Each object is one game.
 // Later this list will come from an API call.
@@ -48,27 +47,45 @@ const games = [
 ]
 
 function LiveGames() {
+  // PLACEHOLDER faint grid pattern behind the section: two thin line gradients
+  // tiled every 40px. Kept inline because the repeating grid is hard to read as
+  // Tailwind classes; the section's base color stays the bg-green-soft class.
+  const gridPattern = {
+    backgroundImage:
+      'linear-gradient(rgba(29, 68, 54, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(29, 68, 54, 0.05) 1px, transparent 1px)',
+    backgroundSize: '40px 40px',
+  }
+
   return (
-    <section className="games">
-      <div className="games-inner">
-        <div className="games-head">
+    <section className="bg-green-soft pt-12 pb-14" style={gridPattern}>
+      <div className="max-w-content mx-auto px-6">
+        <div className="flex justify-between items-start mb-7">
           <div>
-            <span className="games-pill">Live now</span>
-            <h2 className="games-title">
+            <span className="inline-block text-[13px] font-medium text-green-dark bg-white border border-border py-1 px-3 rounded-full">
+              Live now
+            </span>
+            <h2 className="text-[34px] font-bold tracking-[-0.5px] mt-3.5 flex items-center gap-3.5 flex-wrap">
               Games happening in
-              <span className="games-city">München ✎</span>
+              <span className="text-[26px] text-white bg-green-dark py-1.5 px-4 rounded-[10px]">
+                München ✎
+              </span>
             </h2>
-            <p className="games-sub">
+            <p className="text-[15px] text-ink-muted mt-2.5">
               Tap any game to join. Sign up only takes 30 seconds.
             </p>
           </div>
-          <a href="#" className="games-seeall">See all games →</a>
+          <a
+            href="#"
+            className="text-sm font-medium text-green-dark whitespace-nowrap mt-1.5 hover:underline"
+          >
+            See all games →
+          </a>
         </div>
 
         {/* Turn the data array into one GameCard per game.
             key={game.id} lets React track each card; {...game} spreads the
             object's fields as individual props (title, time, host, ...). */}
-        <div className="games-row">
+        <div className="grid grid-cols-3 gap-5">
           {games.map((game) => (
             <GameCard key={game.id} {...game} />
           ))}

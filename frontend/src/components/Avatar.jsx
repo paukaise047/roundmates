@@ -1,12 +1,5 @@
-import './Avatar.css'
+export default function Avatar({ initials, size = 36, color = 'var(--color-green)' }) {
 
-// A round avatar showing initials on a colored circle.
-// Used for the player row and the host in GameCard.
-// `size` is in pixels (default 36). Later we can swap the initials
-// for a real photo by adding an <img> here.
-function Avatar({ initials, size = 36, color = 'var(--green)' }) {
-  // Inline style because the size/color come from props (vary per use),
-  // so they can't live in a static CSS file.
   const style = {
     width: size,
     height: size,
@@ -15,10 +8,10 @@ function Avatar({ initials, size = 36, color = 'var(--green)' }) {
   }
 
   return (
-    <span className="avatar" style={style}>
+    <span 
+      className="inline-flex items-center justify-center rounded-full text-white font-semibold border-2 border-card shrink-0"
+      style={style}>
       {initials}
     </span>
   )
 }
-
-export default Avatar

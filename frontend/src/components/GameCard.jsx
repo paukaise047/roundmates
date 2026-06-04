@@ -1,35 +1,34 @@
 import Avatar from './Avatar'
-import './GameCard.css'
 
-// One live game card. It receives a single game as props (destructured below).
-// `players` is the list of people already in; `total` is how many the game needs.
-function GameCard({ title, time, eloRange, total, players, bringing, host }) {
-  // How many open spots are left, e.g. 4 total - 3 joined = 1 open.
+export default function GameCard({ title, time, eloRange, total, players, bringing, host }) {
   const slotsOpen = total - players.length
 
-  // Build an array [0, 1, ...] for the empty "+" circles so we can map over it.
-  // Array.from with { length } makes an array of that size; we only need the index.
   const emptySlots = Array.from({ length: slotsOpen }, (_, index) => index)
 
   return (
-    <article className="card">
-      <div className="card-bar" />
+    <article className="bg-card border border-border rounded-card overflow-hidden shadow-card flex flex-col">
+      <div className="h-1 bg-green" />
 
-      <div className="card-body">
-        <div className="card-top">
+      <div className="p-4.5 flex-1">
+        <div className="flex justify-between items-start gap-2">
           <div>
-            <h3 className="card-title">{title}</h3>
-            <p className="card-meta">{time}</p>
+            <h3 className="text-base font-semibold">{title}</h3>
+            <p className="text-[13px] text-ink-muted mt-1">{time}</p>
           </div>
           {/* Only show the ELO chip if this game has a range. */}
-          {eloRange && <span className="card-elo">ELO {eloRange}</span>}
+          {eloRange && (
+            <span className="text-xs font-medium text-green-dark bg-green-soft py-1 px-2.25 rounded-full whitespace-nowrap">
+              ELO {eloRange}
+            </span>
+          )}
         </div>
 
-        <p className="card-players-label">
+        <p className="text-[13px] text-ink-muted mt-4">
           Players ({players.length}/{total})
         </p>
 
-        <div className="card-players">
+        {/* -space-x-2 pulls each avatar/slot 8px over the previous one (the stacked look). */}
+        <div className="flex items-center mt-2.5 -space-x-2">
           {players.map((player) => (
             <Avatar
               key={player.initials}
@@ -39,26 +38,38 @@ function GameCard({ title, time, eloRange, total, players, bringing, host }) {
           ))}
 
           {emptySlots.map((index) => (
-            <span key={index} className="card-slot">+</span>
+            <span
+              key={index}
+              className="w-9 h-9 rounded-full border-2 border-dashed border-border bg-page text-ink-muted inline-flex items-center justify-center text-base"
+            >
+              +
+            </span>
           ))}
 
-          <span className="card-slot-count">
+          <span className="ml-3 text-[13px] font-medium text-green-dark">
             {slotsOpen} slot{slotsOpen === 1 ? '' : 's'} open
           </span>
         </div>
 
-        {bringing && <span className="card-bringing">✓ {bringing}</span>}
+        {bringing && (
+          <span className="inline-block mt-4 text-xs text-green-dark bg-green-soft py-1.25 px-2.5 rounded-md">
+            ✓ {bringing}
+          </span>
+        )}
       </div>
 
-      <div className="card-footer">
-        <div className="card-host">
-          <Avatar initials={host.initials} size={30} color="var(--green-dark)" />
-          <span className="card-host-name">{host.name}</span>
+      <div className="border-t border-border py-3.25 px-4.5 flex items-center justify-between">
+        <div className="flex items-center gap-2.25">
+          <Avatar initials={host.initials} size={30} color="var(--color-green-dark)" />
+          <span className="text-[13px] text-ink-muted">{host.name}</span>
         </div>
-        <a href="#" className="card-join">Join game</a>
+        <a
+          href="#"
+          className="text-sm font-medium text-white bg-green-dark py-2 px-4 rounded-lg hover:bg-green"
+        >
+          Join game
+        </a>
       </div>
     </article>
   )
 }
-
-export default GameCard
