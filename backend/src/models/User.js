@@ -26,7 +26,16 @@ const userSchema = new mongoose.Schema(
     profilePictureUrl: {
       type: String,
     },
+    street: {
+      type: String,
+    },
+    postalcode: {
+      type: String,
+    },
     city: {
+      type: String,
+    },
+    country: {
       type: String,
     },
     elo: {
@@ -44,6 +53,9 @@ const userSchema = new mongoose.Schema(
     isVerified: {
       type: Boolean,
       default: false,
+    },
+    stripeCustomerId: {
+      type: String,
     },
   },
   { timestamps: true }
