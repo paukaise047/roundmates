@@ -1,4 +1,5 @@
 import Avatar from './Avatar'
+import logo from '../assets/logo.svg'
 
 // Navigation bar shown on the logged-in app pages (everything except the landing
 // page). Same shell as LandingNav, but shows the user's Avatar instead of a
@@ -10,9 +11,7 @@ export default function AppNav() {
       {/* Centered content row with the shared max width. */}
       <div className="max-w-content h-full mx-auto px-6 flex items-center gap-8">
         <div className="flex items-center gap-2.5">
-          <span className="w-7.5 h-7.5 rounded-lg bg-green-dark text-white font-bold flex items-center justify-center">
-            R
-          </span>
+          <img src={logo} alt="Roundmates Logo" className="w-7.5 h-7.5" />
           <span className="text-[19px] font-bold">roundmates</span>
         </div>
 
