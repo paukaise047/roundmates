@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
-import AppNav from "../components/AppNav"
-import Footer from "../components/Footer";
+import AppNav from "../components/layout/AppNav"
+import Footer from "../components/layout/Footer";
 
 export default function MainLayout(){
     return(

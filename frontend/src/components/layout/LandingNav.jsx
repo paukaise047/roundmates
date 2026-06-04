@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import logo from '../assets/logo.svg'
 // Navigation bar shown ONLY on the landing page (logged-out look, "Login" button).
-// The other pages use AppNav instead. <Link> navigates without a full page reload;
-// "Login" stays a placeholder since it has no page yet.
+
+import { Link } from "react-router-dom"
+
+// The other pages use AppNav instead. Links are placeholders (href="#") for now.
 function LandingNav() {
   return (
     <header className="h-16 border-b border-border bg-page">
@@ -20,12 +22,12 @@ function LandingNav() {
           <Link to="/friends" className="text-[15px] text-ink-muted hover:text-ink">Friends</Link>
         </nav>
 
-        <a
-          href="#"
+        <Link
+          to="/login"
           className="text-sm font-medium py-2 px-4 border border-border rounded-lg hover:bg-green-soft"
         >
           Login / Account
-        </a>
+        </Link>
       </div>
     </header>
   )
