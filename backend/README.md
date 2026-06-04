@@ -42,3 +42,7 @@ npm start
 - `index.js` - The main entry point of our Express application.
 - `package.json` - Contains project metadata, dependencies, and scripts.
 - `.gitignore` - Specifies intentionally untracked files that Git should ignore (e.g., `node_modules`).
+
+to run db use docker:
+
+run -d --name mongo -p 27017:27017 -v mongo-data:/data/db mongo:7
