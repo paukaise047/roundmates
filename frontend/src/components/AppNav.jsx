@@ -1,6 +1,10 @@
-// Top navigation bar. The links are placeholders (href="#") for now because
-// we don't have routing or other pages yet — they will become real routes later.
-function Nav() {
+import Avatar from './Avatar'
+
+// Navigation bar shown on the logged-in app pages (everything except the landing
+// page). Same shell as LandingNav, but shows the user's Avatar instead of a
+// "Login" button. Links are placeholders (href="#") until those routes exist.
+// PLACEHOLDER: swap links/avatar for the real app-nav Figma design.
+export default function AppNav() {
   return (
     <header className="h-16 border-b border-border bg-page">
       {/* Centered content row with the shared max width. */}
@@ -12,22 +16,15 @@ function Nav() {
           <span className="text-[19px] font-bold">roundmates</span>
         </div>
 
-        {/* mr-auto pushes the links to the left and the login button to the far right. */}
+        {/* mr-auto pushes the links to the left and the avatar to the far right. */}
         <nav className="flex gap-7 mr-auto">
           <a href="#" className="text-[15px] text-ink-muted hover:text-ink">Discover</a>
           <a href="#" className="text-[15px] text-ink-muted hover:text-ink">Games</a>
           <a href="#" className="text-[15px] text-ink-muted hover:text-ink">Friends</a>
         </nav>
 
-        <a
-          href="#"
-          className="text-sm font-medium py-2 px-4 border border-border rounded-lg hover:bg-green-soft"
-        >
-          Login / Account
-        </a>
+        <Avatar initials="LK" />
       </div>
     </header>
   )
 }
-
-export default Nav
