@@ -1,0 +1,7 @@
+{
+  // Extensions VS Code suggests when someone opens this project.
+  // "recommendations" shows a prompt; it never force-installs anything.
+  "recommendations": [
+    "bradlc.vscode-tailwindcss"
+  ]
+}

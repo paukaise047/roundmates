@@ -1,58 +1,33 @@
-/*
-  Global theme for roundmates.
-  All shared colors, spacing and fonts live here as CSS custom properties
-  (the "--name" values). Components read them with var(--name) so we only
-  ever change a color in one place. Colors were sampled from the Figma design.
-*/
-:root {
+@import "tailwindcss";
+
+@theme {
   /* Greens */
-  --green-dark: #1d4436;   /* buttons, dark bands, strong headings */
-  --green: #3d8c73;        /* accents, card top bar */
-  --green-soft: #e8f2ee;   /* light section + pill backgrounds */
-  --mint: #b2e5cc;         /* highlighted hero text */
+  --color-green-dark: #1d4436;
+  --color-green: #3d8c73;       /* accents, card top bar */
+  --color-green-soft: #e8f2ee;  /* light section + pill backgrounds */
+  --color-mint: #b2e5cc;        /* highlighted hero text */
 
   /* Neutrals */
-  --bg: #ffffff;
-  --card-bg: #ffffff;
-  --text: #1a201d;         /* default body / heading text */
-  --text-muted: #5b6b64;   /* meta text, sub-lines */
-  --border: #e2e8e4;
+  --color-bg: #ffffff;
+  --color-card-bg: #ffffff;
+  --color-text: #1a201d;        /* default body / heading text */
+  --color-text-muted: #5b6b64;  /* meta text, sub-lines */
+  --color-border: #e2e8e4;
 
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 16px rgba(0, 0, 0, 0.06);
-  --radius: 12px;
-  --maxw: 1200px;          /* shared content width, matches the design */
+  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 
-  --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 16px rgba(0, 0, 0, 0.06);
+  --radius-card: 12px;
 
-  font: 16px/1.5 var(--sans);
-  color: var(--text);
-  background: var(--bg);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --container-max-width: 1200px;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-h1,
-h2,
-h3 {
-  margin: 0;
-  color: var(--text);
-}
-
-p {
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
+@layer base {
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 }
