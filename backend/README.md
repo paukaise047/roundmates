@@ -30,7 +30,7 @@ To start the backend server with auto-reload enabled (via Nodemon), run:
 ```bash
 npm run dev
 ```
-The server should now be running, typically at `http://localhost:3000` (or the port specified in `index.js`).
+The server should now be running, typically at `http://localhost:8080` (or the port specified in `index.js`).
 
 ### 4. Production Start
 If you want to start the server normally without auto-reload:
