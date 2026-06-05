@@ -1,5 +1,46 @@
-export default function LoginPage(){
-    return(
-        <h1>Hello Login!</h1>
+import { Link } from "react-router-dom"
+import Card from "../components/Card"
+import TextField from "../components/TextField"
+import Button from "../components/Button"
+
+export default function LoginPage() {
+    // Stop the form from reloading the page on submit (no auth wired up yet).
+    function handleSubmit(event) {
+        event.preventDefault()
+    }
+
+    return (
+        <div className="flex justify-center px-6 py-20">
+            <Card className="w-full max-w-md">
+                <h1 className="text-4xl font-bold text-center mb-10">Log In</h1>
+
+                <form onSubmit={handleSubmit} className="flex flex-col">
+                    {/* The two fields sit close together. */}
+                    <div className="flex flex-col gap-4">
+                        <TextField type="email" />
+                        <TextField type="password" />
+                    </div>
+
+                    {/* self-start keeps the link at its natural width on the left. */}
+                    <Link
+                        to="/forgot-password"
+                        className="self-start mt-3 text-sm text-ink-muted underline"
+                    >
+                        Forgot Password?
+                    </Link>
+
+                    <div className="mt-6">
+                        <Button type="submit">Log In</Button>
+                    </div>
+                </form>
+
+                <p className="text-center text-sm text-ink-muted mt-6">
+                    New to roundmates?{" "}
+                    <Link to="/create-account" className="text-ink font-medium underline">
+                        Sign up now
+                    </Link>
+                </p>
+            </Card>
+        </div>
     )
 }

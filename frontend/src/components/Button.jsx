@@ -1,0 +1,16 @@
+export default function Button({variant = 'primary', size = 'wide', children, ...rest}) {
+    const base = 'rounded-lg font-semibold transition-colors'
+    const variants= {
+        primary: 'bg-green-dark text-white hover:opacity-90',
+        ghost: 'bg-transparent text-green-dark hover:bg-green-soft',
+    };
+    const sizes = {
+        wide: 'w-full px-6 py-4 text-lg',
+    };
+
+    return(
+        <button className={`${base} ${variants[variant]} ${sizes[size]}`} {...rest}>
+            {children}
+        </button>
+    )
+}

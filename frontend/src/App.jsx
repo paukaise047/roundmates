@@ -9,10 +9,12 @@ import MainLayout from "./layouts/MainLayout"
 import LoginPage from "./pages/LoginPage"
 import CreateAccountPage from "./pages/CreateAccountPage"
 import SignUpLayout from "./layouts/SignUpLayout";
+import ScrollToTop from "./components/ScrollToTop";
 
 export default function App() {
   return(
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route element={<LandingLayout />}>
           <Route path="/" element={<LandingPage />} />
