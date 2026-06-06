@@ -19,7 +19,7 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 16px rgba(0, 0, 0, 0.06);
   --radius-card: 12px;
 
-  --container-content: 1200px;  /* shared max width for nav/page content → max-w-content */
+  --container-content: 95%;     /* nearly full screen width, centered so content sits in a bit from the edges → max-w-content */
 }
 
 @layer base {
