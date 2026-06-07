@@ -1,5 +1,7 @@
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from './Avatar'
+import AvatarDropdown from './AvatarDropdown'
 import logo from '../assets/logo.svg'
 
 // Navigation bar shown on the logged-in app pages (everything except the landing
@@ -7,6 +9,23 @@ import logo from '../assets/logo.svg'
 // "Login" button. <Link> navigates without a full page reload.
 // PLACEHOLDER: swap the avatar for the real app-nav Figma design.
 export default function AppNav() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Reference to the dropdown wrapper so we can detect outside clicks
+  const dropdownRef = useRef(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []); // [] = run once on mount, not on every re-render
+
   return (
     <header className="h-16 border-b border-border bg-page">
       {/* Centered content row with the shared max width. */}
@@ -23,8 +42,14 @@ export default function AppNav() {
           <Link to="/friends" className="text-[15px] text-ink-muted hover:text-ink">Friends</Link>
         </nav>
 
-        <Avatar initials="LK" />
+        {/* Dropdown anchor: ref for outside-click detection, relative for absolute positioning */}
+        <div className="relative -mr-2" ref={dropdownRef}>
+          <button onClick={() => setMenuOpen((prev) => !prev)} className="cursor-pointer">
+            <Avatar initials="LK" size={36} />
+          </button>
+          {menuOpen && <AvatarDropdown onClose={() => setMenuOpen(false)} />}
+        </div>
       </div>
     </header>
-  )
+  );
 }

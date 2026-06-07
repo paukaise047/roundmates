@@ -1,0 +1,33 @@
+import Avatar from './Avatar';
+import { Link } from 'react-router-dom';
+
+//This component still contains dummy data -> To be replaced
+
+export default function AvatarDropdown({ onClose }) {
+  return (
+    <div className="absolute right-0 top-0 w-60 bg-white border border-[#e6e6e6] rounded-xl shadow-lg py-2 z-50">
+      <div className="flex items-center justify-between gap-2.5 pl-3.5 pr-2 h-16">
+        <div>
+          <p className="text-sm font-bold text-[#101814]">Jonas Weber</p>
+          <p className="text-xs text-[#666]">jonas@example.com</p>
+        </div>
+        <Avatar initials="JW" size={36} />
+      </div>
+
+      <div className="h-px bg-[#e6e6e6] my-1" />
+
+      <Link to="/profile" onClick={onClose} className="block px-3.5 py-2.5 text-sm text-[#101814] hover:bg-green-soft">
+        Profile
+      </Link>
+      <Link to="/settings" onClick={onClose} className="block px-3.5 py-2.5 text-sm text-[#101814] hover:bg-green-soft">
+        Settings
+      </Link>
+
+      <div className="h-px bg-[#e6e6e6] my-1" />
+
+      <button className="w-full text-left px-3.5 py-2.5 text-sm text-[#b83838] hover:bg-green-soft">
+        Sign out
+      </button>
+    </div>
+  );
+}
