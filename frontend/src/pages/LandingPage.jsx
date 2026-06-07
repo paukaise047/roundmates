@@ -1,11 +1,101 @@
 import Banner from '../components/Banner'
 import LiveGames from '../components/LiveGames'
+import Feature from '../components/Feature'
+import GameCard from '../components/GameCard'
+import HostGameCard from '../components/HostGameCard'
+import ResultCard from '../components/ResultCard'
+import FriendRequests from '../components/FriendRequests'
+
+// Data for the mock game card shown in the Matchmaking feature section.
+// 3 players out of 4 total → the card shows "1 slot open".
+const matchmakingGame = {
+  title: 'Alte Pinakothek',
+  time: 'Today · 17:00 · 1.2 km',
+  eloRange: '950–1250',
+  total: 4,
+  players: [
+    { initials: 'MR', color: '#3d8c73' },
+    { initials: 'TS', color: '#c47f3d' },
+    { initials: 'JB', color: '#4a90c4' },
+  ],
+  bringing: 'Mia is bringing the set',
+  host: { initials: 'MR', name: 'Mia R.' },
+}
+
+// Two past matches for the "Track your progress" section: one win, one loss.
+const wonMatch = {
+  place: 'Englischer Garten',
+  datetime: 'Mon, 6 May · 18:30',
+  scoreA: 21,
+  scoreB: 14,
+  result: 'win',
+  opponents: [
+    { initials: 'TK', color: '#3d8c73' },
+    { initials: 'BK', color: '#c47f3d' },
+  ],
+  names: 'Tim K., Ben K.',
+  eloDelta: '+18 ELO',
+}
+
+const lostMatch = {
+  place: 'Nymphenburger Park',
+  datetime: 'Sat, 3 May · 16:00',
+  scoreA: 12,
+  scoreB: 21,
+  result: 'loss',
+  opponents: [
+    { initials: 'LR', color: '#4a90c4' },
+    { initials: 'CJ', color: '#8a5cc4' },
+  ],
+  names: 'Lea R., Clara J.',
+  eloDelta: '−12 ELO',
+}
 
 export default function LandingPage() {
-    return(
-        <main>
-            <Banner />
-            <LiveGames />
-        </main>
-    );
+  return (
+    <main>
+      <Banner />
+      <LiveGames />
+
+      <Feature
+        eyebrow="Matchmaking"
+        title={'Find the right game,\nnot just any game.'}
+        description="Join roundnet games in your city without the hassle of messy group chats. See exactly who's playing and who's bringing the set. No endless texting, no wasted trips."
+      >
+        {/* The Matchmaking mock card is just a GameCard with this data. */}
+        <div className="w-full max-w-sm">
+          <GameCard {...matchmakingGame} />
+        </div>
+      </Feature>
+
+      <Feature
+        reverse
+        eyebrow="Host a Game"
+        title={'Set your terms.\nLet players come to you.'}
+        description="Create a game in under 30 seconds. Pick a spot on the map and either restrict your lobby to players within your ELO range or start casual games."
+      >
+        <HostGameCard />
+      </Feature>
+
+      <Feature
+        eyebrow="ELO & Rankings"
+        title={'Track your progress.\nProve your skill.'}
+        description="When hosting or joining a game, choose between Casual and ELO mode. ELO tracks your skill level. Every ELO match updates your rating automatically. Win against stronger players and climb faster."
+      >
+        <div className="flex gap-4">
+          <ResultCard {...wonMatch} />
+          <ResultCard {...lostMatch} />
+        </div>
+      </Feature>
+
+      <Feature
+        reverse
+        eyebrow="Community"
+        title={'Build your crew.\nGrow the scene.'}
+        description="Friend lists, premium players, and a shared love for the game make roundmates a community you can trust."
+      >
+        <FriendRequests />
+      </Feature>
+    </main>
+  )
 }
