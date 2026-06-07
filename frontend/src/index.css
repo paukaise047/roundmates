@@ -6,6 +6,7 @@
   --color-green: #3d8c73;       /* accents, card top bar */
   --color-green-soft: #e8f2ee;  /* light section + pill backgrounds */
   --color-mint: #b2e5cc;        /* highlighted hero text */
+  --color-loss: #d14343;        /* red accent for a lost match (bar, pill, -ELO) */
 
   /* Neutrals */
   --color-page: #ffffff;
@@ -19,7 +20,7 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 16px rgba(0, 0, 0, 0.06);
   --radius-card: 12px;
 
-  --container-content: 1200px;  /* shared max width for nav/page content → max-w-content */
+  --container-content: 95%;     /* nearly full screen width, centered so content sits in a bit from the edges → max-w-content */
 }
 
 @layer base {
@@ -29,5 +30,16 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer utilities {
+  /* Faint grid: two thin line gradients tiled every 40px. Pair with a bg color
+     class (e.g. bg-green-soft) — this only adds the lines on top of it. */
+  .bg-grid {
+    background-image:
+      linear-gradient(rgba(29, 68, 54, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(29, 68, 54, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 }

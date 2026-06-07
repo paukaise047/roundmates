@@ -1,10 +1,16 @@
+import heroPhoto from '../assets/hero.png'
+
 export default function Banner() {
-  // PLACEHOLDER background — a dark gradient standing in for the real photo.
-  // Kept as an inline style because a two-layer gradient is hard to read as
-  // Tailwind utility classes; swap this for a real background image later.
+  // Background photo with a dark gradient layered on top so the white text stays
+  // readable. Kept as an inline style because a gradient-over-image background is
+  // hard to express as Tailwind utility classes. The green-dark color is a
+  // fallback shown if the image ever fails to load.
   const background = {
-    background:
-      'linear-gradient(90deg, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.15)), linear-gradient(120deg, #2b2418, #1d4436)',
+    backgroundColor: '#1d4436',
+    backgroundImage: `linear-gradient(90deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.1)), url(${heroPhoto})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
   }
 
   return (
