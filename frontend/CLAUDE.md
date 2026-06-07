@@ -100,3 +100,7 @@ src/
 ├── App.jsx
 └── main.jsx
 ```
+
+## 11. Shared Components
+
+- **Modal** (`components/Modal.jsx`): Use this for all large popups — Host a game, Join game, Enter results, Edit profile. Do not build a new overlay from scratch. Pass `category`, `title`, `footer`, and `children` as props.
