@@ -2,6 +2,8 @@ import StatCard from '../components/StatCard';
 import Avatar from '../components/Avatar';
 import RecentGameRow from '../components/RecentGameRow';
 
+//This component still contains dummy data -> To be replaced
+
 export default function ProfilePage() {
     return (
         <main>
@@ -11,6 +13,8 @@ export default function ProfilePage() {
                 <div className="-mt-12 mb-4">
                     {/* TODO: replace hardcoded initials with real user picture if available */}
                     <Avatar initials="JW" size={96} />
+                    <h1 className="text-xl font-bold text-ink mt-3">Jonas Weber</h1>
+                    <p className="text-sm text-ink-muted mt-1">Munich · Member since May 2026</p>
                 </div>
 
                 <div className="grid grid-cols-4 gap-3 mt-6">
