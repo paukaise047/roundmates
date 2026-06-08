@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
+import { MONGODB_URI } from './config.js';
 
-const MONGOOSE_URI = 'mongodb+srv://<DB_USER>:<DB_PASSWORD>@<CLUSTER>.mongodb.net/roundmates';
-
-mongoose.connect(MONGOOSE_URI)
+mongoose.connect(MONGODB_URI)
     .then(() => console.log("Connection successful"))
     .catch(() => console.error("Connection failed"))
