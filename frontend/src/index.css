@@ -6,6 +6,7 @@
   --color-green: #3d8c73;       /* accents, card top bar */
   --color-green-soft: #e8f2ee;  /* light section + pill backgrounds */
   --color-mint: #b2e5cc;        /* highlighted hero text */
+  --color-surface: #f4f7f5;     /* faint band behind alternating feature sections */
   --color-loss: #d14343;        /* red accent for a lost match (bar, pill, -ELO) */
 
   /* Neutrals */
@@ -24,6 +25,11 @@
 }
 
 @layer base {
+  /* Smoothly animate in-page anchor jumps (e.g. the hero "How it works ›" link). */
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background: var(--color-page);
     color: var(--color-ink);

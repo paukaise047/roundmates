@@ -5,6 +5,8 @@ import GameCard from '../components/GameCard'
 import HostGameCard from '../components/HostGameCard'
 import ResultCard from '../components/ResultCard'
 import FriendRequests from '../components/FriendRequests'
+import HowItWorks from '../components/HowItWorks'
+import CtaSection from '../components/CtaSection'
 
 // Data for the mock game card shown in the Matchmaking feature section.
 // 3 players out of 4 total → the card shows "1 slot open".
@@ -70,6 +72,7 @@ export default function LandingPage() {
 
       <Feature
         reverse
+        band
         eyebrow="Host a Game"
         title={'Set your terms.\nLet players come to you.'}
         description="Create a game in under 30 seconds. Pick a spot on the map and either restrict your lobby to players within your ELO range or start casual games."
@@ -90,12 +93,16 @@ export default function LandingPage() {
 
       <Feature
         reverse
+        band
         eyebrow="Community"
         title={'Build your crew.\nGrow the scene.'}
         description="Friend lists, premium players, and a shared love for the game make roundmates a community you can trust."
       >
         <FriendRequests />
       </Feature>
+
+      <HowItWorks />
+      <CtaSection />
     </main>
   )
 }

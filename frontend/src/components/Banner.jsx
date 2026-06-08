@@ -32,7 +32,7 @@ export default function Banner() {
             Get started
           </a>
           <a
-            href="#"
+            href="#how-it-works"
             className="text-[15px] font-medium py-2.75 px-5 rounded-lg bg-white/12 text-white border border-white/40 hover:bg-white/22"
           >
             How it works ›
