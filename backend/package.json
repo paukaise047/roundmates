@@ -21,7 +21,9 @@
   "type": "module",
   "dependencies": {
     "express": "^5.2.1",
-    "mongoose": "9.6.3"
+    "mongoose": "9.6.3",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

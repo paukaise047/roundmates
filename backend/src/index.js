@@ -1,6 +1,9 @@
 import express from 'express';
 import mongoose from 'mongoose';
+import swaggerUi from 'swagger-ui-express';
 import { MONGODB_URI, PORT } from './config.js';
+import { swaggerSpec } from './swagger.js';
+import gameRoutes from './routes/gameRoutes.js';
 
 const app = express();
 
@@ -11,6 +14,12 @@ app.use(express.json());
 app.get('/', (req, res) => {
   res.send('Hello from Express!');
 });
+
+// API routes
+app.use('/api/games', gameRoutes);
+
+// Interactive API docs at http://localhost:8080/api-docs
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Connect to the database first, then start the server.
 async function start() {
