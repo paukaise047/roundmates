@@ -17,8 +17,8 @@ export default function LoginPage() {
                 <form onSubmit={handleSubmit} className="flex flex-col">
                     {/* The two fields sit close together. */}
                     <div className="flex flex-col gap-4">
-                        <TextField type="email" />
-                        <TextField type="password" />
+                        <TextField type="email" required/>
+                        <TextField type="password" required/>
                     </div>
 
                     {/* self-start keeps the link at its natural width on the left. */}

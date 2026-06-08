@@ -82,15 +82,15 @@ export default function CreateAccountPage(){
                     </div>
 
                     <div className="flex flex-col gap-2 mt-4">
-                        <TextField type="firstname" />
-                        <TextField type="lastname" />
-                        <TextField type="email" />
-                        <TextField type="phone" />
-                        <TextField type="password" />
+                        <TextField type="firstname" required/>
+                        <TextField type="lastname" required/>
+                        <TextField type="email" required/>
+                        <TextField type="phone" required/>
+                        <TextField type="password" required/>
                     </div>
                     <div className="mt-4">
                         <label className="flex items-start gap-2 text-xs">
-                            <input type="checkbox" className="mt-0.5" />
+                            <input type="checkbox" className="mt-0.5" required/>
                             <span>
                                 I hereby accept the{" "}
                                 <Link
