@@ -2,11 +2,8 @@ import { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 
 export default function TextField({ type = 'email', ...rest }) {
-    // For password fields we let the user toggle between hidden/visible text.
-    // `useState` gives us a value (`showPassword`) and a setter to flip it.
     const [showPassword, setShowPassword] = useState(false);
 
-    // Pick the leading icon and placeholder based on the `type` prop.
     const icons = {
         email: Mail,
         password: Lock,
