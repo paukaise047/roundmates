@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock,  User, Phone, Eye, EyeOff } from 'lucide-react';
 
 export default function TextField({ type = 'email', ...rest }) {
     const [showPassword, setShowPassword] = useState(false);
@@ -7,10 +7,17 @@ export default function TextField({ type = 'email', ...rest }) {
     const icons = {
         email: Mail,
         password: Lock,
+        firstname: User,
+        lastname: User,
+        phone: Phone,
     };
+
     const placeholders = {
         email: 'Email',
         password: 'Password',
+        firstname: 'First Name',
+        lastname: 'Last Name',
+        phone: 'Phone',
     };
 
     const isPassword = type === 'password';

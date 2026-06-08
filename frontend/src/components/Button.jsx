@@ -2,10 +2,11 @@ export default function Button({variant = 'primary', size = 'wide', children, ..
     const base = 'rounded-lg font-semibold transition-colors'
     const variants= {
         primary: 'bg-green-dark text-white hover:opacity-90',
-        ghost: 'bg-transparent text-green-dark hover:bg-green-soft',
+        ghost: 'bg-gray-200 text-green-dark hover:bg-green-soft',
     };
     const sizes = {
         wide: 'w-full px-6 py-4 text-lg',
+        normal: 'w-2/5 px-6 py-4 text-lg'
     };
 
     return(

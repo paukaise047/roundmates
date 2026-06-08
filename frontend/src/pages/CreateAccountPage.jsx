@@ -7,93 +7,173 @@ import Button from "../components/Button"
 import Modal from "../components/Modal"
 
 export default function CreateAccountPage(){
-    // Whether the upload popup is open.
-    const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false)
-    // The chosen image, ready to show as a preview (null until one is picked).
-    const [photoUrl, setPhotoUrl] = useState(null)
+
+    const max_file_size = 5 * 1024 * 1024
+
+    const [isModalOpen, setModalOpen] = useState(false); 
+
+    const [previewUrl, setPreviewUrl] = useState("") 
+
+    const [file, setFile] = useState(null)
 
     function handleSubmit(event) {
         event.preventDefault()
     }
 
-    function handleFileChange(event) {
-        // files is a list; we only allow one photo, so take the first.
-        const file = event.target.files[0]
-        if (!file) return
-        // createObjectURL makes a temporary in-browser URL for the file so we
-        // can preview it without uploading anywhere yet.
-        setPhotoUrl(URL.createObjectURL(file))
+    function handleFileChange(event){
+        const selectedFile = event.target.files[0]
+        if (!selectedFile) return
+        if(selectedFile.size > max_file_size) return
+
+        setFile(selectedFile)
+        setPreviewUrl(URL.createObjectURL(selectedFile))
     }
 
+    function handleFileDrop(event){
+        event.preventDefault()
+        const selectedFile = event.dataTransfer.files[0]
+
+        if (!selectedFile) return
+        if(selectedFile.size > max_file_size) return
+        
+        setFile(selectedFile)
+        setPreviewUrl(URL.createObjectURL(selectedFile))
+    }
+
+    function handleDelete(){
+        setFile(null)
+        setPreviewUrl("")
+        setModalOpen(false)
+    }
+
+
+
     return (
-        <div className="flex justify-center px-6 py-20">
+        <div className="flex-1 flex justify-center items-center px-6 py-3">
             <Card className="w-full max-w-md">
-                <h1 className="text-4xl font-bold text-center mb-10">Create Account</h1>
+                <h1 className="text-3xl font-bold text-center mb-4">Create Account</h1>
 
                 <form onSubmit={handleSubmit} className="flex flex-col">
                     {/* Profile photo: a round button that opens the upload popup. */}
-                    <div className="flex flex-col items-center gap-2 mb-8">
+                    <div className="flex flex-col items-center gap-1">
                         <button
                             type="button"
-                            onClick={() => setIsPhotoModalOpen(true)}
-                            className="w-24 h-24 rounded-full bg-green-soft flex items-center justify-center overflow-hidden"
+                            onClick={() => {setModalOpen(true)}}
+                            className="w-20 h-20 rounded-full bg-green-soft flex items-center justify-center overflow-hidden cursor-pointer"
                         >
-                            {photoUrl ? (
-                                <img src={photoUrl} alt="Profile" className="w-full h-full object-cover" />
+                            {!file ? (
+                                <Camera />
                             ) : (
-                                <Camera className="text-green-dark" size={32} />
-                            )}
+                                <img 
+                                    src={previewUrl} 
+                                    alt="Profile picture preview"
+                                    className="w-full h-full object-cover"
+                                /> 
+                            )
+                            }
                         </button>
                         <button
                             type="button"
-                            onClick={() => setIsPhotoModalOpen(true)}
-                            className="text-sm text-ink-muted underline"
+                            onClick={() => {setModalOpen(true)}}
+                            className="text-sm text-ink-muted underline cursor-pointer"
                         >
                             Upload Photo
                         </button>
                     </div>
 
-                    {/* The two fields sit close together. */}
-                    <div className="flex flex-col gap-4">
-
+                    <div className="flex flex-col gap-2 mt-4">
+                        <TextField type="firstname" />
+                        <TextField type="lastname" />
+                        <TextField type="email" />
+                        <TextField type="phone" />
+                        <TextField type="password" />
                     </div>
-
-
-                    <div className="mt-6">
+                    <div className="mt-4">
+                        <label className="flex items-start gap-2 text-xs">
+                            <input type="checkbox" className="mt-0.5" />
+                            <span>
+                                I hereby accept the{" "}
+                                <Link
+                                    to="/terms"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="underline font-medium"
+                                >terms and services</Link>
+                                {" "}of roundmates
+                            </span>
+                        </label>
+                    </div>
+                    <div className="mt-4">
                         <Button type="submit">Create Account</Button>
                     </div>
+                    <p className="text-center text-sm text-ink-muted mt-4" >
+                        Already have an account?{" "}
+                        <Link to="/login" className="text-ink font-medium underline">
+                            Log in now
+                        </Link>
+                    </p>
                 </form>
             </Card>
 
             <Modal
-                isOpen={isPhotoModalOpen}
-                onClose={() => setIsPhotoModalOpen(false)}
+                open={isModalOpen}
+                onClose={() => setModalOpen(false)}
+                category="Profile"
                 title="Upload Photo"
             >
-                <div className="flex flex-col items-center gap-4">
-                    {photoUrl && (
-                        <img
-                            src={photoUrl}
-                            alt="Preview"
-                            className="w-32 h-32 rounded-full object-cover"
-                        />
-                    )}
+                <div className="w-full max-w-lg mx-auto flex flex-col">
+                    <label
+                        htmlFor="photo-upload"
+                        className="w-full rounded-2xl border-2 border-dashed border-border bg-gray-50 hover:bg-green-soft hover:border-green transition-colors cursor-pointer flex flex-col items-center justify-center gap-3 p-10"
+                        onDragOver={(event) => {event.preventDefault()}}
+                        onDrop={(event) => (handleFileDrop(event))}
+                    >
+                        {previewUrl ? (
+                            <img
+                                src={previewUrl}
+                                alt="Selected profile picture"
+                                className="w-32 h-32 rounded-full object-cover"
+                            />
+                        ) : (
+                            <div className="w-14 h-14 rounded-full bg-green-soft flex items-center justify-center">
+                                <Camera size={26} className="text-green" />
+                            </div>
+                        )}
 
-                    {/* A <label> wrapping a hidden file input: clicking the label
-                        opens the file picker, so we don't need a ref. */}
-                    <label className="cursor-pointer rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-green-soft">
-                        Choose Image
-                        <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleFileChange}
-                            className="hidden"
-                        />
+                        <p className="text-ink font-semibold">
+                            {previewUrl ? "Photo selected" : "Drag your photo here"}
+                        </p>
+                        <p className="text-ink-muted text-sm">
+                            {previewUrl ? (
+                                "Click to choose a different one"
+                            ) : (
+                                <>or <span className="text-green underline">click to browse</span></>
+                            )}
+                        </p>
                     </label>
+                    <input
+                        id="photo-upload"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="hidden"
+                    />
+                    <p className="text-ink-muted text-xs mt-2">JPG or PNG — max. 5 MB</p>
 
-                    <Button type="button" onClick={() => setIsPhotoModalOpen(false)}>
-                        Done
-                    </Button>
+                    <div className="w-full flex items-center justify-center gap-3 mt-6">
+                        <Button 
+                            variant="ghost" size="normal"
+                            onClick={() => {handleDelete()}}
+                        >
+                            Delete
+                        </Button>
+                        <Button 
+                            variant="primary" size="normal"
+                            onClick={() => {setModalOpen(false)}}
+                        >   
+                            Save
+                        </Button>
+                    </div>
                 </div>
             </Modal>
         </div>

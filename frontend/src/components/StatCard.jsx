@@ -1,4 +1,4 @@
-export default function StatCard({ value, label }) {
+export default function StatCard() {
   return (
     <div className="relative bg-card border border-border rounded-card flex flex-col gap-[3px] shadow-card" style={{ padding: '14px 14px 16px' }}>
       <span className="font-bold text-green-dark" style={{ fontSize: '22px' }}>Test1</span>
