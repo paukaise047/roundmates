@@ -3,4 +3,5 @@ export const MONGODB_URI = 'mongodb+srv://<DB_USER>:<DB_PASSWORD>@<CLUSTER>.mong
 export const PORT = 8080;
 
 // Demo "logged-in" user until leo builds real auth.
-export const CURRENT_USER_ID = '';
+// Wait till we see the id from joshua
+export const CURRENT_USER_ID = "6a26bf11cace454de492f189";

@@ -189,6 +189,9 @@ backups/
 *.db-shm
 *.db-wal
 
+# Database seed scripts
+seed.js
+
 
 # -----------------------------------------------------------------------------
 # Docker / Containers
