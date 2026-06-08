@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import AvatarDropdown from './AvatarDropdown'
-import logo from '../assets/logo.svg'
+import AvatarDropdown from '../AvatarDropdown'
+import logo from '../../assets/logo.svg'
 import Avatar from '../Avatar'
 
 // Navigation bar shown on the logged-in app pages (everything except the landing

@@ -1,8 +1,6 @@
 import { Link } from 'react-router-dom'
-import logo from '../assets/logo.svg'
+import logo from '../../assets/logo.svg'
 // Navigation bar shown ONLY on the landing page (logged-out look, "Login" button).
-
-import { Link } from "react-router-dom"
 
 // The other pages use AppNav instead. Links are placeholders (href="#") for now.
 function LandingNav() {
