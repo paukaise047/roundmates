@@ -1,0 +1,74 @@
+import Avatar from './Avatar'
+
+// One row in the "Your Friends" list. Takes a single friend object and lays it out
+// in four columns: who they are, their ELO, their last game, and a last-5-games summary.
+// Purely presentational for now — no click handlers (this is the shell).
+export default function FriendRow({ friend }) {
+  // eloDelta drives the little arrow next to the ELO: up = green, down = red, 0 = flat/grey.
+  // We pick the symbol and color once here so the JSX below stays readable.
+  let deltaSymbol = '—'
+  let deltaColor = 'text-ink-muted'
+  let deltaValue = 0
+  if (friend.eloDelta > 0) {
+    deltaSymbol = '▲'
+    deltaColor = 'text-green'
+    deltaValue = friend.eloDelta
+  } else if (friend.eloDelta < 0) {
+    deltaSymbol = '▼'
+    deltaColor = 'text-loss'
+    // Math.abs() drops the minus sign so we show "12", not "-12", next to the ▼.
+    deltaValue = Math.abs(friend.eloDelta)
+  }
+
+  return (
+    <article className="bg-card border border-border rounded-card shadow-card px-5 py-4 flex items-center gap-6">
+      {/* Column 1: avatar + name (grows to fill the leftover space) */}
+      <div className="flex items-center gap-4 flex-1 min-w-0">
+        <Avatar initials={friend.initials} size={48} color={friend.color} />
+        <p className="font-semibold text-[17px] truncate">{friend.name}</p>
+      </div>
+
+      {/* Column 2: ELO with the trend arrow */}
+      <div className="w-28 shrink-0">
+        <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase mb-1">ELO</p>
+        <p className="font-bold text-[17px]">
+          {friend.elo}{' '}
+          <span className={`text-sm font-semibold ${deltaColor}`}>
+            {deltaSymbol} {deltaValue}
+          </span>
+        </p>
+      </div>
+
+      {/* Column 3: last game date + place */}
+      <div className="w-40 shrink-0">
+        <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase mb-1">Last game</p>
+        <p className="font-bold text-[15px]">{friend.lastGameWhen}</p>
+        <p className="text-sm text-ink-muted mt-1">{friend.lastGamePlace}</p>
+      </div>
+
+      {/* Column 4: last 5 games — W/L tally, five colored dots, and the shared-games line */}
+      <div className="w-44 shrink-0">
+        <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase mb-1">Last 5 games</p>
+        <div className="flex items-center gap-2">
+          <span className="font-bold text-[15px]">
+            <span className="text-green">{friend.wins}W</span> –{' '}
+            <span className="text-loss">{friend.losses}L</span>
+          </span>
+          <span className="flex items-center gap-1">
+            {/* One dot per result. Green for a win, red (loss color) for a loss.
+                index is fine as the key here: the list is fixed and never reordered. */}
+            {friend.results.map((result, index) => (
+              <span
+                key={index}
+                className={`w-2 h-2 rounded-full ${result === 'W' ? 'bg-green' : 'bg-loss'}`}
+              />
+            ))}
+          </span>
+        </div>
+        <p className="text-sm text-ink-muted mt-1">
+          {friend.gamesTogether} games together · {friend.winRate}% win rate
+        </p>
+      </div>
+    </article>
+  )
+}

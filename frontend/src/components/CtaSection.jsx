@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 // Closing call-to-action at the very bottom of the landing page (above the footer).
 // Centered heading, one line of copy, and a single outlined "Get started" button.
 export default function CtaSection() {
@@ -8,12 +10,12 @@ export default function CtaSection() {
           Ready for your first match?
         </h2>
         <p className="text-[17px] text-ink mt-3">Join roundmates for free</p>
-        <a
-          href="#"
+        <Link
+          to="/login"
           className="inline-block mt-6 text-[15px] font-semibold text-green-dark bg-page border border-border rounded-xl py-3 px-6 hover:bg-green-soft"
         >
           Get started →
-        </a>
+        </Link>
       </div>
     </section>
   )

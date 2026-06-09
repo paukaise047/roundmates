@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import heroPhoto from '../assets/hero.png'
 
 export default function Banner() {
@@ -25,12 +26,12 @@ export default function Banner() {
           Free matchmaking, filter by ELO and have fun.
         </p>
         <div className="flex gap-3">
-          <a
-            href="#"
+          <Link
+            to="/login"
             className="text-[15px] font-medium py-2.75 px-5 rounded-lg bg-green text-white hover:bg-green-dark"
           >
             Get started
-          </a>
+          </Link>
           <a
             href="#how-it-works"
             className="text-[15px] font-medium py-2.75 px-5 rounded-lg bg-white/12 text-white border border-white/40 hover:bg-white/22"

@@ -1,25 +1,27 @@
 import Avatar from './Avatar'
 
-// Static demo data for the community section's mock card (no backend yet).
-const requests = [
+// Static demo data, used when no `requests` prop is passed (e.g. the landing page).
+const demoRequests = [
   { initials: 'AB', name: 'Anna Brenner', mutual: 2, color: '#1a201d' },
   { initials: 'MS', name: 'Manish Shander', mutual: 0, color: '#c47f3d' },
   { initials: 'CM', name: 'Clara Mendel', mutual: 5, color: '#4a90c4' },
 ]
 
-// A marketing mock of the "Friend requests" card. The accept/reject buttons are
-// decorative here (no click handlers) — they only show what the feature looks like.
-export default function FriendRequests() {
+// The "Friend requests" card. On the landing page it shows the demo data above as a
+// marketing mock; the Friends page passes its own `requests` array. The accept/reject
+// buttons are decorative here (no click handlers) — wiring comes later with the backend.
+// `seeAllHref` is where the "See all" link points (defaults to "#").
+export default function FriendRequests({ requests = demoRequests, seeAllHref = '#' }) {
   return (
     <article className="w-full max-w-sm bg-card border border-border rounded-card shadow-card p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <h3 className="font-semibold">Friend requests</h3>
           <span className="text-xs font-medium text-white bg-green-dark w-5 h-5 inline-flex items-center justify-center rounded-full">
-            3
+            {requests.length}
           </span>
         </div>
-        <a href="#" className="text-sm font-medium text-green-dark hover:underline">
+        <a href={seeAllHref} className="text-sm font-medium text-green-dark hover:underline">
           See all
         </a>
       </div>
