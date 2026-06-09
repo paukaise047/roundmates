@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt from 'jsonwebtoken'
 
 import User  from '../models/User.js'
-import { MONGODB_URI, PORT, JWT_SECRET } from '../config.js'
+import { JWT_SECRET } from '../config.js'
 
 export async function login(req, res) {
     try {
@@ -15,18 +15,21 @@ export async function login(req, res) {
         const user = await User.findOne({email: email})
 
         if (!user) {
-            return res.status(401).json({message: 'Username or password is incorrect.'})
+            return res.status(401).json({message: 'Email or password is incorrect.'})
         } else {
-            // const correctPassword = await bcrypt.compare(password, users[0].password)
             const correctPassword = await bcrypt.compare(password, user.password)
             if(correctPassword) {
-                const sessionToken  = jwt.sign({userId : user.userId}, JWT_SECRET, {expires: '7d'})
+                const sessionToken  = jwt.sign({userId : user._id}, JWT_SECRET, {expiresIn: '7d'})
                 return res.status(200).json({message: 'Login Successful!', sessionToken: sessionToken})
             } else {
-                return res.status(401).json({message: 'Username or password is incorrect.'})
+                return res.status(401).json({message: 'Email or password is incorrect.'})
             }
         }
     } catch (error) {
+        if(error.name === 'ValidationError'){
+            return res.status(400).json({error : error.message})
+        }
+
         res.status(500).json({error: error.message });
     }
 }
@@ -56,7 +59,7 @@ export async function register(req, res) {
             profilePictureUrl : profilePictureUrl,
         })
         
-        const sessionToken  = jwt.sign({userId : newUser.userId}, JWT_SECRET, {expires: '7d'})
+        const sessionToken  = jwt.sign({userId : newUser._id}, JWT_SECRET, {expiresIn: '7d'})
         return res.status(201).json({message: 'User created successfully.', sessionToken: sessionToken})
 
     } catch(error){
