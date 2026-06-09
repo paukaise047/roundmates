@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL, CURRENT_USER_ID } from '../config'
 import { formatDayTime, initials, avatarColor } from '../lib/games'
-import MyGameCard from '../components/MyGameCard'
-import ResultCard from '../components/ResultCard'
+import MyGameCard from '../components/games/MyGameCard'
+import ResultCard from '../components/games/ResultCard'
 
 // --- Small helpers that shape one backend game into what a card needs. ---
 

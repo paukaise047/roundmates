@@ -1,4 +1,4 @@
-import Avatar from './Avatar';
+import Avatar from '../ui/Avatar';
 import { Link } from 'react-router-dom';
 
 //This component still contains dummy data -> To be replaced

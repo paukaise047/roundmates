@@ -1,4 +1,4 @@
-import Avatar from './Avatar'
+import Avatar from '../ui/Avatar'
 
 // One row in the "Your Friends" list. Takes a single friend object and lays it out
 // in four columns: who they are, their ELO, their last game, and a last-5-games summary.

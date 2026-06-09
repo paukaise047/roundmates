@@ -1,4 +1,4 @@
-import Card from "../components/Card"
+import Card from "../components/ui/Card"
 
 // Standard placeholder terms for the university project. The text is generic
 // boilerplate — not real legal advice — and lives in one array so the markup

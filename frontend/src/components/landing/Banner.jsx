@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import heroPhoto from '../assets/hero.png'
+import heroPhoto from '../../assets/hero.png'
 
 export default function Banner() {
   // Background photo with a dark gradient layered on top so the white text stays

@@ -1,12 +1,12 @@
-import Banner from '../components/Banner'
-import LiveGames from '../components/LiveGames'
-import Feature from '../components/Feature'
-import GameCard from '../components/GameCard'
-import HostGameCard from '../components/HostGameCard'
-import ResultCard from '../components/ResultCard'
-import FriendRequests from '../components/FriendRequests'
-import HowItWorks from '../components/HowItWorks'
-import CtaSection from '../components/CtaSection'
+import Banner from '../components/landing/Banner'
+import LiveGames from '../components/landing/LiveGames'
+import Feature from '../components/landing/Feature'
+import GameCard from '../components/landing/GameCard'
+import HostGameCard from '../components/landing/HostGameCard'
+import ResultCard from '../components/games/ResultCard'
+import FriendRequests from '../components/friends/FriendRequests'
+import HowItWorks from '../components/landing/HowItWorks'
+import CtaSection from '../components/landing/CtaSection'
 
 // Data for the mock game card shown in the Matchmaking feature section.
 // 3 players out of 4 total → the card shows "1 slot open".

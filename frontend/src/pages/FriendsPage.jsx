@@ -1,7 +1,7 @@
-import FriendsToolbar from '../components/FriendsToolbar'
-import FriendRow from '../components/FriendRow'
-import FriendRequests from '../components/FriendRequests'
-import FindPlayers from '../components/FindPlayers'
+import FriendsToolbar from '../components/friends/FriendsToolbar'
+import FriendRow from '../components/friends/FriendRow'
+import FriendRequests from '../components/friends/FriendRequests'
+import FindPlayers from '../components/friends/FindPlayers'
 
 // --- Mock data (no backend yet) ---------------------------------------------
 // These arrays stand in for what the API will return later. The shapes here are
