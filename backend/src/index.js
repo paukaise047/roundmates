@@ -4,6 +4,7 @@ import swaggerUi from 'swagger-ui-express';
 import { MONGODB_URI, PORT } from './config.js';
 import { swaggerSpec } from './swagger.js';
 import gameRoutes from './routes/gameRoutes.js';
+import authRoutes from './routes/authRoutes.js'
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.get('/', (req, res) => {
 });
 
 // API routes
+app.use('/api/auth', authRoutes)
 app.use('/api/games', gameRoutes);
 
 // Interactive API docs at http://localhost:8080/api-docs
