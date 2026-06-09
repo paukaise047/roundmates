@@ -23,7 +23,7 @@ export default function App() {
         <Route element={<MainLayout />}>
           <Route path="/discover" element={DiscoverPage}/>
           <Route path="/games" element={<GamesPage />} />
-          <Route path="/friends" element={FriendsPage} />
+          <Route path="/friends" element={<FriendsPage />} />
           <Route path="/profile" element={ProfilePage} />
         </Route>
         <Route element={<SignUpLayout />}>
