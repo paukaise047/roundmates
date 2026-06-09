@@ -10,7 +10,7 @@
   --color-loss: #d14343;        /* red accent for a lost match (bar, pill, -ELO) */
 
   /* Neutrals */
-  --color-page: #ffffff;
+  --color-page: #F8FAF9;
   --color-card: #ffffff;
   --color-ink: #1a201d;         /* default body / heading text */
   --color-ink-muted: #5b6b64;   /* meta text, sub-lines */
@@ -46,6 +46,15 @@
     background-image:
       linear-gradient(rgba(29, 68, 54, 0.05) 1px, transparent 1px),
       linear-gradient(90deg, rgba(29, 68, 54, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* Same faint grid, but with white-ish lines so it shows on a DARK background
+     (e.g. the live game card). Pair with a dark bg color like bg-green-dark. */
+  .bg-grid-light {
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
     background-size: 40px 40px;
   }
 }
