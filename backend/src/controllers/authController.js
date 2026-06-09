@@ -29,20 +29,31 @@ export async function login(req, res) {
     }
 }
 
-export async function register(req, resp) {
+export async function register(req, res) {
     try {
-        const {firstName, lastnName, email, password, phoneNr, profilePictureUrl} = req.body
+        const {firstName, lastName, email, password, phoneNr, profilePictureUrl} = req.body
 
-        if(!firstName || !lastnName || !email || !password || !phoneNr || !profilePictureUrl){
+        if(!firstName || !lastName || !email || !password || !phoneNr ){
             return res.status(400).json({message: 'Provided user information is incomplete.'})
         }
 
-        if(User.find({email: email}.length !== 0)){
-            return res.status(409).json({message: 'Email is already used.'})
+        const existingUser = await User.findOne({email: email})
+
+        if(existingUser){
+                        return res.status(409).json({message: 'Email is already used.'})
         }
 
+        const newUser = await User.create({
+            firstName : firstName,
+            lastName : lastName,
+            email : email,
+            password : password,
+            phoneNr : phoneNr,
+            profilePictureUrl : profilePictureUrl,
+        })
 
-
+        return res.status(201).json({message: 'User created successfully.', userId: newUser._id})
+        
     } catch(error){
         res.status(500).json({error: error.message})
     }

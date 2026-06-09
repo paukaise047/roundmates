@@ -75,7 +75,7 @@ router.post('/login', login)
  *                                  type: string
  *                                  description: URL pointing to the users uploaded profile picture.
  *          responses:
- *              200:
+ *              201:
  *                  description: Account was created successfully.
  *              400:
  *                  description: Provided user information is incomplete. 
