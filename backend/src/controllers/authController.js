@@ -17,7 +17,7 @@ export async function login(req, res) {
             return res.status(401).json({message: 'Username or password is incorrect.'})
         } else {
             // const correctPassword = await bcrypt.compare(password, users[0].password)
-            const correctPassword = password === users[0].password
+            const correctPassword = await bcrypt.compare(password, users[0].password)
             if(correctPassword) {
                 return res.status(200).json({message: 'Login Successful!'})
             } else {
@@ -43,17 +43,19 @@ export async function register(req, res) {
                         return res.status(409).json({message: 'Email is already used.'})
         }
 
+        const passwordHash = await bcrypt.hash(password, 10)
+
         const newUser = await User.create({
             firstName : firstName,
             lastName : lastName,
             email : email,
-            password : password,
+            password : passwordHash,
             phoneNr : phoneNr,
             profilePictureUrl : profilePictureUrl,
         })
 
         return res.status(201).json({message: 'User created successfully.', userId: newUser._id})
-        
+
     } catch(error){
         res.status(500).json({error: error.message})
     }
