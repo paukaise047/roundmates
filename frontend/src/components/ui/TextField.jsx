@@ -20,6 +20,14 @@ export default function TextField({ type = 'email', ...rest }) {
         phone: 'Phone',
     };
 
+    const autocompletes = {
+        email: 'email',
+        password: 'current-password',
+        firstname: 'given-name',
+        lastname: 'family-name',
+        phone: 'tel',
+    };
+
     const isPassword = type === 'password';
     // The actual <input> type: a password field becomes 'text' when revealed.
     const inputType = isPassword ? (showPassword ? 'text' : 'password') : type;
@@ -35,7 +43,9 @@ export default function TextField({ type = 'email', ...rest }) {
 
             <input
                 type={inputType}
+                name={type}
                 placeholder={placeholders[type]}
+                autoComplete={autocompletes[type]}
                 className="w-full rounded-xl border border-border py-4 pl-12 pr-12 text-base placeholder:text-ink-muted focus:border-green-dark focus:outline-none"
                 {...rest}
             />

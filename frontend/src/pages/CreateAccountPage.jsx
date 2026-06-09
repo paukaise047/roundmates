@@ -86,7 +86,7 @@ export default function CreateAccountPage(){
                         <TextField type="lastname" required/>
                         <TextField type="email" required/>
                         <TextField type="phone" required/>
-                        <TextField type="password" required/>
+                        <TextField type="password" autComplete="new-password" required/>
                     </div>
                     <div className="mt-4">
                         <label className="flex items-start gap-2 text-xs">

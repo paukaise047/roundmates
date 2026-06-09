@@ -1,12 +1,25 @@
 import { Link } from "react-router-dom"
+import { useState } from "react"
+import { BACKEND_URL } from "../../config"
 import Card from "../components/ui/Card"
 import TextField from "../components/ui/TextField"
 import Button from "../components/ui/Button"
 
 export default function LoginPage() {
+
+    const [email, setEmail] = useState("")
+    const [password, setPassword] = useState("")
     // Stop the form from reloading the page on submit (no auth wired up yet).
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault()
+        const rep = await fetch(BACKEND_URL + "/auth/login", 
+            {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body : JSON.stringify({email,password})     
+            }
+        )
+        console.log(rep)
     }
 
     return (
@@ -17,8 +30,8 @@ export default function LoginPage() {
                 <form onSubmit={handleSubmit} className="flex flex-col">
                     {/* The two fields sit close together. */}
                     <div className="flex flex-col gap-4">
-                        <TextField type="email" required/>
-                        <TextField type="password" required/>
+                        <TextField type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/>
+                        <TextField type="password" value={password} onChange={(event) => setPassword(event.target.value)} required/>
                     </div>
 
                     {/* self-start keeps the link at its natural width on the left. */}
