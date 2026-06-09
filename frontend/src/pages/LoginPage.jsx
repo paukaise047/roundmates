@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom"
-import Card from "../components/Card"
-import TextField from "../components/TextField"
-import Button from "../components/Button"
+import Card from "../components/ui/Card"
+import TextField from "../components/ui/TextField"
+import Button from "../components/ui/Button"
 
 export default function LoginPage() {
     // Stop the form from reloading the page on submit (no auth wired up yet).

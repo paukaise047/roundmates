@@ -1,10 +1,10 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Camera } from "lucide-react"
-import Card from "../components/Card"
-import TextField from "../components/TextField"
-import Button from "../components/Button"
-import Modal from "../components/Modal"
+import Card from "../components/ui/Card"
+import TextField from "../components/ui/TextField"
+import Button from "../components/ui/Button"
+import Modal from "../components/ui/Modal"
 
 export default function CreateAccountPage(){
 

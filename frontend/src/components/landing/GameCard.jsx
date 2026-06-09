@@ -1,4 +1,4 @@
-import Avatar from './Avatar'
+import Avatar from '../ui/Avatar'
 
 export default function GameCard({ title, time, eloRange, total, players, bringing, host }) {
   const slotsOpen = total - players.length

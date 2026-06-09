@@ -1,4 +1,4 @@
-import Avatar from './Avatar'
+import Avatar from '../ui/Avatar'
 
 // One past-match result card. `result` is 'win', 'loss', or missing.
 // When the result/score/ELO change aren't available yet (the backend doesn't

@@ -1,4 +1,4 @@
-import Avatar from './Avatar'
+import Avatar from '../ui/Avatar'
 
 // Static demo data, used when no `requests` prop is passed (e.g. the landing page).
 const demoRequests = [

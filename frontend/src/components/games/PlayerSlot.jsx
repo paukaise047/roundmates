@@ -1,5 +1,5 @@
-import Avatar from './Avatar'
-import { initials, avatarColor } from '../lib/games'
+import Avatar from '../ui/Avatar'
+import { initials, avatarColor } from '../../lib/games'
 
 // One player inside a featured game card: avatar + name + ELO.
 // `variant` ('live' = dark card / 'upcoming' = white card) picks the text colors.

@@ -1,5 +1,5 @@
 import { Search, UserPlus } from 'lucide-react'
-import Avatar from './Avatar'
+import Avatar from '../ui/Avatar'
 
 // Sidebar card for finding new players: a search box and a list of recent opponents
 // you can add as friends. Visual-only for now — the search and "Add" buttons don't

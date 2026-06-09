@@ -1,6 +1,6 @@
-import StatCard from '../components/StatCard';
-import Avatar from '../components/Avatar';
-import RecentGameRow from '../components/RecentGameRow';
+import StatCard from '../components/profile/StatCard';
+import Avatar from '../components/ui/Avatar';
+import RecentGameRow from '../components/profile/RecentGameRow';
 
 //This component still contains dummy data -> To be replaced
 
