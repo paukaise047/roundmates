@@ -1,7 +1,8 @@
 import bcrypt from "bcryptjs";
+import jwt from 'jsonwebtoken'
 
 import User  from '../models/User.js'
-import { MONGODB_URI, PORT } from '../config.js'
+import { MONGODB_URI, PORT, JWT_SECRET } from '../config.js'
 
 export async function login(req, res) {
     try {
@@ -11,15 +12,16 @@ export async function login(req, res) {
             return res.status(400).json({message: 'Email address or password was not provided.'})
         }
 
-        const users = await User.find({email: email})
+        const user = await User.findOne({email: email})
 
-        if (users.length === 0) {
+        if (!user) {
             return res.status(401).json({message: 'Username or password is incorrect.'})
         } else {
             // const correctPassword = await bcrypt.compare(password, users[0].password)
-            const correctPassword = await bcrypt.compare(password, users[0].password)
+            const correctPassword = await bcrypt.compare(password, user.password)
             if(correctPassword) {
-                return res.status(200).json({message: 'Login Successful!'})
+                const sessionToken  = jwt.sign({userId : user.userId}, JWT_SECRET, {expires: '7d'})
+                return res.status(200).json({message: 'Login Successful!', sessionToken: sessionToken})
             } else {
                 return res.status(401).json({message: 'Username or password is incorrect.'})
             }
@@ -40,7 +42,7 @@ export async function register(req, res) {
         const existingUser = await User.findOne({email: email})
 
         if(existingUser){
-                        return res.status(409).json({message: 'Email is already used.'})
+            return res.status(409).json({message: 'Email is already used.'})
         }
 
         const passwordHash = await bcrypt.hash(password, 10)
@@ -53,11 +55,11 @@ export async function register(req, res) {
             phoneNr : phoneNr,
             profilePictureUrl : profilePictureUrl,
         })
-
-        return res.status(201).json({message: 'User created successfully.', userId: newUser._id})
+        
+        const sessionToken  = jwt.sign({userId : newUser.userId}, JWT_SECRET, {expires: '7d'})
+        return res.status(201).json({message: 'User created successfully.', sessionToken: sessionToken})
 
     } catch(error){
         res.status(500).json({error: error.message})
     }
-
 }
