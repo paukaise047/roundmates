@@ -26,10 +26,6 @@ export async function login(req, res) {
             }
         }
     } catch (error) {
-        if(error.name === 'ValidationError'){
-            return res.status(400).json({error : error.message})
-        }
-
         res.status(500).json({error: error.message });
     }
 }
@@ -63,6 +59,10 @@ export async function register(req, res) {
         return res.status(201).json({message: 'User created successfully.', sessionToken: sessionToken})
 
     } catch(error){
+        if(error.name === 'ValidationError'){
+            return res.status(400).json({error : error.message})
+        }
+
         res.status(500).json({error: error.message})
     }
 }

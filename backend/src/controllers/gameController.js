@@ -1,5 +1,4 @@
 import GameParticipation from '../models/GameParticipation.js';
-import { CURRENT_USER_ID } from '../config.js';
 
 // These models are referenced by name inside .populate() below. Importing them
 // here makes sure Mongoose has registered each one, otherwise populate throws
@@ -9,13 +8,13 @@ import '../models/Spot.js';
 import '../models/User.js';
 
 // GET /api/games/mine
-// Returns every game the current (demo) user takes part in, including the
+// Returns every game the current user takes part in, including the
 // spot and the full list of players, so the frontend can render the page.
 export async function getMyGames(req, res) {
   try {
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
-    const myParticipations = await GameParticipation.find({ user: CURRENT_USER_ID })
+    const myParticipations = await GameParticipation.find({ user: req.userId })
       .populate({ path: 'gameSession', populate: { path: 'spot' } });
 
     // 2. Build one result object per game. For each game we also load all of

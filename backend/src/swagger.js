@@ -9,6 +9,18 @@ const options = {
       title: 'Roundmates API',
       version: '1.0.0',
     },
+    // Declare a reusable "bearer token" auth scheme. Endpoints that set
+    // `security: - bearerAuth: []` will show a lock + an "Authorize" button
+    // in Swagger UI where you paste the sessionToken from /login or /register.
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
+    },
   },
   // Files to scan for @openapi comment blocks.
   apis: ['./src/routes/*.js'],
