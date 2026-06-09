@@ -1,7 +1,9 @@
 import express from 'express';
 import mongoose from 'mongoose';
+import cors from 'cors'
 import swaggerUi from 'swagger-ui-express';
-import { MONGODB_URI, PORT } from './config.js';
+
+import { FRONTEND_URL, MONGODB_URI, PORT } from './config.js';
 import { swaggerSpec } from './swagger.js';
 import gameRoutes from './routes/gameRoutes.js';
 import authRoutes from './routes/authRoutes.js'
@@ -10,11 +12,7 @@ const app = express();
 
 // Middleware, die es deinem Server erlaubt, JSON-Daten zu empfangen (sehr wichtig für React!)
 app.use(express.json());
-
-// Eine einfache Route zum Testen
-app.get('/', (req, res) => {
-  res.send('Hello from Express!');
-});
+app.use(cors({origin: FRONTEND_URL}))
 
 // API routes
 app.use('/api/auth', authRoutes)

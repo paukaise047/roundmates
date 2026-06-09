@@ -4,6 +4,4 @@ export const PORT = 8080;
 
 export const JWT_SECRET = '<YOUR_JWT_SECRET>'
 
-// Demo "logged-in" user until leo builds real auth.
-// Wait till we see the id from joshua
-export const CURRENT_USER_ID = "6a26bf11cace454de492f189";
+export const FRONTEND_URL = 'http://localhost:5173'
