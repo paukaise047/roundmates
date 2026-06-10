@@ -10,7 +10,7 @@ function LandingNav() {
       <div className="max-w-content h-full mx-auto px-6 flex items-center gap-8">
         <div className="flex items-center gap-2.5">
           <img src={logo} alt="Roundmates Logo" className="w-7.5 h-7.5" />
-          <span className="text-[19px] font-bold">roundmates</span>
+          <span className="text-[19px] font-bold text-green-dark">roundmates</span>
         </div>
 
         {/* mr-auto pushes the links to the left and the login button to the far right. */}

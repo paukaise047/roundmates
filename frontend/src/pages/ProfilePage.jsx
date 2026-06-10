@@ -18,17 +18,17 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="grid grid-cols-4 gap-3 mt-6">
-                    <StatCard />
-                    <StatCard />
-                    <StatCard />
-                    <StatCard />
+                    <StatCard value="1050" label="ELO rating" />
+                    <StatCard value="12" label="Games played" />
+                    <StatCard value="58%" label="Win rate" />
+                    <StatCard value="+32" label="ELO this month" />
                 </div>
 
                 <div className="grid grid-cols-4 gap-3 mt-6">
-                    <StatCard />
-                    <StatCard />
-                    <StatCard />
-                    <StatCard />
+                    <StatCard value="1091" label="Peak ELO" />
+                    <StatCard value="4" label="Win streak" />
+                    <StatCard value="Top 16%" label="Global Rank" />
+                    <StatCard value="6" label="Most games in one day" />
                 </div>
 
                 <h2 className="text-lg font-semibold mt-10 mb-4">Recent Games</h2>
