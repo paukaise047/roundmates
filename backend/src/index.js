@@ -14,7 +14,7 @@ const app = express();
 
 // Middleware, die es deinem Server erlaubt, JSON-Daten zu empfangen (sehr wichtig für React!)
 app.use(express.json());
-app.use(cors({origin: FRONTEND_URL}))
+app.use(cors({origin: FRONTEND_URL, credentials: true}))
 
 // API routes
 app.use('/api/auth', authRoutes)

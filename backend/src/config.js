@@ -3,5 +3,6 @@ export const MONGODB_URI = 'mongodb+srv://<DB_USER>:<DB_PASSWORD>@<CLUSTER>.mong
 export const PORT = 8080;
 
 export const JWT_SECRET = '<YOUR_JWT_SECRET>'
+export const TOKEN_EXPIRES_IN = 60 * 60 * 24 * 7
 
 export const FRONTEND_URL = 'http://localhost:5173'

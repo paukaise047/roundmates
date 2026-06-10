@@ -9,9 +9,9 @@ const router = express.Router();
  * /api/games/mine:
  *   get:
  *     summary: Get all games the logged-in user takes part in
- *     description: Returns the user's games with their spot and player list. Used by the "My Games" page. Requires a valid session token in the Authorization header.
+ *     description: Returns the user's games with their spot and player list. Used by the "My Games" page. Requires a valid session token cookie.
  *     security:
- *       - bearerAuth: []
+ *       - cookieAuth: []
  *     responses:
  *       200:
  *         description: A list of the user's games.

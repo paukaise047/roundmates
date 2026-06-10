@@ -1,8 +1,9 @@
 import bcrypt from "bcryptjs";
 import jwt from 'jsonwebtoken'
+import { serialize } from "cookie";
 
 import User  from '../models/User.js'
-import { JWT_SECRET } from '../config.js'
+import { JWT_SECRET, TOKEN_EXPIRES_IN } from '../config.js'
 
 export async function login(req, res) {
     try {
@@ -19,14 +20,15 @@ export async function login(req, res) {
         } else {
             const correctPassword = await bcrypt.compare(password, user.password)
             if(correctPassword) {
-                const sessionToken  = jwt.sign({userId : user._id}, JWT_SECRET, {expiresIn: '7d'})
-                return res.status(200).json({message: 'Login Successful!', sessionToken: sessionToken})
+                const sessionCookie = buildSessionCookie(user._id, TOKEN_EXPIRES_IN)
+                res.setHeader('Set-Cookie', sessionCookie)
+                return res.status(200).json({message: 'Login Successful!'})
             } else {
                 return res.status(401).json({message: 'Email or password is incorrect.'})
             }
         }
     } catch (error) {
-        res.status(500).json({error: error.message });
+        res.status(500).json({message: error.message });
     }
 }
 
@@ -54,15 +56,40 @@ export async function register(req, res) {
             phoneNr : phoneNr,
             profilePictureUrl : profilePictureUrl,
         })
-        
-        const sessionToken  = jwt.sign({userId : newUser._id}, JWT_SECRET, {expiresIn: '7d'})
-        return res.status(201).json({message: 'User created successfully.', sessionToken: sessionToken})
+
+        const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN)
+        res.setHeader('Set-Cookie', sessionCookie)
+        return res.status(201).json({message: 'User created successfully.'})
 
     } catch(error){
         if(error.name === 'ValidationError'){
-            return res.status(400).json({error : error.message})
+            return res.status(400).json({message : error.message})
         }
 
-        res.status(500).json({error: error.message})
+        res.status(500).json({message: error.message})
     }
+}
+
+export function logout(req, res) {
+    // Overwrite the cookie with an empty, already-expired one (maxAge: 0).
+    // The options must match buildSessionCookie's, or the browser won't
+    // treat it as the same cookie and won't clear it.
+    const sessionCookie = buildSessionCookie('', 0)
+    res.setHeader('Set-Cookie', sessionCookie)
+    res.status(200).json({message: 'Successfully logged out.'})
+}
+
+// Signs a session JWT for the user and returns it as a serialized
+// Set-Cookie header string (an httpOnly cookie named sessionToken).
+function buildSessionCookie(userId, expiresIn) {
+    const sessionToken = jwt.sign({userId : userId}, JWT_SECRET, {expiresIn: expiresIn})
+    return serialize('sessionToken', sessionToken,
+        {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'strict',
+            maxAge: expiresIn,
+            path: '/'
+        }
+    )
 }

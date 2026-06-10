@@ -1,5 +1,5 @@
 import express from 'express';
-import { login, register } from '../controllers/authController.js'
+import { login, logout, register } from '../controllers/authController.js'
 
 const router = express.Router()
 
@@ -26,8 +26,13 @@ const router = express.Router()
  *                                  type: string
  *                                  description: user password associated with the account
  *          responses:
- *              200: 
+ *              200:
  *                  description: User was successfully logged in.
+ *                  headers:
+ *                      Set-Cookie:
+ *                          description: Session JWT stored as an httpOnly cookie named sessionToken.
+ *                          schema:
+ *                              type: string
  *              400:
  *                  description: Either email address or password were not provided.
  *              401:
@@ -77,11 +82,34 @@ router.post('/login', login)
  *          responses:
  *              201:
  *                  description: Account was created successfully.
+ *                  headers:
+ *                      Set-Cookie:
+ *                          description: Session JWT stored as an httpOnly cookie named sessionToken.
+ *                          schema:
+ *                              type: string
  *              400:
  *                  description: Provided user information is incomplete. 
  *              409:
  *                  description: Email adress is already used for another account.
  */
 router.post('/register', register)
+
+/**
+ *  @openapi
+ *  /api/auth/logout:
+ *      post:
+ *          summary : Logs out the current user.
+ *          description : Overwrites the current cookie with an new expired one.
+ *          responses:
+ *              200:
+ *                  description: Expired cookie was set successfully.
+ *                  headers:
+ *                      Set-Cookie:
+ *                          description: Session JWT stored as an httpOnly cookie named sessionToken.
+ *                          schema:
+ *                              type: string
+ * 
+ */
+router.post('/logout', logout)
 
 export default router
