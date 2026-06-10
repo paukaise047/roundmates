@@ -86,7 +86,8 @@ function buildSessionCookie(userId, expiresIn) {
     return serialize('sessionToken', sessionToken,
         {
             httpOnly: true,
-            secure: true,
+            // Currently only http and not all browsers acknowledge localhost as secure. There false for now
+            secure: false,
             sameSite: 'strict',
             maxAge: expiresIn,
             path: '/'
