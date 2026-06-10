@@ -7,6 +7,8 @@ import { FRONTEND_URL, MONGODB_URI, PORT } from './config.js';
 import { swaggerSpec } from './swagger.js';
 import gameRoutes from './routes/gameRoutes.js';
 import authRoutes from './routes/authRoutes.js'
+import userRoutes from './routes/userRoutes.js'
+import statsRoutes from './routes/statsRoutes.js'
 
 const app = express();
 
@@ -17,6 +19,8 @@ app.use(cors({origin: FRONTEND_URL}))
 // API routes
 app.use('/api/auth', authRoutes)
 app.use('/api/games', gameRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/users', statsRoutes);
 
 // Interactive API docs at http://localhost:8080/api-docs
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
