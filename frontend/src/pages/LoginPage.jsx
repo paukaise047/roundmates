@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { useState } from "react"
 import { BACKEND_URL } from "../../config"
 import Card from "../components/ui/Card"
@@ -7,9 +7,10 @@ import Button from "../components/ui/Button"
 
 export default function LoginPage() {
 
+    const navigate = useNavigate()
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
-    // Stop the form from reloading the page on submit (no auth wired up yet).
+
     async function handleSubmit(event) {
         event.preventDefault()
         const rep = await fetch(BACKEND_URL + "/auth/login", 
@@ -19,7 +20,16 @@ export default function LoginPage() {
                 body : JSON.stringify({email,password})     
             }
         )
-        console.log(rep)
+
+        const data = await rep.json()
+
+        if(!rep.ok){
+            console.log("Login failed: ", data)
+            return
+        } 
+
+        navigate('/discover', {replace: true})
+        
     }
 
     return (
