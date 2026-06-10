@@ -7,7 +7,7 @@
 //   title    — bold heading (e.g. "Host a game", "Enter results")
 //   footer   — JSX for the bottom bar (buttons, info text)
 //   children — the form / body content
-export default function Modal({ open, onClose, category, title, footer, children }) {
+export default function Modal({ open, onClose, category, title, subtitle, footer, children }) {
   if (!open) return null
 
   return (
@@ -26,6 +26,9 @@ export default function Modal({ open, onClose, category, title, footer, children
             </p>
           )}
           <h2 className="text-[22px] font-bold text-ink">{title}</h2>
+          {subtitle && (
+            <p className="text-sm text-ink-muted mt-1">{subtitle}</p>
+          )}
           <button
             onClick={onClose}
             className="absolute top-5 right-5 w-7 h-7 flex items-center justify-center rounded-full border border-border text-ink-muted hover:text-ink cursor-pointer"

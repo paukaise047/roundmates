@@ -1,0 +1,32 @@
+// One dropdown to pick a player for a single team slot. Reused 4× per round.
+// Props:
+//   value    — the currently selected player id (or '' for none)
+//   onChange — called with the new player id when the user picks someone
+//   players  — the list of players to offer
+//   tone     — 'a' (green) or 'b' (amber) so Team A/B selects look different
+function shortName(player) {
+  // "Jonas W." = first name + first letter of last name.
+  return `${player.firstName} ${player.lastName[0]}.`
+}
+
+export default function PlayerSelect({ value, onChange, players, tone }) {
+  const styles =
+    tone === 'a'
+      ? 'bg-green-soft text-green-dark'
+      : 'bg-[#fff8ed] text-[#d97706]'
+
+  return (
+    <select
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={`w-full h-9 px-3 rounded-lg text-[13px] font-medium cursor-pointer ${styles}`}
+    >
+      <option value="">Select player...</option>
+      {players.map((player) => (
+        <option key={player.id} value={player.id}>
+          {shortName(player)}
+        </option>
+      ))}
+    </select>
+  )
+}
