@@ -14,7 +14,6 @@ export default function CreateAccountPage(){
 
     const [isModalOpen, setModalOpen] = useState(false); 
 
-
     const [firstName, setFirstName] = useState("")
 
     const [lastName, setLastName] = useState("")
@@ -34,22 +33,29 @@ export default function CreateAccountPage(){
     async function handleSubmit(event) {
         event.preventDefault()
 
+        let data = new FormData()
+        data.append("firstName", firstName)
+        data.append("lastName", lastName)
+        data.append("email", email)
+        data.append("phoneNr", phoneNr)
+        data.append("password", password)
+        data.append("file", file)
 
         const rep = await fetch(BACKEND_URL + "/auth/register", 
             {
                 method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({firstName, lastName, email, phoneNr, password, profilePictureUrl : ""}),
+                body: data,
             }
         )
 
-        const data = rep.json()
+        const repData = await rep.json()
 
         if(!rep.ok){
             console.log({message: data})
             return
         }
 
+        console.log("hi")
         navigate('/discover', {replace : true})
 
     }
