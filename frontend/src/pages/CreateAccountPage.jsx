@@ -1,10 +1,12 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { Camera } from "lucide-react"
 import Card from "../components/ui/Card"
 import TextField from "../components/ui/TextField"
 import Button from "../components/ui/Button"
 import Modal from "../components/ui/Modal"
+
+import { BACKEND_URL } from "../../config"
 
 export default function CreateAccountPage(){
 
@@ -12,12 +14,44 @@ export default function CreateAccountPage(){
 
     const [isModalOpen, setModalOpen] = useState(false); 
 
-    const [previewUrl, setPreviewUrl] = useState("") 
+
+    const [firstName, setFirstName] = useState("")
+
+    const [lastName, setLastName] = useState("")
+
+    const [email, setEmail] = useState("")
+
+    const [phoneNr, setPhoneNr] = useState("")
+
+    const [password, setPassword] = useState("")
 
     const [file, setFile] = useState(null)
 
-    function handleSubmit(event) {
+    const [previewUrl, setPreviewUrl] = useState("") 
+
+    const navigate = useNavigate()
+
+    async function handleSubmit(event) {
         event.preventDefault()
+
+
+        const rep = await fetch(BACKEND_URL + "/auth/register", 
+            {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({firstName, lastName, email, phoneNr, password, profilePictureUrl : ""}),
+            }
+        )
+
+        const data = rep.json()
+
+        if(!rep.ok){
+            console.log({message: data})
+            return
+        }
+
+        navigate('/discover', {replace : true})
+
     }
 
     function handleFileChange(event){
@@ -82,11 +116,11 @@ export default function CreateAccountPage(){
                     </div>
 
                     <div className="flex flex-col gap-2 mt-4">
-                        <TextField type="firstname" required/>
-                        <TextField type="lastname" required/>
-                        <TextField type="email" required/>
-                        <TextField type="phone" required/>
-                        <TextField type="password" autComplete="new-password" required/>
+                        <TextField type="firstname" value={firstName} onChange={(event) => setFirstName(event.target.value)} required/>
+                        <TextField type="lastname" value={lastName} onChange={(event) => setLastName(event.target.value)} required/>
+                        <TextField type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/>
+                        <TextField type="phone" value={phoneNr} onChange={(event) => setPhoneNr(event.target.value)} required/>
+                        <TextField type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)}required/>
                     </div>
                     <div className="mt-4">
                         <label className="flex items-start gap-2 text-xs">
