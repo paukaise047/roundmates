@@ -2,6 +2,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors'
 import swaggerUi from 'swagger-ui-express';
+import fileUpload from 'express-fileupload';
 
 import { FRONTEND_URL, MONGODB_URI, PORT } from './config.js';
 import { swaggerSpec } from './swagger.js';
@@ -14,6 +15,7 @@ const app = express();
 
 // Middleware, die es deinem Server erlaubt, JSON-Daten zu empfangen (sehr wichtig für React!)
 app.use(express.json());
+app.use(fileUpload())
 app.use(cors({origin: FRONTEND_URL, credentials: true}))
 
 // API routes

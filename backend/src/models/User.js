@@ -28,8 +28,9 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
-    profilePictureUrl: {
-      type: String,
+    profilePicture: {
+      Data: Buffer,
+      ContentType: String,
     },
     street: {
       type: String,

@@ -24,6 +24,7 @@
     "cookie": "^1.1.1",
     "cors": "^2.8.6",
     "express": "^5.2.1",
+    "express-fileupload": "^1.5.2",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "9.6.3",
     "swagger-jsdoc": "^6.3.0",
