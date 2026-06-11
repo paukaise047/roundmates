@@ -23,6 +23,10 @@ export default function ProfilePage() {
     // Starts as null until the request comes back.
     const [user, setUser] = useState(null);
 
+    // The user's games, from /api/games/mine. Starts as an empty list so we can
+    // map over it before the request comes back.
+    const [recentGames, setRecentGames] = useState([]);
+
     // Load the stats once when the page first renders. credentials:'include'
     // sends our login cookie, which the endpoint requires.
     useEffect(() => {
@@ -83,6 +87,33 @@ export default function ProfilePage() {
         loadPremiumStats();
     }, []);
 
+    // Load the user's games once when the page first renders, newest first.
+    useEffect(() => {
+        async function loadGames() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/games/mine`, {
+                    credentials: 'include',
+                });
+                if (!response.ok) {
+                    throw new Error('Request failed');
+                }
+                const data = await response.json();
+                // Sort by date, newest first, then keep only the latest 5.
+                const newestFirst = data.sort(
+                    (a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt)
+                );
+                setRecentGames(newestFirst.slice(0, 5));
+            } catch {
+                // Leave recentGames as an empty list; we show a message below.
+            }
+        }
+        loadGames();
+    }, []);
+
+    // If the user has a city, show "City · " in front of "Member since".
+    // If not, leave it empty so we don't print "undefined · ".
+    const cityPrefix = user?.city ? `${user.city} · ` : '';
+
     return (
         <main>
             <div className="h-32 bg-green-dark" />
@@ -91,8 +122,14 @@ export default function ProfilePage() {
                 <div className="-mt-12 mb-4">
                     {/* TODO: replace hardcoded initials with real user picture if available */}
                     <Avatar initials="JW" size={96} />
-                    <h1 className="text-xl font-bold text-ink mt-3">Jonas Weber</h1>
-                    <p className="text-sm text-ink-muted mt-1">Munich · Member since May 2026</p>
+                    <h1 className="text-xl font-bold text-ink mt-3">
+                        {user ? `${user.firstName} ${user.lastName}` : '…'}
+                    </h1>
+                    <p className="text-sm text-ink-muted mt-1">
+                        {user
+                            ? `${cityPrefix}Member since ${new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
+                            : '…'}
+                    </p>
                 </div>
 
                 <div className="grid grid-cols-4 gap-3 mt-6">
@@ -112,7 +149,24 @@ export default function ProfilePage() {
                 <h2 className="text-lg font-semibold mt-10 mb-4">Recent Games</h2>
 
                 <div className="flex flex-col gap-3 mb-16 max-w-3xl">
-                    <RecentGameRow />
+                    {recentGames.length === 0 ? (
+                        <p className="text-sm text-ink-muted">No games yet.</p>
+                    ) : (
+                        recentGames.map((game) => {
+                            // Build the date label like "Sat 10 May · 17:00".
+                            const playedAt = new Date(game.scheduledAt);
+                            const weekday = playedAt.toLocaleDateString('en-US', { weekday: 'short' });
+                            const dayMonth = playedAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+                            const time = playedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                            return (
+                                <RecentGameRow
+                                    key={game.id}
+                                    spot={game.spot?.name ?? 'Unknown spot'}
+                                    time={`${weekday} ${dayMonth} · ${time}`}
+                                />
+                            );
+                        })
+                    )}
                 </div>
             </div>
         </main>
