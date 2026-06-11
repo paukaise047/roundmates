@@ -34,9 +34,9 @@ export async function login(req, res) {
 
 export async function register(req, res) {
     try {
-        const {firstName, lastName, email, password, phoneNr, profilePictureUrl} = req.body
+        const {firstName, lastName, email, password, phoneNr, profilePicture} = req.body
 
-        if(!firstName || !lastName || !email || !password || !phoneNr ){
+        if(!firstName || !lastName || !email || !password || !phoneNr || !req.files){
             return res.status(400).json({message: 'Provided user information is incomplete.'})
         }
 
@@ -54,8 +54,13 @@ export async function register(req, res) {
             email : email,
             password : passwordHash,
             phoneNr : phoneNr,
-            profilePictureUrl : profilePictureUrl,
         })
+
+        const {data, mimetype} = req.files.file
+        newUser.profilePicture.Data = data
+        newUser.profilePicture.ContentType = mimetype
+
+        await newUser.save()
 
         const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN)
         res.setHeader('Set-Cookie', sessionCookie)
