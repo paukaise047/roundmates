@@ -39,25 +39,25 @@ export default function CreateAccountPage(){
         data.append("email", email)
         data.append("phoneNr", phoneNr)
         data.append("password", password)
-        data.append("file", file)
+        if (file) data.append("file", file)
 
-        const rep = await fetch(BACKEND_URL + "/auth/register", 
-            {
-                method: "POST",
-                body: data,
+        try {
+            const rep = await fetch(BACKEND_URL + "/auth/register",
+                {
+                    method: "POST",
+                    body: data,
+                }
+            )
+
+            if(!rep.ok){
+                console.log({message: repData})
+                return
             }
-        )
 
-        const repData = await rep.json()
-
-        if(!rep.ok){
-            console.log({message: data})
-            return
+            navigate('/discover', {replace : true})
+        } catch (error) {
+            console.log({message: error})
         }
-
-        console.log("hi")
-        navigate('/discover', {replace : true})
-
     }
 
     function handleFileChange(event){
