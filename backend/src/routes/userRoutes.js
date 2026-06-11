@@ -1,5 +1,5 @@
 import express from 'express';
-import { getMe } from '../controllers/userController.js';
+import { getMe, getProfilePicture } from '../controllers/userController.js';
 import requireAuth from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -23,5 +23,27 @@ const router = express.Router();
  *         description: Something went wrong while loading the user.
  */
 router.get('/me', requireAuth, getMe);
+
+/**
+ * @openapi
+ * /api/users/{id}/picture:
+ *   get:
+ *     summary: Get a user's profile picture
+ *     description: Returns the raw image bytes stored in MongoDB. Used as img src.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: The image bytes with matching Content-Type header.
+ *       404:
+ *         description: No user or no picture stored.
+ */
+router.get('/:id/picture', getProfilePicture);
 
 export default router;
