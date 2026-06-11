@@ -17,14 +17,14 @@ const roundSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Final score of each side.
+    // Final score of each side. Not required, because a draft round may be
+    // saved before the scores are filled in. The controller checks the scores
+    // exist when the host finalizes the round ("Enter results").
     scoreTeamA: {
       type: Number,
-      required: true,
     },
     scoreTeamB: {
       type: Number,
-      required: true,
     },
 
     // The two teams that played this round (side A and side B).
@@ -38,6 +38,13 @@ const roundSchema = new mongoose.Schema(
       type: String,
       enum: ['Pending', 'Confirmed', 'Disputed'],
       default: 'Pending',
+    },
+
+    // True while the host is still entering results ("Save draft"). Set to
+    // false on "Enter results". Other players can only confirm once it is false.
+    isDraft: {
+      type: Boolean,
+      default: true,
     },
 
     // When the result became confirmed. Stays empty while still pending.
