@@ -51,7 +51,6 @@ router.post('/login', login)
  *          requestBody:
  *              required: True
  *              content:
- *                  application/json:
  *                      schema:
  *                          type: object
  *                          required:
@@ -76,9 +75,6 @@ router.post('/login', login)
  *                              phoneNr:
  *                                  type: string
  *                                  description: Phone number going to be set for the account.
- *                              profilePictureUrl:
- *                                  type: string
- *                                  description: URL pointing to the users uploaded profile picture.
  *          responses:
  *              201:
  *                  description: Account was created successfully.

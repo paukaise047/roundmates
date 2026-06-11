@@ -34,7 +34,12 @@ export async function login(req, res) {
 
 export async function register(req, res) {
     try {
+        console.log("hi")
+        console.log(req.body)
+
         const {firstName, lastName, email, password, phoneNr, profilePicture} = req.body
+
+        console.log("hello")
 
         if(!firstName || !lastName || !email || !password || !phoneNr || !req.files){
             return res.status(400).json({message: 'Provided user information is incomplete.'})
