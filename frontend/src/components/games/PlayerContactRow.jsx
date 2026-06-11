@@ -4,18 +4,18 @@ import { initials, avatarColor } from '../../lib/games'
 // One player row in the expanded card's "Players & Contact" list.
 // Left side: avatar + name (+ a "Host" badge) + ELO. Right side: email + phone.
 // `variant` ('live' = dark card / 'upcoming' = white card) picks the text colors.
-// Phone only shows when present — the backend omits it for players who didn't
-// agree to share their number, so an empty `player.phone` simply renders nothing.
+// Phone only shows when present — the backend omits `phoneNr` for players who
+// didn't agree to share their number, so a missing field simply renders nothing.
 export default function PlayerContactRow({ player, variant }) {
   const isLive = variant === 'live'
   const isYou = player.isYou
 
-  // Color of the ELO line: green when it's you, muted otherwise.
-  let eloColor
+  // Color of the "You" line: green when it's you, muted otherwise.
+  let youColor
   if (isYou) {
-    eloColor = isLive ? 'text-mint' : 'text-green'
+    youColor = isLive ? 'text-mint' : 'text-green'
   } else {
-    eloColor = isLive ? 'text-white/60' : 'text-ink-muted'
+    youColor = isLive ? 'text-white/60' : 'text-ink-muted'
   }
 
   return (
@@ -35,7 +35,7 @@ export default function PlayerContactRow({ player, variant }) {
               </span>
             )}
           </div>
-          <p className={`text-[13px] ${eloColor}`}>
+          <p className={`text-[13px] ${youColor}`}>
             {isYou ? `You · ELO ${player.elo}` : `ELO ${player.elo}`}
           </p>
         </div>
@@ -44,10 +44,10 @@ export default function PlayerContactRow({ player, variant }) {
       {/* Right: contact details, right-aligned. */}
       <div className="text-right">
         {player.email && (
-          <p className={`text-sm ${isLive ? 'text-mint' : 'text-green'}`}>{player.email}</p>
+          <p className={`text-sm ${youColor}`}>{player.email}</p>
         )}
-        {player.phone && (
-          <p className={`text-sm ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>{player.phone}</p>
+        {player.phoneNr && (
+          <p className={`text-sm ${youColor}`}>{player.phoneNr}</p>
         )}
       </div>
     </div>
