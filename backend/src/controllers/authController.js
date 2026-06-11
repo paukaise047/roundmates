@@ -34,14 +34,10 @@ export async function login(req, res) {
 
 export async function register(req, res) {
     try {
-        console.log("hi")
-        console.log(req.body)
+        const {firstName, lastName, email, password, phoneNr} = req.body
 
-        const {firstName, lastName, email, password, phoneNr, profilePicture} = req.body
-
-        console.log("hello")
-
-        if(!firstName || !lastName || !email || !password || !phoneNr || !req.files){
+        // Check the file field we actually read below (req.files.file), not just req.files.
+        if(!firstName || !lastName || !email || !password || !phoneNr || !req.files || !req.files.file){
             return res.status(400).json({message: 'Provided user information is incomplete.'})
         }
 
@@ -52,20 +48,28 @@ export async function register(req, res) {
         }
 
         const passwordHash = await bcrypt.hash(password, 10)
+        const {data, mimetype, size} = req.files.file
 
+        // Only allow images, and cap the size at 5 MB.
+        // mimetype looks like "image/png" / "image/jpeg"; size is in bytes.
+        const MAX_PICTURE_SIZE = 5 * 1024 * 1024
+        if(!mimetype.startsWith('image/')){
+            return res.status(400).json({message: 'Profile picture must be an image.'})
+        }
+        if(size > MAX_PICTURE_SIZE){
+            return res.status(400).json({message: 'Profile picture must be 5 MB or smaller.'})
+        }
+
+        // One write: the user is only saved once everything is ready,
+        // so a failure can't leave a half-created account behind.
         const newUser = await User.create({
             firstName : firstName,
             lastName : lastName,
             email : email,
             password : passwordHash,
             phoneNr : phoneNr,
+            profilePicture : { Data: data, ContentType: mimetype },
         })
-
-        const {data, mimetype} = req.files.file
-        newUser.profilePicture.Data = data
-        newUser.profilePicture.ContentType = mimetype
-
-        await newUser.save()
 
         const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN)
         res.setHeader('Set-Cookie', sessionCookie)

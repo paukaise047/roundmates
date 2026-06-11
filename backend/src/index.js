@@ -15,7 +15,9 @@ const app = express();
 
 // Middleware, die es deinem Server erlaubt, JSON-Daten zu empfangen (sehr wichtig für React!)
 app.use(express.json());
-app.use(fileUpload())
+// Cap uploads at 5 MB so a huge file isn't fully read into memory.
+// abortOnLimit makes the request fail at the limit instead of silently truncating.
+app.use(fileUpload({ limits: { fileSize: 5 * 1024 * 1024 }, abortOnLimit: true }))
 app.use(cors({origin: FRONTEND_URL, credentials: true}))
 
 // API routes
