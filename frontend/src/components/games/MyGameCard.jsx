@@ -1,5 +1,7 @@
-import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, ChevronUp, MapPin } from 'lucide-react'
 import PlayerSlot from './PlayerSlot'
+import PlayerContactRow from './PlayerContactRow'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
 const MAX_PLAYERS = 4
@@ -15,11 +17,15 @@ export default function MyGameCard({
   time,
   eloRange,
   players,
+  spot,
   bringing,
   actionLabel,
   onAction,
 }) {
   const isLive = variant === 'live'
+
+  // Whether the detail section (contacts + spot location) is open.
+  const [expanded, setExpanded] = useState(false)
 
   // Empty seats left to fill (e.g. 4 max − 3 joined = 1 open slot).
   const openSlots = MAX_PLAYERS - players.length
@@ -59,16 +65,21 @@ export default function MyGameCard({
           >
             {actionLabel}
           </button>
-          {/* "Show more" is a placeholder for now (no detail view yet). */}
+          {/* Toggles the detail section below (contacts + spot location). */}
           <button
+            onClick={() => setExpanded(!expanded)}
             className={`inline-flex items-center gap-1 text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer ${
               isLive
                 ? 'bg-white border border-white/30 text-green-dark hover:opacity-90'
                 : 'bg-green-dark text-white hover:opacity-90'
             }`}
           >
-            <ChevronDown size={16} strokeWidth={2.75} />
-            Show more
+            {expanded ? (
+              <ChevronUp size={16} strokeWidth={2.75} />
+            ) : (
+              <ChevronDown size={16} strokeWidth={2.75} />
+            )}
+            {expanded ? 'Show less' : 'Show more'}
           </button>
         </div>
       </div>
@@ -81,32 +92,80 @@ export default function MyGameCard({
         </p>
       )}
 
-      {/* Players, then one dashed slot per open seat. */}
-      <div className="flex items-center flex-wrap gap-x-8 gap-y-4 mt-6">
-        {players.map((player) => (
-          <PlayerSlot key={player.id} player={player} variant={variant} />
-        ))}
+      {/* Collapsed: compact player row + one dashed slot per open seat. */}
+      {!expanded && (
+        <div className="flex items-center flex-wrap gap-x-8 gap-y-4 mt-6">
+          {players.map((player) => (
+            <PlayerSlot key={player.id} player={player} variant={variant} />
+          ))}
 
-        {emptySlots.map((index) => (
-          <div key={index} className="flex items-center gap-2.5">
-            <span
-              className={`w-9 h-9 rounded-full border-2 border-dashed inline-flex items-center justify-center ${
-                isLive ? 'border-white/30 text-white/60' : 'border-border text-ink-muted'
+          {emptySlots.map((index) => (
+            <div key={index} className="flex items-center gap-2.5">
+              <span
+                className={`w-9 h-9 rounded-full border-2 border-dashed inline-flex items-center justify-center ${
+                  isLive ? 'border-white/30 text-white/60' : 'border-border text-ink-muted'
+                }`}
+              >
+                +
+              </span>
+              <div>
+                <p className={`text-sm font-medium ${isLive ? 'text-white' : 'text-ink'}`}>
+                  Slot open
+                </p>
+                <p className={`text-[13px] ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>
+                  Waiting…
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Expanded: two columns — players & contact on the left, spot on the right. */}
+      {expanded && (
+        <div className="grid grid-cols-2 gap-x-12 mt-8">
+          {/* Left column: contact list. */}
+          <div>
+            <p
+              className={`text-xs font-semibold uppercase tracking-wider mb-2 ${
+                isLive ? 'text-white/50' : 'text-ink-muted'
               }`}
             >
-              +
-            </span>
+              Players &amp; Contact
+            </p>
             <div>
-              <p className={`text-sm font-medium ${isLive ? 'text-white' : 'text-ink'}`}>
-                Slot open
-              </p>
-              <p className={`text-[13px] ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>
-                Waiting…
-              </p>
+              {players.map((player) => (
+                <PlayerContactRow key={player.id} player={player} variant={variant} />
+              ))}
             </div>
           </div>
-        ))}
-      </div>
+
+          {/* Right column: spot location. */}
+          <div>
+            <p
+              className={`text-xs font-semibold uppercase tracking-wider mb-2 ${
+                isLive ? 'text-white/50' : 'text-ink-muted'
+              }`}
+            >
+              Spot location
+            </p>
+            {/* Placeholder for the real map (to be wired later). */}
+            <div
+              className={`rounded-xl h-48 flex items-center justify-center ${
+                isLive ? 'bg-white/10' : 'bg-green-soft'
+              }`}
+            >
+              <MapPin size={32} className={isLive ? 'text-white/60' : 'text-green-dark'} />
+            </div>
+            <p className={`text-base font-semibold mt-3 ${isLive ? 'text-white' : 'text-ink'}`}>
+              {spot.name}
+            </p>
+            <p className={`text-sm ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>
+              {spot.address}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* "✓ … is bringing the set" — only if someone is bringing it. */}
       {bringing && (

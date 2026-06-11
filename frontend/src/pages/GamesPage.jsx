@@ -138,6 +138,7 @@ export default function GamesPage() {
                 time={formatDayTime(game.scheduledAt)}
                 eloRange={eloRange(game)}
                 players={withYouFlag(game.players)}
+                spot={game.spot}
                 bringing={bringingText(game)}
                 actionLabel="Enter results"
                 onAction={() => {}}
@@ -162,6 +163,7 @@ export default function GamesPage() {
                 time={formatDayTime(game.scheduledAt)}
                 eloRange={eloRange(game)}
                 players={withYouFlag(game.players)}
+                spot={game.spot}
                 bringing={bringingText(game)}
                 actionLabel="Leave game"
                 onAction={() => {}}
