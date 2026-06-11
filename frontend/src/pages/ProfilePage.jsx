@@ -3,10 +3,15 @@ import { API_BASE_URL } from '../config';
 import StatCard from '../components/profile/StatCard';
 import Avatar from '../components/ui/Avatar';
 import RecentGameRow from '../components/profile/RecentGameRow';
+import { useUser } from '../hooks/useUser';
 
 //This component still contains dummy data -> To be replaced
 
 export default function ProfilePage() {
+    // The logged-in user's master data comes from the shared UserContext.
+    // No need to fetch /api/users/me here — it's already loaded once at the top.
+    const user = useUser();
+
     // How many games the logged-in user has played, from /api/users/me/stats.
     // Starts as null until the request comes back.
     const [gamesPlayed, setGamesPlayed] = useState(null);
@@ -18,10 +23,6 @@ export default function ProfilePage() {
     // The user's global rank as a percentage ("Top X%"). This is a premium-only
     // stat, loaded from /api/users/me/premium-stats further below.
     const [globalRankPercent, setGlobalRankPercent] = useState(null);
-
-    // The logged-in user's master data, from /api/users/me (elo, peakElo, …).
-    // Starts as null until the request comes back.
-    const [user, setUser] = useState(null);
 
     // The user's games, from /api/games/mine. Starts as an empty list so we can
     // map over it before the request comes back.
@@ -46,25 +47,6 @@ export default function ProfilePage() {
             }
         }
         loadStats();
-    }, []);
-
-    // Load the user's master data once when the page first renders.
-    useEffect(() => {
-        async function loadUser() {
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/users/me`, {
-                    credentials: 'include',
-                });
-                if (!response.ok) {
-                    throw new Error('Request failed');
-                }
-                const data = await response.json();
-                setUser(data);
-            } catch {
-                // Leave user as null; we show "—" below in that case.
-            }
-        }
-        loadUser();
     }, []);
 
     // Load premium-only stats (e.g. global rank). For now we always load them
@@ -120,8 +102,10 @@ export default function ProfilePage() {
 
             <div className="px-16">
                 <div className="-mt-12 mb-4">
-                    {/* TODO: replace hardcoded initials with real user picture if available */}
-                    <Avatar initials="JW" size={96} />
+                    <Avatar
+                      initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ''}
+                      size={96}
+                    />
                     <h1 className="text-xl font-bold text-ink mt-3">
                         {user ? `${user.firstName} ${user.lastName}` : '…'}
                     </h1>

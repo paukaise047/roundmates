@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom'
 import AvatarDropdown from './AvatarDropdown'
 import logo from '../../assets/logo.svg'
 import Avatar from '../ui/Avatar'
+import { useUser } from '../../hooks/useUser'
 
 // Navigation bar shown on the logged-in app pages (everything except the landing
 // page). Same shell as LandingNav, but shows the user's Avatar instead of a
 // "Login" button. <Link> navigates without a full page reload.
-// PLACEHOLDER: swap the avatar for the real app-nav Figma design.
 export default function AppNav() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const user = useUser();
 
   // Reference to the dropdown wrapper so we can detect outside clicks
   const dropdownRef = useRef(null);
@@ -24,7 +25,7 @@ export default function AppNav() {
 
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []); // [] = run once on mount, not on every re-render
+  }, []);
 
   return (
     <header className="h-16 border-b border-border bg-page">
@@ -45,7 +46,10 @@ export default function AppNav() {
         {/* Dropdown anchor: ref for outside-click detection, relative for absolute positioning */}
         <div className="relative -mr-2" ref={dropdownRef}>
           <button onClick={() => setMenuOpen((prev) => !prev)} className="cursor-pointer">
-            <Avatar initials="LK" size={36} />
+            <Avatar
+              initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ''}
+              size={36}
+            />
           </button>
           {menuOpen && <AvatarDropdown onClose={() => setMenuOpen(false)} />}
         </div>

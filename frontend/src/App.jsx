@@ -11,27 +11,30 @@ import CreateAccountPage from "./pages/CreateAccountPage"
 import TermsAndServicesPage from "./pages/TermsAndServicesPage"
 import SignUpLayout from "./layouts/SignUpLayout";
 import ScrollToTop from "./components/ScrollToTop";
+import { UserProvider } from "./hooks/useUser";
 
 export default function App() {
   return(
     <BrowserRouter>
-      <ScrollToTop />
-      <Routes>
-        <Route element={<LandingLayout />}>
-          <Route path="/" element={<LandingPage />} />
-        </Route>
-        <Route element={<MainLayout />}>
-          <Route path="/discover" element={<DiscoverPage />}/>
-          <Route path="/games" element={<GamesPage />} />
-          <Route path="/friends" element={<FriendsPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-        </Route>
-        <Route element={<SignUpLayout />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/create-account" element={<CreateAccountPage />} />
-          <Route path="/terms" element={<TermsAndServicesPage />} />
-        </Route>
-      </Routes>
+      <UserProvider>
+        <ScrollToTop />
+        <Routes>
+          <Route element={<LandingLayout />}>
+            <Route path="/" element={<LandingPage />} />
+          </Route>
+          <Route element={<MainLayout />}>
+            <Route path="/discover" element={<DiscoverPage />}/>
+            <Route path="/games" element={<GamesPage />} />
+            <Route path="/friends" element={<FriendsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+          </Route>
+          <Route element={<SignUpLayout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/create-account" element={<CreateAccountPage />} />
+            <Route path="/terms" element={<TermsAndServicesPage />} />
+          </Route>
+        </Routes>
+      </UserProvider>
     </BrowserRouter>
   )
 }
