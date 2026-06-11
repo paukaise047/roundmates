@@ -27,7 +27,7 @@ export async function getMyGames(req, res) {
           const session = mine.gameSession;
 
           const allParticipants = await GameParticipation.find({ gameSession: session._id })
-            .populate('user', 'firstName lastName elo profilePictureUrl');
+            .populate('user', 'firstName lastName elo profilePictureUrl email phoneNr');
 
           return {
             id: session._id,
@@ -49,6 +49,8 @@ export async function getMyGames(req, res) {
                 profilePictureUrl: p.user.profilePictureUrl,
                 isHost: p.isHost,
                 bringsSet: p.bringsSet,
+                email: p.user.email,
+                ...(p.sharesPhoneNumber && { phoneNr: p.user.phoneNr})
               })),
           };
         })
