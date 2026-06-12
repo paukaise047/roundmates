@@ -5,6 +5,7 @@ import User from '../models/User.js';
 // the URL; it comes from req.userId, which requireAuth read from the token.
 export async function getMe(req, res) {
   try {
+
       const userdata =  await User.findById(req.userId);
 
     if (!userdata) {
@@ -15,6 +16,7 @@ export async function getMe(req, res) {
       id: userdata._id,
       firstName: userdata.firstName,
       lastName: userdata.lastName,
+      email: userdata.email,
       elo: userdata.elo,
       city: userdata.city,
       createdAt: userdata.createdAt
@@ -29,17 +31,19 @@ export async function getMe(req, res) {
 // this URL via <img src="...">, so we respond with the actual image, not JSON.
 export async function getProfilePicture(req, res) {
   try {
-    const user = await User.findBy(req.params.id);
 
-    if (!user || !user.profilePicture || !user.profilePicture.Data) {
+    const user = await User.findById(req.params.id);
+
+    if (!user || !user.profilePicture || !user.profilePicture.data) {
       return res.status(404).json({ message: 'No profile picture' });
     }
 
     // Tells the browser what kind of file is coming (e.g. image/jpeg).
     // Without this the browser does not know how to display the bytes.
-    res.set('Content-Type', user.profilePicture.ContentType);
+    res.set('Content-Type', user.profilePicture.contentType);
     // Send the raw image bytes — not JSON, actual image data.
-    res.send(user.profilePicture.Data);
+    res.send(user.profilePicture.data);
+
   } catch (error) {
     res.status(500).json({ message: 'Failed to load picture', error: error.message });
   }
