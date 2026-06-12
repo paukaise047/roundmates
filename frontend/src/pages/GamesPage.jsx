@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { API_BASE_URL, CURRENT_USER_ID } from '../config'
+import { API_BASE_URL } from '../config'
+import { useUser } from '../hooks/useUser'
 import { formatDayTime, initials, avatarColor } from '../lib/games'
 import MyGameCard from '../components/games/MyGameCard'
 import ResultCard from '../components/games/ResultCard'
@@ -36,17 +37,19 @@ function bringingText(game) {
 
 // Add an `isYou` flag to each player so the card can highlight the logged-in
 // user. (...player spreads the existing fields, then we add isYou.)
-function withYouFlag(players) {
+// `userId` is the logged-in user's id (the `/me` object's `_id`); it may be
+// undefined while the user is still loading, in which case nobody is "you" yet.
+function withYouFlag(players, userId) {
   return players.map((player) => ({
     ...player,
-    isYou: player.id === CURRENT_USER_ID,
+    isYou: player.id === userId,
   }))
 }
 
 // Map a finished game to ResultCard props. Score / result / ELO change aren't
 // in the endpoint yet, so we leave them out and ResultCard shows placeholders.
-function toResultProps(game) {
-  const opponents = game.players.filter((player) => player.id !== CURRENT_USER_ID)
+function toResultProps(game, userId) {
+  const opponents = game.players.filter((player) => player.id !== userId)
   return {
     place: game.spot.name,
     datetime: formatDayTime(game.scheduledAt),
@@ -60,6 +63,11 @@ function toResultProps(game) {
 }
 
 export default function GamesPage() {
+  // The logged-in user from the shared context (null until /me resolves).
+  // We only need their id to tell which player in each game is "you".
+  const user = useUser()
+  const userId = user?._id
+
   // State: the fetched games, a loading flag, and an error message (or null).
   const [games, setGames] = useState([])
   const [loading, setLoading] = useState(true)
@@ -137,7 +145,7 @@ export default function GamesPage() {
                 title={game.spot.name}
                 time={formatDayTime(game.scheduledAt)}
                 eloRange={eloRange(game)}
-                players={withYouFlag(game.players)}
+                players={withYouFlag(game.players, userId)}
                 spot={game.spot}
                 bringing={bringingText(game)}
                 actionLabel="Enter results"
@@ -162,7 +170,7 @@ export default function GamesPage() {
                 title={game.spot.name}
                 time={formatDayTime(game.scheduledAt)}
                 eloRange={eloRange(game)}
-                players={withYouFlag(game.players)}
+                players={withYouFlag(game.players, userId)}
                 spot={game.spot}
                 bringing={bringingText(game)}
                 actionLabel="Leave game"
@@ -181,7 +189,7 @@ export default function GamesPage() {
           </p>
           <div className="grid grid-cols-3 gap-5">
             {pastGames.map((game) => (
-              <ResultCard key={game.id} {...toResultProps(game)} />
+              <ResultCard key={game.id} {...toResultProps(game, userId)} />
             ))}
           </div>
         </section>
