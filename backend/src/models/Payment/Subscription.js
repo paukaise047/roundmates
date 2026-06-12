@@ -56,4 +56,15 @@ const subscriptionSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+subscriptionSchema.index(
+  { user: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: { $in: ["active", "past_due"] },
+    },
+    name: "one_live_subscription_per_user",
+  },
+);
+
 export default mongoose.model("Subscription", subscriptionSchema);
