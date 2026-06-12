@@ -7,30 +7,51 @@ const subscriptionSchema = new mongoose.Schema(
             ref: 'User',
             required: true
         },
-        startDate : {
-            type : Date,
-            default : Date.now,
+        plan : {
+            type : mongoose.Schema.Types.ObjectId,
+            ref : 'Plan',
+            required : true,
         },
-        endDate : {
-            type : Date,
-            default : Date.now, 
-        },
-        subscriptionType : {
+        tier : {
             type : String,
             enum : ['Free', 'Premium'],
-            default : 'Free',
+            required : true,
         },
         billingCycle : {
             type : String,
             enum : ['Monthly', 'Yearly'],
-            default : 'Monthly'
+            required : true,
         },
-        stripeID : {
+        pricePaid : {
+            type : Number,
+            required : true,
+            min : 0,
+        },
+        currency : {
             type : String,
-            default : '',
+            default : 'EUR'
         },
-        
-    }
-)
+        status : {
+            type : String,
+            enum : ['active', 'cancelled', 'expired', 'past_due'],
+            default : 'active',
+            index : true,
+        },
+        currentPeriodStart : {
+            type : Date,
+            required : true,
+        },
+        currentPeriodEnd : {
+            type : Date,
+            required : true,
+        },
+        cancelAtPeriodEnd : {
+            type : Boolean,
+            default : false,
+        },
+        cancelledAt : {
+            type : Date,
+        },
+    }, {timestamps : true})
 
 export default mongoose.model("Subscription", subscriptionSchema);
