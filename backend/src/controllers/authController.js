@@ -3,7 +3,10 @@ import jwt from "jsonwebtoken";
 import { serialize } from "cookie";
 
 import User from "../models/User.js";
+import Plan from "../models/Payment/Plan.js";
 import { JWT_SECRET, TOKEN_EXPIRES_IN } from "../config.js";
+import mongoose from "mongoose";
+import Subscription from "../models/Payment/Subscription.js";
 
 export async function login(req, res) {
   try {
@@ -80,8 +83,6 @@ export async function register(req, res) {
         .json({ message: "Profile picture must be 5 MB or smaller." });
     }
 
-    // One write: the user is only saved once everything is ready,
-    // so a failure can't leave a half-created account behind.
     const newUser = await User.create({
       firstName: firstName,
       lastName: lastName,
@@ -89,6 +90,24 @@ export async function register(req, res) {
       password: passwordHash,
       phoneNr: phoneNr,
       profilePicture: { Data: data, ContentType: mimetype },
+    });
+
+    //Create Free Subscription per default
+    const freePlan = await Plan.findOne({ name: "Free" });
+    if (!freePlan) {
+      return res
+        .status(500)
+        .json({ message: 'Default "Free" plan is not configured.' });
+    }
+
+    await Subscription.create({
+      user: newUser._id,
+      plan: freePlan._id,
+      tier: freePlan.tier,
+      billingCycle: freePlan.billingCycle,
+      pricePaid: 0,
+      currentPeriodStart: new Date(),
+      currentPeriodEnd: new Date("2099-01-01"),
     });
 
     const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN);

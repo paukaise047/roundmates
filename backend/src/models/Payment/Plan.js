@@ -15,7 +15,7 @@ const planSchema = new mongoose.Schema(
     billingCycle: {
       type: String,
       enum: ["None", "Monthly", "Yearly"],
-      requred: true,
+      required: true,
     },
     price: {
       type: Number,

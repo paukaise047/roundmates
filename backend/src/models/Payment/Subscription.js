@@ -19,7 +19,7 @@ const subscriptionSchema = new mongoose.Schema(
     },
     billingCycle: {
       type: String,
-      enum: ["Monthly", "Yearly"],
+      enum: ["None", "Monthly", "Yearly"],
       required: true,
     },
     pricePaid: {
