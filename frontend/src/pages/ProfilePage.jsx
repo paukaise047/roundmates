@@ -104,7 +104,7 @@ export default function ProfilePage() {
                 <div className="-mt-12 mb-4">
                     <Avatar
                       initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ''}
-                      src={user ? `/api/users/${user._id}/picture` : undefined}
+                      src={user ? `${API_BASE_URL}/api/users/${user.id}/picture` : undefined}
                       size={96}
                     />
                     <h1 className="text-xl font-bold text-ink mt-3">

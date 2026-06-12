@@ -48,7 +48,7 @@ export default function AppNav() {
           <button onClick={() => setMenuOpen((prev) => !prev)} className="cursor-pointer">
             <Avatar
               initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ''}
-              src={user ? `/api/users/${user._id}/picture` : undefined}
+              src={user ? `/api/users/${user.id}/picture` : undefined}
               size={36}
             />
           </button>
