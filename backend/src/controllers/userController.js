@@ -28,12 +28,12 @@ export async function getProfilePicture(req, res) {
   try {
     const user = await User.findById(req.params.id);
 
-    if (!user || !user.profilePicture || !user.profilePicture.Data) {
+    if (!user || !user.profilePicture || !user.profilePicture.data) {
       return res.status(404).json({ message: 'No profile picture' });
     }
 
-    res.set('Content-Type', user.profilePicture.ContentType);
-    res.send(user.profilePicture.Data);
+    res.set('Content-Type', user.profilePicture.contentType);
+    res.send(user.profilePicture.data);
   } catch (error) {
     res.status(500).json({ message: 'Failed to load picture', error: error.message });
   }
