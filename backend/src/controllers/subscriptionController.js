@@ -1,4 +1,4 @@
-import Subscription from "../models/Payment/Subscription";
+import Subscription from "../models/Payment/Subscription.js";
 
 export async function getMySubscription(req, res) {
   try {
