@@ -1,11 +1,11 @@
-import GameParticipation from '../models/GameParticipation.js';
+import GameParticipation from "../models/GameParticipation.js";
 
 // These models are referenced by name inside .populate() below. Importing them
 // here makes sure Mongoose has registered each one, otherwise populate throws
 // "Schema hasn't been registered for model ...".
-import '../models/GameSession.js';
-import '../models/Spot.js';
-import '../models/User.js';
+import "../models/GameSession.js";
+import "../models/Spot.js";
+import "../models/User.js";
 
 // GET /api/games/mine
 // Returns every game the current user takes part in, including the
@@ -14,8 +14,9 @@ export async function getMyGames(req, res) {
   try {
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
-    const myParticipations = await GameParticipation.find({ user: req.userId })
-      .populate({ path: 'gameSession', populate: { path: 'spot' } });
+    const myParticipations = await GameParticipation.find({
+      user: req.userId,
+    }).populate({ path: "gameSession", populate: { path: "spot" } });
 
     // 2. Build one result object per game. For each game we also load all of
     //    its participants (with a few user fields) for the player row.
@@ -26,8 +27,9 @@ export async function getMyGames(req, res) {
         .map(async (mine) => {
           const session = mine.gameSession;
 
-          const allParticipants = await GameParticipation.find({ gameSession: session._id })
-            .populate('user', 'firstName lastName elo profilePictureUrl');
+          const allParticipants = await GameParticipation.find({
+            gameSession: session._id,
+          }).populate("user", "firstName lastName elo profilePictureUrl");
 
           return {
             id: session._id,
@@ -51,11 +53,13 @@ export async function getMyGames(req, res) {
                 bringsSet: p.bringsSet,
               })),
           };
-        })
+        }),
     );
 
     res.status(200).json(games);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to load games', error: error.message });
+    res
+      .status(500)
+      .json({ message: "Failed to load games", error: error.message });
   }
 }
