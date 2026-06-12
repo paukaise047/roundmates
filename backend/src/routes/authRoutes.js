@@ -1,7 +1,7 @@
-import express from 'express';
-import { login, logout, register } from '../controllers/authController.js'
+import express from "express";
+import { login, logout, register } from "../controllers/authController.js";
 
-const router = express.Router()
+const router = express.Router();
 
 /**
  *  @openapi
@@ -37,10 +37,10 @@ const router = express.Router()
  *                  description: Either email address or password were not provided.
  *              401:
  *                  description: Either email or password were wrong.
- *              500: 
+ *              500:
  *                  description: An unexpected error occured during database access.
  */
-router.post('/login', login)
+router.post("/login", login);
 
 /**
  *  @openapi
@@ -84,11 +84,11 @@ router.post('/login', login)
  *                          schema:
  *                              type: string
  *              400:
- *                  description: Provided user information is incomplete. 
+ *                  description: Provided user information is incomplete.
  *              409:
  *                  description: Email adress is already used for another account.
  */
-router.post('/register', register)
+router.post("/register", register);
 
 /**
  *  @openapi
@@ -104,8 +104,8 @@ router.post('/register', register)
  *                          description: Session JWT stored as an httpOnly cookie named sessionToken.
  *                          schema:
  *                              type: string
- * 
+ *
  */
-router.post('/logout', logout)
+router.post("/logout", logout);
 
-export default router
+export default router;
