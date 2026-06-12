@@ -5,7 +5,6 @@ import { serialize } from "cookie";
 import User from "../models/User.js";
 import Plan from "../models/Payment/Plan.js";
 import { JWT_SECRET, TOKEN_EXPIRES_IN } from "../config.js";
-import mongoose from "mongoose";
 import Subscription from "../models/Payment/Subscription.js";
 
 export async function login(req, res) {
