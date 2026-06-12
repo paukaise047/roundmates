@@ -4,6 +4,8 @@ import { useUser } from '../hooks/useUser'
 import { formatDayTime, initials, avatarColor } from '../lib/games'
 import MyGameCard from '../components/games/MyGameCard'
 import ResultCard from '../components/games/ResultCard'
+import HostGameModal from '../components/ui/Modal'
+import { Calendar, Clock, MapPin } from 'lucide-react'
 
 // --- Small helpers that shape one backend game into what a card needs. ---
 
@@ -68,10 +70,18 @@ export default function GamesPage() {
   const user = useUser()
   const userId = user?._id
 
-  // State: the fetched games, a loading flag, and an error message (or null).
+  // State: the fetched games, a loading flag, and an error message (or null) as well as modal state.
   const [games, setGames] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Handles the "Host a game" form submission.
+  function handleSubmit(e) {
+    e.preventDefault()      // stop the browser's default page reload
+    // TODO: read form values and POST the new game to the backend.
+    setIsModalOpen(false)   // close the modal for now
+  }
 
   // Fetch the user's games once, when the page first renders. The empty [] at
   // the end means "run this effect a single time, not on every render".
@@ -116,6 +126,9 @@ export default function GamesPage() {
   const liveGames = openGames.filter((game) => isLiveNow(game.scheduledAt))
   const upcomingGames = openGames.filter((game) => !isLiveNow(game.scheduledAt))
   const pastGames = games.filter((game) => game.status === 'Finished')
+  const inputClasses = "w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink placeholder:text-ink-muted focus:outline-none focus:border-green"
+  const iconClasses = "absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
+
 
   return (
       <div className="max-w-content mx-auto px-6 py-12">
@@ -126,7 +139,9 @@ export default function GamesPage() {
           <p className="text-ink-muted mt-1">Your upcoming and past roundnet games</p>
         </div>
         {/* Placeholder action for now — will open the "Host a game" Modal later. */}
-        <button className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
+        <button 
+        onClick={() => {setIsModalOpen(true)}}
+        className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
           + Host a game
         </button>
       </div>
@@ -194,6 +209,70 @@ export default function GamesPage() {
           </div>
         </section>
       )}
+      <HostGameModal
+      open={isModalOpen}
+      onClose={() => setIsModalOpen(false)}
+      category="New session"
+      title="Host a game"
+      footer={
+        <div className="flex items-center justify-between">
+          {/* Left: summary text about the game being created. */}
+          <p className="text-sm text-ink-muted">4 players · 1 slot is yours</p>
+          {/* Right: cancel (ghost) + create (dark green pill) buttons. */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsModalOpen(false)}
+              className="text-sm font-semibold py-2.5 px-6 rounded-full border border-border text-ink hover:bg-[#f1f4f3] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSubmit}
+              className="bg-green-dark text-white text-sm font-semibold py-2.5 px-6 rounded-full hover:opacity-90 cursor-pointer"
+            >
+              Create game →
+            </button>
+          </div>
+        </div>
+      }
+      children={
+        <form
+        className='flex flex-col gap-5'
+        onSubmit={handleSubmit}>
+          <div>
+            <label className="block text-sm font-bold mb-2">When</label>
+            <div className='grid grid-cols-2 gap-3'>
+              <div className="relative">
+                <Calendar className={iconClasses} size={20} />
+                <input
+                  type='date'
+                  onClick={(e) => e.currentTarget.showPicker?.()}
+                  className={`${inputClasses} cursor-pointer`}
+                />
+              </div>
+              <div className="relative">
+                <Clock className={iconClasses} size={20} />
+                <input
+                  type='time'
+                  onClick={(e) => e.currentTarget.showPicker?.()}
+                  className={`${inputClasses} cursor-pointer`}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold mb-2">Location</label>
+            <div className="relative">
+              <MapPin className={iconClasses} size={20} />
+              <input type='text' placeholder='Englischer Garten' className={inputClasses} />
+            </div>
+          </div>
+        </form>
+        
+      }
+      >
+      </HostGameModal>
       </div>
   )
 }
