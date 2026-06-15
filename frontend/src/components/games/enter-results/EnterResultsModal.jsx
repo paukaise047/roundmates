@@ -14,9 +14,16 @@ function emptyRound() {
   return { aPlayer1: '', aPlayer2: '', bPlayer1: '', bPlayer2: '', scoreA: '', scoreB: '' }
 }
 
-export default function EnterResultsModal({ open, onClose, players = [], subtitle }) {
+// `isHost` controls which view the modal shows:
+//   true  → host can edit scores, add rounds, save draft or submit
+//   false → non-host sees read-only scores and can confirm or decline each round
+export default function EnterResultsModal({ open, onClose, players = [], subtitle, isHost = true }) {
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()])
+
+  // Non-host only: one confirmation status per round index.
+  // Values: 'confirmed', 'declined', or null (not yet chosen).
+  const [confirmations, setConfirmations] = useState({})
 
   // Add one more empty round to the end of the list.
   function addRound() {
@@ -37,6 +44,13 @@ export default function EnterResultsModal({ open, onClose, players = [], subtitl
     setRounds(next)
   }
 
+  // Non-host: set the confirmation status for one round.
+  function setConfirmation(index, status) {
+    setConfirmations({ ...confirmations, [index]: status })
+  }
+
+  // Host footer: save draft or submit all rounds.
+  // Non-host footer: confirm draft (partial) or confirm all results.
   const footer = (
     <div className="flex justify-end gap-3">
       <button
@@ -45,17 +59,30 @@ export default function EnterResultsModal({ open, onClose, players = [], subtitl
       >
         Cancel
       </button>
-      <button className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer">
-        Save draft
-      </button>
-      <button className="text-sm font-semibold py-2 px-5 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer">
-        Enter results →
-      </button>
+      {isHost ? (
+        <>
+          <button className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer">
+            Save draft
+          </button>
+          <button className="text-sm font-semibold py-2 px-5 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer">
+            Enter results →
+          </button>
+        </>
+      ) : (
+        <>
+          <button className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer">
+            Confirm draft
+          </button>
+          <button className="text-sm font-semibold py-2 px-5 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer">
+            Confirm results →
+          </button>
+        </>
+      )}
     </div>
   )
 
   return (
-    <Modal open={open} onClose={onClose} category="Match result" title="Enter results" subtitle={subtitle} footer={footer}>
+    <Modal open={open} onClose={onClose} category="Match result" title={isHost ? 'Enter results' : 'Confirm results'} subtitle={subtitle} footer={footer}>
       <div className="flex flex-col gap-4">
         {rounds.map((round, index) => (
           <RoundCard
@@ -65,18 +92,23 @@ export default function EnterResultsModal({ open, onClose, players = [], subtitl
             players={players}
             onChange={(field, value) => updateRound(index, field, value)}
             onRemove={() => removeRound(index)}
+            readOnly={!isHost}
+            confirmation={confirmations[index] ?? null}
+            onConfirm={() => setConfirmation(index, 'confirmed')}
+            onDecline={() => setConfirmation(index, 'declined')}
           />
         ))}
 
-        {/* Add one more round. */}
-        <button
-          onClick={addRound}
-          className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
-        >
-          + Add round
-        </button>
+        {/* Host only: button to add another round. */}
+        {isHost && (
+          <button
+            onClick={addRound}
+            className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
+          >
+            + Add round
+          </button>
+        )}
 
-        {/* Hint under the Add-round button (not in the footer). */}
         <p className="text-xs text-ink-muted">
           Results only count when all 4 players submit the same scores.
         </p>
