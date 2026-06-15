@@ -10,6 +10,7 @@ import gameRoutes from './routes/gameRoutes.js';
 import authRoutes from './routes/authRoutes.js'
 import userRoutes from './routes/userRoutes.js'
 import statsRoutes from './routes/statsRoutes.js'
+import roundRoutes from './routes/roundRoutes.js'
 
 const app = express();
 
@@ -23,6 +24,8 @@ app.use('/api/auth', authRoutes)
 app.use('/api/games', gameRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/users', statsRoutes);
+// Nested under /api/games/:gameId/rounds so the controller can read gameId.
+app.use('/api/games/:gameId/rounds', roundRoutes);
 
 // Interactive API docs at http://localhost:8080/api-docs
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
