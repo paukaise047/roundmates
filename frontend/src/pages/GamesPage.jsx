@@ -4,6 +4,7 @@ import { useUser } from '../hooks/useUser'
 import { formatDayTime, initials, avatarColor } from '../lib/games'
 import MyGameCard from '../components/games/MyGameCard'
 import ResultCard from '../components/games/ResultCard'
+import EnterResultsModal from '../components/games/enter-results/EnterResultsModal'
 
 // --- Small helpers that shape one backend game into what a card needs. ---
 
@@ -72,6 +73,9 @@ export default function GamesPage() {
   const [games, setGames] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
+  // The game whose modal is currently open, or null if no modal is shown.
+  const [activeGame, setActiveGame] = useState(null)
 
   // Fetch the user's games once, when the page first renders. The empty [] at
   // the end means "run this effect a single time, not on every render".
@@ -148,8 +152,8 @@ export default function GamesPage() {
                 players={withYouFlag(game.players, userId)}
                 spot={game.spot}
                 bringing={bringingText(game)}
-                actionLabel="Enter results"
-                onAction={() => {}}
+                actionLabel={game.isHost ? 'Enter results' : 'Confirm results'}
+                onAction={() => setActiveGame(game)}
               />
             ))}
           </div>
@@ -193,6 +197,16 @@ export default function GamesPage() {
             ))}
           </div>
         </section>
+      )}
+      {/* Enter/Confirm results modal — shown when a live game's button is clicked. */}
+      {activeGame && (
+        <EnterResultsModal
+          open={true}
+          onClose={() => setActiveGame(null)}
+          isHost={activeGame.isHost}
+          players={activeGame.players}
+          subtitle={activeGame.spot?.name}
+        />
       )}
       </div>
   )
