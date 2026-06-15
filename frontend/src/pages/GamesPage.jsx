@@ -5,7 +5,8 @@ import { formatDayTime, initials, avatarColor } from '../lib/games'
 import MyGameCard from '../components/games/MyGameCard'
 import ResultCard from '../components/games/ResultCard'
 import HostGameModal from '../components/ui/Modal'
-import { Calendar, Clock, MapPin } from 'lucide-react'
+import LocationPicker from '../components/games/LocationPicker'
+import { Calendar, Clock } from 'lucide-react'
 
 // --- Small helpers that shape one backend game into what a card needs. ---
 
@@ -75,6 +76,7 @@ export default function GamesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [spot, setSpot] = useState(null)
 
   // Handles the "Host a game" form submission.
   function handleSubmit(e) {
@@ -263,10 +265,7 @@ export default function GamesPage() {
 
           <div>
             <label className="block text-sm font-bold mb-2">Location</label>
-            <div className="relative">
-              <MapPin className={iconClasses} size={20} />
-              <input type='text' placeholder='Englischer Garten' className={inputClasses} />
-            </div>
+            <LocationPicker onChange={setSpot} />
           </div>
         </form>
         

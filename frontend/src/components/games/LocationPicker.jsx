@@ -1,0 +1,132 @@
+import { useRef, useState } from 'react'
+// react-map-gl v8 splits its engines: the Mapbox map lives under /mapbox.
+import Map from 'react-map-gl/mapbox'
+// The map's own stylesheet — without it the tiles/controls render broken.
+import 'mapbox-gl/dist/mapbox-gl.css'
+import { MapPin } from 'lucide-react'
+import { MAPBOX_TOKEN } from '../../config'
+
+// Mapbox Geocoding API v6. Forward = text -> coords, reverse = coords -> text.
+const GEOCODE_URL = 'https://api.mapbox.com/search/geocode/v6'
+
+// Where the map starts, and a loose box so it can't be panned out of Munich.
+const MUNICH = { longitude: 11.582, latitude: 48.135, zoom: 11 }
+const MUNICH_BOUNDS = [[11.36, 48.06], [11.72, 48.25]]
+
+// Pull the bits we need out of one Mapbox feature into our own Spot shape.
+function toPlace(feature, longitude, latitude) {
+  const props = feature.properties
+  // context holds the areas that *contain* this point (neighborhood, city...).
+  const context = props.context ?? {}
+  return {
+    // A friendly area name for the player, not the exact street. Fall back
+    // through neighborhood -> locality -> whatever the feature itself is named.
+    name: context.neighborhood?.name ?? context.locality?.name ?? props.name,
+    // full_address is the long one; place_formatted is the fallback.
+    address: props.full_address ?? props.place_formatted,
+    longitude,
+    latitude,
+  }
+}
+
+// coords -> place name. Runs after the user drags the map to a new centre.
+async function reverseGeocode(longitude, latitude) {
+  try {
+    const url = `${GEOCODE_URL}/reverse?longitude=${longitude}&latitude=${latitude}&limit=1&access_token=${MAPBOX_TOKEN}`
+    const response = await fetch(url)
+    if (!response.ok) return null
+    const data = await response.json()
+    // ?.[0] safely reads the first match, or undefined if there are none.
+    const feature = data.features?.[0]
+    if (!feature) return null
+    return toPlace(feature, longitude, latitude)
+  } catch {
+    return null
+  }
+}
+
+// text -> place. Runs when the user types a name and presses Enter.
+async function forwardGeocode(query) {
+  try {
+    // proximity biases results towards Munich; encodeURIComponent escapes spaces.
+    const url = `${GEOCODE_URL}/forward?q=${encodeURIComponent(query)}&limit=1&proximity=${MUNICH.longitude},${MUNICH.latitude}&access_token=${MAPBOX_TOKEN}`
+    const response = await fetch(url)
+    if (!response.ok) return null
+    const data = await response.json()
+    const feature = data.features?.[0]
+    if (!feature) return null
+    // Forward results carry their own coordinates in the geometry.
+    const [longitude, latitude] = feature.geometry.coordinates
+    return toPlace(feature, longitude, latitude)
+  } catch {
+    return null
+  }
+}
+
+// A location picker: search by name OR drag the map under a fixed centre pin.
+// Reports the chosen place to the parent via onChange({ name, address, lat, lng }).
+export default function LocationPicker({ onChange }) {
+  // A handle to the live map so we can fly it to a searched location.
+  const mapRef = useRef(null)
+  // The text shown in the search box.
+  const [query, setQuery] = useState('')
+
+  // After any map move (drag OR a flyTo), the centre is the chosen point.
+  async function handleMoveEnd(event) {
+    const { longitude, latitude } = event.viewState
+    const place = await reverseGeocode(longitude, latitude)
+    if (place) {
+      setQuery(place.name)
+      onChange(place)
+    }
+  }
+
+  // Enter in the search box jumps the map to the typed place.
+  async function handleSearch(event) {
+    if (event.key !== 'Enter') return
+    event.preventDefault() // don't submit the surrounding "Host a game" form
+    const place = await forwardGeocode(query)
+    if (place && mapRef.current) {
+      mapRef.current.flyTo({ center: [place.longitude, place.latitude], zoom: 14 })
+      // handleMoveEnd fires when the fly animation ends and updates everything.
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Search box — type a place and press Enter. */}
+      <div className="relative">
+        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" size={20} />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={handleSearch}
+          placeholder="Search a place in Munich"
+          className="w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink placeholder:text-ink-muted focus:outline-none focus:border-green"
+        />
+      </div>
+
+      {/* Map with a pin fixed to the centre; the map slides underneath it. */}
+      <div className="relative h-56 overflow-hidden rounded-lg border border-border">
+        <Map
+          ref={mapRef}
+          mapboxAccessToken={MAPBOX_TOKEN}
+          initialViewState={MUNICH}
+          maxBounds={MUNICH_BOUNDS}
+          mapStyle="mapbox://styles/mapbox/streets-v12"
+          onMoveEnd={handleMoveEnd}
+          style={{ width: '100%', height: '100%' }}
+        />
+        {/* Fixed centre pin. The wrapper is non-interactive so drags pass
+            through to the map; -translate-y-full puts the tip on the centre. */}
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full pointer-events-none">
+          {/* Solid green teardrop, with a soft shadow that follows its shape. */}
+          <MapPin size={40} fill="currentColor" stroke="none" className="text-green-dark drop-shadow-md" />
+          {/* White dot laid over the pin's round head (~42% down from its top). */}
+          <span className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-white" />
+        </div>
+      </div>
+    </div>
+  )
+}
