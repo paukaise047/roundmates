@@ -206,6 +206,7 @@ export default function GamesPage() {
           isHost={activeGame.isHost}
           players={activeGame.players}
           subtitle={activeGame.spot?.name}
+          gameId={activeGame.id}
         />
       )}
       </div>

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Modal from '../../ui/Modal'
 import RoundCard from './RoundCard'
+import { API_BASE_URL } from '../../../config'
 
 // Popup where the 4 players of a finished game type in the score(s).
 // A game can have several "rounds" (sets), so the user can add more rounds.
@@ -17,9 +18,26 @@ function emptyRound() {
 // `isHost` controls which view the modal shows:
 //   true  → host can edit scores, add rounds, save draft or submit
 //   false → non-host sees read-only scores and can confirm or decline each round
-export default function EnterResultsModal({ open, onClose, players = [], subtitle, isHost = true }) {
+export default function EnterResultsModal({ open, onClose, players = [], subtitle, isHost = true, gameId }) {
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()])
+
+  // When the modal opens, load any rounds the host already saved.
+  // If there are none yet (empty array), keep the default empty round.
+  useEffect(() => {
+    if (!open || !gameId) return
+    async function loadRounds() {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/games/${gameId}/rounds`, { credentials: 'include' })
+        if (!res.ok) return
+        const data = await res.json()
+        if (data.length > 0) setRounds(data)
+      } catch {
+        // If loading fails, just show the empty round — no crash.
+      }
+    }
+    loadRounds()
+  }, [open, gameId])
 
   // Non-host only: one confirmation status per round index.
   // Values: 'confirmed', 'declined', or null (not yet chosen).
@@ -49,6 +67,34 @@ export default function EnterResultsModal({ open, onClose, players = [], subtitl
     setConfirmations({ ...confirmations, [index]: status })
   }
 
+  // Send rounds to the backend. isDraft=true means "Save draft", false means "Enter results".
+  // The frontend stores rounds as { aPlayer1, aPlayer2, bPlayer1, bPlayer2, scoreA, scoreB }.
+  // The API expects { roundNumber, teamA: [id, id], teamB: [id, id], scoreTeamA, scoreTeamB }.
+  async function saveToBackend(isDraft) {
+    const body = {
+      isDraft,
+      rounds: rounds.map((round, index) => ({
+        roundNumber: index + 1,
+        teamA: [round.aPlayer1, round.aPlayer2],
+        teamB: [round.bPlayer1, round.bPlayer2],
+        scoreTeamA: Number(round.scoreA),
+        scoreTeamB: Number(round.scoreB),
+      })),
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/games/${gameId}/rounds`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(body),
+      })
+      if (!res.ok) throw new Error('Failed')
+      onClose()
+    } catch {
+      alert('Could not save rounds. Please try again.')
+    }
+  }
+
   // Host footer: save draft or submit all rounds.
   // Non-host footer: confirm draft (partial) or confirm all results.
   const footer = (
@@ -61,10 +107,10 @@ export default function EnterResultsModal({ open, onClose, players = [], subtitl
       </button>
       {isHost ? (
         <>
-          <button className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer">
+          <button onClick={() => saveToBackend(true)} className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer">
             Save draft
           </button>
-          <button className="text-sm font-semibold py-2 px-5 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer">
+          <button onClick={() => saveToBackend(false)} className="text-sm font-semibold py-2 px-5 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer">
             Enter results →
           </button>
         </>

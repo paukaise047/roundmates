@@ -74,20 +74,29 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
 
       {/* Body: team labels, the 4 player dropdowns, and the two scores. */}
       <div className="px-4 py-4">
+        {/* Build the set of already-chosen IDs so each dropdown can hide the others. */}
+        {(() => {
+          const chosen = [round.aPlayer1, round.aPlayer2, round.bPlayer1, round.bPlayer2]
+          // For a given slot, return players not chosen in any OTHER slot.
+          function available(ownValue) {
+            return players.filter((p) => p.id === ownValue || !chosen.includes(p.id))
+          }
+          return (
+            <>
         <div className="flex items-center gap-3 mb-3">
           <p className="w-16 shrink-0 text-[13px] font-semibold text-green-dark">Team A</p>
           <div className="flex-1 grid grid-cols-2 gap-3">
             <PlayerSelect
               value={round.aPlayer1}
               onChange={(value) => onChange('aPlayer1', value)}
-              players={players}
+              players={available(round.aPlayer1)}
               tone="a"
               disabled={readOnly}
             />
             <PlayerSelect
               value={round.aPlayer2}
               onChange={(value) => onChange('aPlayer2', value)}
-              players={players}
+              players={available(round.aPlayer2)}
               tone="a"
               disabled={readOnly}
             />
@@ -100,19 +109,22 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             <PlayerSelect
               value={round.bPlayer1}
               onChange={(value) => onChange('bPlayer1', value)}
-              players={players}
+              players={available(round.bPlayer1)}
               tone="b"
               disabled={readOnly}
             />
             <PlayerSelect
               value={round.bPlayer2}
               onChange={(value) => onChange('bPlayer2', value)}
-              players={players}
+              players={available(round.bPlayer2)}
               tone="b"
               disabled={readOnly}
             />
           </div>
         </div>
+            </>
+          )
+        })()}
 
         {/* Two score inputs with a dash between them. Disabled for non-host. */}
         <div className="flex items-start gap-3">
