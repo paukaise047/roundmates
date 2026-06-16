@@ -10,6 +10,8 @@ const router = express.Router();
  *   get:
  *     summary: Get the logged-in user's profile
  *     description: Returns the logged-in user's fields (name, ELO, peak ELO, city) for the profile page. The user is identified by the session token, not by an id in the URL.
+ *     tags:
+ *       - Users
  *     security:
  *       - bearerAuth: []
  *     responses:
@@ -30,6 +32,8 @@ router.get('/me', requireAuth, getMe);
  *   get:
  *     summary: Get a user's profile picture
  *     description: Returns the raw image bytes stored in MongoDB. Used as img src.
+ *     tags:
+ *       - Users
  *     security:
  *       - bearerAuth: []
  *     parameters:

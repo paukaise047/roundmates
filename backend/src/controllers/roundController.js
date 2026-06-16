@@ -1,6 +1,7 @@
 import Round from '../models/Round.js';
 import Team from '../models/Team.js';
 import GameParticipation from '../models/GameParticipation.js';
+import RoundConfirmation from '../models/RoundConfirmation.js';
 
 // POST /api/games/:gameId/rounds
 // The host saves all rounds for a game at once. Passing isDraft=true means
@@ -53,4 +54,60 @@ export async function saveRounds(req, res) {
   } catch (error) {
     res.status(500).json({ message: 'Failed to save rounds', error: error.message });
   }
+}
+
+export async function confirmRound(req, res) {
+  try {
+    const { roundId } = req.params;
+    const { status } = req.body;
+
+    // findOneAndUpdate with upsert: true means:
+    // - If a confirmation for this round + user already exists, update it.
+    // - If not, create a new one.
+    //upsert: true means "insert if not found". new: true means "return the updated document".
+    const confirmation = await RoundConfirmation.findOneAndUpdate(
+      { round: roundId, user: req.userId },
+      { status, respondedAt: new Date() },
+      { upsert: true, new: true }
+    );
+
+    res.status(201).json(confirmation);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to save round confirmation', error: error.message });
+  }
+}
+
+export async function getRounds(req, res) {
+    try {
+        const { gameId } = req.params;
+
+        const rawrounds = await Round.find({ gameSession: gameId })
+            .populate({path: 'teams', populate: { path: 'players', select: 'firstName lastName' }
+            });
+
+        const rounds = rawrounds.map((round) => {
+        return {
+            id: round._id,
+            roundNumber: round.roundNumber,
+            scoreTeamA: round.scoreTeamA,
+            scoreTeamB: round.scoreTeamB,
+            isDraft: round.isDraft,
+            status: round.status,
+            teamA: round.teams.find(team => team.side === 'A')?.players.map(player => ({
+                id: player._id,
+                firstName: player.firstName,
+                lastName: player.lastName,
+            })),
+            teamB: round.teams.find(team => team.side === 'B')?.players.map(player => ({
+                id: player._id,
+                firstName: player.firstName,
+                lastName: player.lastName,
+            })),
+        };
+        });
+
+        res.status(200).json(rounds);
+    } catch (error) {
+        res.status(500).json({ message: 'Failed to load rounds', error: error.message });
+    }
 }
