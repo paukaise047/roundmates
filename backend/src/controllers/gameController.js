@@ -1,9 +1,9 @@
 import GameParticipation from '../models/GameParticipation.js';
+import GameSession from '../models/GameSession.js';
 
 // These models are referenced by name inside .populate() below. Importing them
 // here makes sure Mongoose has registered each one, otherwise populate throws
 // "Schema hasn't been registered for model ...".
-import '../models/GameSession.js';
 import '../models/Spot.js';
 import '../models/User.js';
 
@@ -53,6 +53,57 @@ export async function getMyGames(req, res) {
               })),
           };
         })
+    );
+
+    res.status(200).json(games);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to load games', error: error.message });
+  }
+}
+
+// GET /api/games
+// Returns every game that is still "Open" (looking for players) that the current
+// user is NOT already part of. Used by the Discover page so users can find games
+// to join; games they host or already joined show on the "My Games" page instead.
+export async function getOpenGames(req, res) {
+  try {
+    // 1. Find the ids of the sessions the user already takes part in, so we can
+    //    leave them out. .distinct('gameSession') returns just an array of those
+    //    ids (not full participation documents).
+    const myGameIds = await GameParticipation.find({ user: req.userId }).distinct('gameSession');
+
+    // 2. Load all open games the user is not in. $nin means "_id not in this
+    //    list". Sort soonest-first, and pull in each game's spot (with lat/lng).
+    const sessions = await GameSession.find({ status: 'Open', _id: { $nin: myGameIds } })
+      .populate('spot')
+      .sort({ scheduledAt: 1 });
+
+    // 3. For each game, also load its players (same approach as getMyGames).
+    const games = await Promise.all(
+      sessions.map(async (session) => {
+        const allParticipants = await GameParticipation.find({ gameSession: session._id })
+          .populate('user', 'firstName lastName elo');
+
+        return {
+          id: session._id,
+          scheduledAt: session.scheduledAt,
+          status: session.status,
+          gameType: session.gameType,
+          minElo: session.minElo,
+          maxElo: session.maxElo,
+          spot: session.spot,
+          players: allParticipants
+            .filter((p) => p.user) // skip players whose user was deleted
+            .map((p) => ({
+              id: p.user._id,
+              firstName: p.user.firstName,
+              lastName: p.user.lastName,
+              elo: p.user.elo,
+              isHost: p.isHost,
+              bringsSet: p.bringsSet,
+            })),
+        };
+      })
     );
 
     res.status(200).json(games);
