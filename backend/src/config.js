@@ -6,3 +6,6 @@ export const JWT_SECRET = '<YOUR_JWT_SECRET>'
 export const TOKEN_EXPIRES_IN = 60 * 60 * 24 * 7
 
 export const FRONTEND_URL = 'http://localhost:5173'
+
+// Toggle the admin-only plan endpoints (e.g. createPlan). Set to false to hide them.
+export const ENABLE_PLAN_ROUTES = true

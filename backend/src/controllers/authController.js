@@ -92,7 +92,7 @@ export async function register(req, res) {
     });
 
     //Create Free Subscription per default
-    const freePlan = await Plan.findOne({ name: "Free" });
+    const freePlan = await Plan.findOne({ name: "Free Plan" });
     if (!freePlan) {
       return res
         .status(500)

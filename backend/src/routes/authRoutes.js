@@ -49,8 +49,9 @@ router.post("/login", login);
  *          summary: Register a new account.
  *          description: Sign up a new account by providing the appropriate credentials
  *          requestBody:
- *              required: True
+ *              required: true
  *              content:
+ *                  multipart/form-data:
  *                      schema:
  *                          type: object
  *                          required:
@@ -59,6 +60,7 @@ router.post("/login", login);
  *                              - email
  *                              - password
  *                              - phoneNr
+ *                              - file
  *                          properties:
  *                              firstName:
  *                                  type: string
@@ -75,6 +77,10 @@ router.post("/login", login);
  *                              phoneNr:
  *                                  type: string
  *                                  description: Phone number going to be set for the account.
+ *                              file:
+ *                                  type: string
+ *                                  format: binary
+ *                                  description: Profile picture image (max 5 MB).
  *          responses:
  *              201:
  *                  description: Account was created successfully.

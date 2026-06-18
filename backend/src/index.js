@@ -4,11 +4,17 @@ import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import fileUpload from "express-fileupload";
 
-import { FRONTEND_URL, MONGODB_URI, PORT } from "./config.js";
+import {
+  FRONTEND_URL,
+  MONGODB_URI,
+  PORT,
+  ENABLE_PLAN_ROUTES,
+} from "./config.js";
 import { swaggerSpec } from "./swagger.js";
 import gameRoutes from "./routes/gameRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import subscriptionRoutes from "./routes/subscriptionRoutes.js";
+import planRoutes from "./routes/planRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
 
@@ -25,6 +31,9 @@ app.use(cors({ origin: FRONTEND_URL, credentials: true }));
 
 // API routes
 app.use("/api/auth", authRoutes);
+if (ENABLE_PLAN_ROUTES) {
+  app.use("/api/plans", planRoutes);
+}
 app.use("/api/subscriptions/", subscriptionRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/users", userRoutes);
