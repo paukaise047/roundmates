@@ -6,6 +6,7 @@ import MyGameCard from '../components/games/MyGameCard'
 import ResultCard from '../components/games/ResultCard'
 import HostGameModal from '../components/ui/Modal'
 import LocationPicker from '../components/games/LocationPicker'
+import Toggle from '../components/ui/Toggle'
 import { Calendar, Clock } from 'lucide-react'
 
 // --- Small helpers that shape one backend game into what a card needs. ---
@@ -77,6 +78,10 @@ export default function GamesPage() {
   const [error, setError] = useState(null)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [spot, setSpot] = useState(null)
+  const [gameType, setGameType] = useState('Casual')
+  const [bringingSet, setBringingSet] = useState(false)
+  const [premiumOnly, setPremiumOnly] = useState(false)
+  const [shareNumber, setShareNumber] = useState(true)
 
   // Handles the "Host a game" form submission.
   function handleSubmit(e) {
@@ -130,6 +135,10 @@ export default function GamesPage() {
   const pastGames = games.filter((game) => game.status === 'Finished')
   const inputClasses = "w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink placeholder:text-ink-muted focus:outline-none focus:border-green"
   const iconClasses = "absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
+  // ELO band shown for ELO games: the user's rating ± 100. (Assumption — swap
+  // in the real range once the backend defines it.)
+  const userElo = user?.elo
+  const eloBand = userElo ? `${userElo - 100}–${userElo + 100}` : '—'
 
 
   return (
@@ -267,6 +276,69 @@ export default function GamesPage() {
             <label className="block text-sm font-bold mb-2">Location</label>
             <LocationPicker onChange={setSpot} />
           </div>
+
+          <div>
+            {/* Label on the left, a short hint on the right. */}
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-sm font-bold">Game Type</label>
+              <p className="text-sm text-ink-muted">Casual games don’t impact your ELO</p>
+            </div>
+
+            {/* Segmented control: two halves, the active one highlighted.
+                type="button" stops these from submitting the form. */}
+            <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-border">
+              <button
+                type="button"
+                onClick={() => setGameType('Casual')}
+                className={`py-3 font-semibold text-ink ${gameType === 'Casual' ? 'bg-green-soft' : 'bg-white'}`}
+              >
+                Casual
+              </button>
+              <button
+                type="button"
+                onClick={() => setGameType('Elo')}
+                className={`border-l border-border py-3 font-semibold text-ink ${gameType === 'Elo' ? 'bg-green-soft' : 'bg-white'}`}
+              >
+                ELO
+              </button>
+            </div>
+
+            {/* Range line only matters for ELO games. */}
+            {gameType === 'Elo' && (
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-sm font-bold text-ink">ELO: {eloBand}</p>
+                <p className="text-sm text-ink-muted">Automatic range based on your ELO</p>
+              </div>
+            )}
+          </div>
+
+          {/* Two on/off options, each a bordered row with a switch on the right. */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3.5">
+              <span className="font-semibold text-ink">I’m bringing a roundnet set</span>
+              <Toggle checked={bringingSet} onChange={setBringingSet} />
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3.5">
+              <span className="flex items-center gap-2 font-semibold text-ink">
+                Premium profiles only
+                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">★ PRO</span>
+              </span>
+              <Toggle checked={premiumOnly} onChange={setPremiumOnly} />
+            </div>
+          </div>
+
+          {/* Share phone number — a plain checkbox. Wrapping it in the <label>
+              makes the text clickable too. accent-green-dark colors the tick. */}
+          <label className="flex items-center gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={shareNumber}
+              onChange={(e) => setShareNumber(e.target.checked)}
+              className="h-5 w-5 rounded accent-green-dark cursor-pointer"
+            />
+            <span className="text-ink">Share my phone number with other players in the same game</span>
+          </label>
+
         </form>
         
       }
