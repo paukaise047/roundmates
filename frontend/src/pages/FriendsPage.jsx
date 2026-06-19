@@ -6,6 +6,7 @@ import FriendsToolbar from '../components/friends/FriendsToolbar'
 import FriendRow from '../components/friends/FriendRow'
 import FriendRequests from '../components/friends/FriendRequests'
 import FindPlayers from '../components/friends/FindPlayers'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
 
 // How close two ELOs must be to count as "Same ELO" (used by the filter pill).
 const SAME_ELO_RANGE = 100
@@ -37,6 +38,10 @@ export default function FriendsPage() {
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
+  // The friend the user is about to remove, or null when the confirm dialog is
+  // closed. We keep the whole friend object so the dialog can show their name.
+  const [friendToRemove, setFriendToRemove] = useState(null)
 
   // Load the friends list, then each friend's recent games to fill their row.
   // The list endpoint stays lightweight; the per-friend games come from a
@@ -134,6 +139,20 @@ export default function FriendsPage() {
     await loadRequests()
   }
 
+  // Actually remove the friend the user confirmed. Removing can't be undone from
+  // the UI — the only way back is a fresh friend request — which is why we ask
+  // first via the confirm dialog below.
+  async function confirmRemoveFriend() {
+    const friend = friendToRemove
+    setFriendToRemove(null) // close the dialog right away
+    await fetch(`${API_BASE_URL}/api/friends/${friend.id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
+    // Reload the list so the removed friend disappears and the count updates.
+    await loadFriends(sort)
+  }
+
   // Send a friend request (from the Find players / recent opponents list).
   async function addFriend(userId) {
     await fetch(`${API_BASE_URL}/api/friends/requests`, {
@@ -194,7 +213,9 @@ export default function FriendsPage() {
           ) : error ? (
             <p className="text-loss mt-6">{error}</p>
           ) : visibleFriends.length > 0 ? (
-            visibleFriends.map((friend) => <FriendRow key={friend.id} friend={friend} />)
+            visibleFriends.map((friend) => (
+              <FriendRow key={friend.id} friend={friend} onRemove={setFriendToRemove} />
+            ))
           ) : (
             <p className="text-ink-muted mt-6">No friends to show yet.</p>
           )}
@@ -209,6 +230,18 @@ export default function FriendsPage() {
           <FindPlayers onAdd={addFriend} />
         </aside>
       </div>
+
+      {/* Confirm before removing a friend. open is true whenever a friend is
+          staged for removal; cancelling just clears that state. */}
+      <ConfirmDialog
+        open={friendToRemove !== null}
+        title="Remove friend?"
+        message={friendToRemove ? `${friendToRemove.name} will be removed from your friends.` : ''}
+        confirmLabel="Remove"
+        destructive
+        onConfirm={confirmRemoveFriend}
+        onCancel={() => setFriendToRemove(null)}
+      />
     </div>
   )
 }
