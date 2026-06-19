@@ -9,7 +9,7 @@ function shortName(player) {
   return `${player.firstName} ${player.lastName[0]}.`
 }
 
-export default function PlayerSelect({ value, onChange, players, tone }) {
+export default function PlayerSelect({ value, onChange, players, tone, disabled = false }) {
   const styles =
     tone === 'a'
       ? 'bg-green-soft text-green-dark'
@@ -19,7 +19,10 @@ export default function PlayerSelect({ value, onChange, players, tone }) {
     <select
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={`w-full h-9 px-3 rounded-lg text-[13px] font-medium cursor-pointer ${styles}`}
+      disabled={disabled}
+      className={`w-full h-9 px-3 rounded-lg text-[13px] font-medium ${
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+      } ${styles}`}
     >
       <option value="">Select player...</option>
       {players.map((player) => (

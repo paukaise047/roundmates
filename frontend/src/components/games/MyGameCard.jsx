@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronUp, MapPin } from 'lucide-react'
 import PlayerSlot from './PlayerSlot'
 import PlayerContactRow from './PlayerContactRow'
+import { formatDistance } from '../../lib/location'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
 const MAX_PLAYERS = 4
@@ -16,6 +17,7 @@ export default function MyGameCard({
   title,
   time,
   eloRange,
+  distanceKm = null,
   players,
   spot,
   bringing,
@@ -89,6 +91,13 @@ export default function MyGameCard({
       {eloRange && (
         <p className={`text-sm mt-1 ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>
           ELO {eloRange}
+        </p>
+      )}
+      {/* How far the spot is from the user — only when we have their location.
+          distanceKm is null until then, so we check for a real number first. */}
+      {distanceKm !== null && (
+        <p className={`text-sm mt-1 ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>
+          {formatDistance(distanceKm)}
         </p>
       )}
 

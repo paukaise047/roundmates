@@ -1,6 +1,7 @@
 import Avatar from '../ui/Avatar'
+import { formatDistance } from '../../lib/location'
 
-export default function GameCard({ title, time, eloRange, total, players, bringing, host }) {
+export default function GameCard({ title, time, eloRange, total, players, bringing, host, distanceKm = null }) {
   const slotsOpen = total - players.length
 
   const emptySlots = Array.from({ length: slotsOpen }, (_, index) => index)
@@ -14,6 +15,13 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
           <div>
             <h3 className="text-base font-semibold">{title}</h3>
             <p className="text-[13px] text-ink-muted mt-1">{time}</p>
+            {/* How far the spot is — only when we have the user's location.
+                distanceKm is null until then, so we check for a real number first. */}
+            {distanceKm !== null && (
+              <p className="text-[13px] font-medium text-green-dark mt-0.5">
+                {formatDistance(distanceKm)}
+              </p>
+            )}
           </div>
           {/* Only show the ELO chip if this game has a range. */}
           {eloRange && (

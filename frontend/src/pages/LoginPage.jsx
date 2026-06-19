@@ -13,6 +13,7 @@ export default function LoginPage() {
 
     async function handleSubmit(event) {
         event.preventDefault()
+        try {
         const rep = await fetch(BACKEND_URL + "/auth/login", 
             {
                 method: "POST",
@@ -21,15 +22,15 @@ export default function LoginPage() {
             }
         )
 
-        const data = await rep.json()
-
         if(!rep.ok){
             console.log("Login failed: ", data)
             return
         } 
 
         navigate('/discover', {replace: true})
-        
+        } catch (error) {
+            console.log({message: error})
+        } 
     }
 
     return (
