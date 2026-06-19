@@ -24,7 +24,7 @@ export default function FriendRow({ friend }) {
     <article className="bg-card border border-border rounded-card shadow-card px-5 py-4 flex items-center gap-6">
       {/* Column 1: avatar + name (grows to fill the leftover space) */}
       <div className="flex items-center gap-4 flex-1 min-w-0">
-        <Avatar initials={friend.initials} size={48} color={friend.color} />
+        <Avatar src={friend.src} initials={friend.initials} size={48} color={friend.color} />
         <p className="font-semibold text-[17px] truncate">{friend.name}</p>
       </div>
 

@@ -1,96 +1,162 @@
+import { useState, useEffect, useCallback } from 'react'
+import { API_BASE_URL } from '../config'
+import { useUser } from '../hooks/useUser'
+import { initials, avatarColor, formatDayTime } from '../lib/games'
 import FriendsToolbar from '../components/friends/FriendsToolbar'
 import FriendRow from '../components/friends/FriendRow'
 import FriendRequests from '../components/friends/FriendRequests'
 import FindPlayers from '../components/friends/FindPlayers'
 
-// --- Mock data (no backend yet) ---------------------------------------------
-// These arrays stand in for what the API will return later. The shapes here are
-// the contract: when the backend exists, we replace these constants with a fetch
-// that returns the same fields, and the components below won't need to change.
+// How close two ELOs must be to count as "Same ELO" (used by the filter pill).
+const SAME_ELO_RANGE = 100
 
-const friends = [
-  {
-    id: 1,
-    name: 'Tobias Lutz',
-    initials: 'TL',
-    color: '#4a90c4',
-    elo: 1227,
-    eloDelta: 18, // positive = climbing (green ▲)
-    lastGameWhen: 'Yesterday',
-    lastGamePlace: 'Englischer Garten',
-    results: ['W', 'W', 'L', 'L', 'L'],
-    wins: 3,
-    losses: 2,
-    gamesTogether: 12,
-    winRate: 67,
-  },
-  {
-    id: 2,
-    name: 'Lea Hoffmann',
-    initials: 'LH',
-    color: '#c47f3d',
-    elo: 1342,
-    eloDelta: 41,
-    lastGameWhen: '2 days ago',
-    lastGamePlace: 'Westpark',
-    results: ['W', 'W', 'W', 'L', 'W'],
-    wins: 4,
-    losses: 1,
-    gamesTogether: 7,
-    winRate: 71,
-  },
-  {
-    id: 3,
-    name: 'Mara Köhler',
-    initials: 'MK',
-    color: '#8a5cc4',
-    elo: 1184,
-    eloDelta: -12, // negative = dropping (red ▼)
-    lastGameWhen: '4 days ago',
-    lastGamePlace: 'Olympiapark',
-    results: ['L', 'W', 'L', 'W', 'L'],
-    wins: 2,
-    losses: 3,
-    gamesTogether: 18,
-    winRate: 56,
-  },
-  {
-    id: 4,
-    name: 'Finn Albrecht',
-    initials: 'FA',
-    color: '#3d8c73',
-    elo: 1265,
-    eloDelta: 0, // flat (grey —)
-    lastGameWhen: '1 week ago',
-    lastGamePlace: 'Hirschgarten',
-    results: ['W', 'W', 'W', 'L', 'L'],
-    wins: 3,
-    losses: 2,
-    gamesTogether: 4,
-    winRate: 50,
-  },
-]
-
-const friendRequests = [
-  { id: 1, initials: 'AB', name: 'Anna Brenner', mutual: 2, color: '#1a201d' },
-  { id: 2, initials: 'MS', name: 'Manish Shander', mutual: 0, color: '#c47f3d' },
-  { id: 3, initials: 'CM', name: 'Clara Mendel', mutual: 5, color: '#4a90c4' },
-]
-
-const recentOpponents = [
-  { id: 1, name: 'Niklas Brandt', color: '#8aab7a', when: 'Yesterday', elo: 1240 },
-  { id: 2, name: 'Emma Voß', color: '#cc8d6e', when: '3 days ago', elo: 1305 },
-  { id: 3, name: 'Theo Reinhart', color: '#7a8fb5', when: 'Last week', elo: 1180 },
-  { id: 4, name: 'Lina Kuhn', color: '#a87fc4', when: 'Last week', elo: 1290 },
-]
-
-// Header summary numbers. friendsCount also feeds the "All" filter pill.
-const stats = { friendsCount: 24, sameEloCount: 8, playedThisWeek: 3 }
+// Turn a backend user ({ id, firstName, lastName, elo }) into the display fields
+// the friend components expect (a single name, initials, avatar color + photo).
+function toCard(user) {
+  return {
+    id: user.id,
+    name: `${user.firstName} ${user.lastName}`,
+    initials: initials(user),
+    color: avatarColor(String(user.id)),
+    src: `${API_BASE_URL}/api/users/${user.id}/picture`,
+    elo: user.elo,
+  }
+}
 
 export default function FriendsPage() {
+  const me = useUser() // logged-in user (or null while loading); we read me.elo
+
+  // Server data.
+  const [friends, setFriends] = useState([])
+  const [requests, setRequests] = useState({ incoming: [], sent: [] })
+
+  // Toolbar state. sort is sent to the backend (active|elo) or applied here (name).
+  const [sort, setSort] = useState('active')
+  const [filter, setFilter] = useState('all') // 'all' | 'sameElo'
+  const [search, setSearch] = useState('')
+
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  // Load the friends list, then each friend's recent games to fill their row.
+  // The list endpoint stays lightweight; the per-friend games come from a
+  // separate endpoint, so we fetch them in parallel with Promise.all.
+  const loadFriends = useCallback(async (sortValue) => {
+    // The backend only sorts by active|elo; "name" is sorted on the client.
+    const sortParam = sortValue === 'name' ? 'active' : sortValue
+    const listRes = await fetch(`${API_BASE_URL}/api/friends?sort=${sortParam}`, {
+      credentials: 'include',
+    })
+    if (!listRes.ok) throw new Error('Request failed')
+    const list = await listRes.json()
+
+    const withGames = await Promise.all(
+      list.map(async (friend) => {
+        const card = toCard(friend)
+        try {
+          const gamesRes = await fetch(`${API_BASE_URL}/api/friends/${friend.id}/games`, {
+            credentials: 'include',
+          })
+          const games = gamesRes.ok ? await gamesRes.json() : {}
+          return {
+            ...card,
+            eloDelta: friend.eloDelta,
+            results: games.results ?? [],
+            wins: games.wins ?? 0,
+            losses: games.losses ?? 0,
+            gamesTogether: games.gamesTogether ?? 0,
+            winRate: games.winRate ?? 0,
+            // Show a friendly "Today · 17:00" label, or a dash if never played.
+            lastGameWhen: games.lastGameWhen ? formatDayTime(games.lastGameWhen) : '—',
+            lastGamePlace: games.lastGamePlace ?? '',
+          }
+        } catch {
+          return { ...card, eloDelta: friend.eloDelta, results: [], wins: 0, losses: 0, gamesTogether: 0, winRate: 0, lastGameWhen: '—', lastGamePlace: '' }
+        }
+      })
+    )
+
+    // Client-side name sort when the dropdown is on "Name".
+    if (sortValue === 'name') {
+      withGames.sort((a, b) => a.name.localeCompare(b.name))
+    }
+    setFriends(withGames)
+  }, [])
+
+  // Load incoming + sent friend requests, shaped for the FriendRequests card.
+  const loadRequests = useCallback(async () => {
+    const res = await fetch(`${API_BASE_URL}/api/friends/requests`, { credentials: 'include' })
+    if (!res.ok) throw new Error('Request failed')
+    const data = await res.json()
+    const shape = (entry) => ({
+      requestId: entry.requestId,
+      ...toCard(entry.user),
+      subtitle: `ELO ${entry.user.elo}`,
+    })
+    setRequests({
+      incoming: data.incoming.map(shape),
+      sent: data.sent.map(shape),
+    })
+  }, [])
+
+  // Initial load + reload whenever the sort changes (sort is server-driven).
+  useEffect(() => {
+    async function load() {
+      setLoading(true)
+      setError(null)
+      try {
+        await Promise.all([loadFriends(sort), loadRequests()])
+      } catch {
+        setError('Could not load friends. Is the backend running?')
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [sort, loadFriends, loadRequests])
+
+  // --- Actions --------------------------------------------------------------
+
+  async function acceptRequest(request) {
+    await fetch(`${API_BASE_URL}/api/friends/requests/${request.requestId}/accept`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+    // Refresh both lists: the request leaves, a new friend appears.
+    await Promise.all([loadFriends(sort), loadRequests()])
+  }
+
+  async function declineRequest(request) {
+    await fetch(`${API_BASE_URL}/api/friends/requests/${request.requestId}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
+    await loadRequests()
+  }
+
+  // Send a friend request (from the Find players / recent opponents list).
+  async function addFriend(userId) {
+    await fetch(`${API_BASE_URL}/api/friends/requests`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId }),
+    })
+    await loadRequests()
+  }
+
+  // --- Derived (client-side) filtering + counts -----------------------------
+
+  const myElo = me?.elo ?? 0
+  const sameEloCount = friends.filter((f) => Math.abs(f.elo - myElo) <= SAME_ELO_RANGE).length
+
+  // Apply the search box (by name) and the All / Same ELO pill.
+  const visibleFriends = friends
+    .filter((f) => f.name.toLowerCase().includes(search.toLowerCase()))
+    .filter((f) => (filter === 'sameElo' ? Math.abs(f.elo - myElo) <= SAME_ELO_RANGE : true))
+
   return (
     <div className="max-w-content mx-auto px-6 py-8">
-      {/* Page header: title + subtitle on the left, two stats on the right. */}
       <header className="flex items-start justify-between gap-6 mb-8">
         <div>
           <h1 className="text-[34px] font-bold tracking-[-0.5px]">Your Friends</h1>
@@ -100,33 +166,47 @@ export default function FriendsPage() {
         </div>
         <div className="flex gap-8 shrink-0 pt-2">
           <div>
-            <p className="text-2xl font-bold">{stats.friendsCount}</p>
+            <p className="text-2xl font-bold">{friends.length}</p>
             <p className="text-sm text-ink-muted">Friends</p>
           </div>
           <div>
-            <p className="text-2xl font-bold">{stats.playedThisWeek}</p>
-            <p className="text-sm text-ink-muted">Played this week</p>
+            <p className="text-2xl font-bold">{requests.incoming.length}</p>
+            <p className="text-sm text-ink-muted">Open requests</p>
           </div>
         </div>
       </header>
 
-      {/* Two columns on large screens; stacks to one column on small screens. */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
-        {/* Main column: search/filter toolbar, then the friend rows. */}
         <div className="flex flex-col gap-4">
           <FriendsToolbar
-            friendsCount={stats.friendsCount}
-            sameEloCount={stats.sameEloCount}
+            friendsCount={friends.length}
+            sameEloCount={sameEloCount}
+            search={search}
+            onSearchChange={setSearch}
+            filter={filter}
+            onFilterChange={setFilter}
+            sort={sort}
+            onSortChange={setSort}
           />
-          {friends.map((friend) => (
-            <FriendRow key={friend.id} friend={friend} />
-          ))}
+
+          {loading ? (
+            <p className="text-ink-muted mt-6">Loading friends…</p>
+          ) : error ? (
+            <p className="text-loss mt-6">{error}</p>
+          ) : visibleFriends.length > 0 ? (
+            visibleFriends.map((friend) => <FriendRow key={friend.id} friend={friend} />)
+          ) : (
+            <p className="text-ink-muted mt-6">No friends to show yet.</p>
+          )}
         </div>
 
-        {/* Sidebar: friend requests, then find-players. */}
         <aside className="flex flex-col gap-6">
-          <FriendRequests requests={friendRequests} />
-          <FindPlayers opponents={recentOpponents} />
+          <FriendRequests
+            requests={requests.incoming}
+            onAccept={acceptRequest}
+            onDecline={declineRequest}
+          />
+          <FindPlayers onAdd={addFriend} />
         </aside>
       </div>
     </div>
