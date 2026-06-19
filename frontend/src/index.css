@@ -37,6 +37,13 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  /* Remove the browser's built-in date/time picker icon so only our own
+     lucide icon shows. Clicking the field opens the picker via showPicker(). */
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    display: none;
+  }
 }
 
 @layer utilities {
