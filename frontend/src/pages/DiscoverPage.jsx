@@ -4,6 +4,7 @@ import { formatDayTime, initials, avatarColor } from '../lib/games'
 import { getCurrentLocation, distanceInKm } from '../lib/location'
 import FilterBar from '../components/discover/FilterBar'
 import GameCard from '../components/landing/GameCard'
+import HostGameModal from '../components/games/HostGameModal'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
 const MAX_PLAYERS = 4
@@ -58,6 +59,9 @@ function localDateKey(date) {
 // this only builds the page body: the filter bar plus the games grid.
 export default function DiscoverPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
+
+  // Whether the "Host a game" popup is open.
+  const [isModalOpen, setIsModalOpen] = useState(false)
 
   // State: the fetched open games, a loading flag, and an error message (or null).
   const [games, setGames] = useState([])
@@ -221,11 +225,15 @@ export default function DiscoverPage() {
           <h1 className="text-3xl font-bold">Open games in Munich</h1>
           <p className="text-ink-muted mt-1">{visibleGames.length} games found near you</p>
         </div>
-        {/* Placeholder action for now — will open the "Host a game" Modal later. */}
-        <button className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
+        <button
+          onClick={() => setIsModalOpen(true)}
+          className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
           + Host a game
         </button>
       </div>
+
+      {/* The same "Host a game" popup the Games page uses. */}
+      <HostGameModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
 
       {/* The horizontal filter bar: one pill per filter, each opening a dropdown. */}
       <FilterBar
