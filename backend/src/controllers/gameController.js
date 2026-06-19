@@ -1,11 +1,11 @@
 import GameParticipation from '../models/GameParticipation.js';
 import GameSession from '../models/GameSession.js';
+import User from '../models/User.js';
 
-// These models are referenced by name inside .populate() below. Importing them
-// here makes sure Mongoose has registered each one, otherwise populate throws
+// This model is referenced by name inside .populate() below. Importing it here
+// makes sure Mongoose has registered it, otherwise populate throws
 // "Schema hasn't been registered for model ...".
 import '../models/Spot.js';
-import '../models/User.js';
 
 // GET /api/games/mine
 // Returns every game the current user takes part in, including the
@@ -72,13 +72,27 @@ export async function getOpenGames(req, res) {
     //    ids (not full participation documents).
     const myGameIds = await GameParticipation.find({ user: req.userId }).distinct('gameSession');
 
-    // 2. Load all open games the user is not in. $nin means "_id not in this
-    //    list". Sort soonest-first, and pull in each game's spot (with lat/lng).
-    const sessions = await GameSession.find({ status: 'Open', _id: { $nin: myGameIds } })
+    // 2. Look up the user's own ELO. We only show Elo games whose band the user
+    //    fits into, so we need their rating to compare against.
+    const me = await User.findById(req.userId).select('elo');
+    const myElo = me.elo;
+
+    // 3. Load all open games the user is not in. $nin means "_id not in this
+    //    list". The $or keeps Casual games (open to anyone) plus Elo games whose
+    //    minElo–maxElo band contains the user's ELO ($lte = "<=", $gte = ">=").
+    //    Sort soonest-first, and pull in each game's spot (with lat/lng).
+    const sessions = await GameSession.find({
+      status: 'Open',
+      _id: { $nin: myGameIds },
+      $or: [
+        { gameType: 'Casual' },
+        { gameType: 'Elo', minElo: { $lte: myElo }, maxElo: { $gte: myElo } },
+      ],
+    })
       .populate('spot')
       .sort({ scheduledAt: 1 });
 
-    // 3. For each game, also load its players (same approach as getMyGames).
+    // 4. For each game, also load its players (same approach as getMyGames).
     const games = await Promise.all(
       sessions.map(async (session) => {
         const allParticipants = await GameParticipation.find({ gameSession: session._id })
