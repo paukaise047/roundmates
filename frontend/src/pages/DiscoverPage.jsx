@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
 import { formatDayTime, initials, avatarColor } from '../lib/games'
 import { getCurrentLocation, distanceInKm } from '../lib/location'
-import FilterSidebar from '../components/discover/FilterSidebar'
+import FilterBar from '../components/discover/FilterBar'
 import GameCard from '../components/landing/GameCard'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
@@ -33,39 +33,31 @@ function toCardProps(game) {
   }
 }
 
-// The selections the page starts with — these match the highlighted pills in
-// the design (3 km, Today, Any open slots, ELO). Reset returns to exactly this.
+// The selections the page starts with. They are deliberately permissive (max
+// distance, everything "Any") so the page shows all joinable games on load and
+// the user narrows down from there. Reset returns to exactly this.
 const DEFAULT_FILTERS = {
-  distance: 3,
-  date: 'Today',
+  distance: 20,
+  date: 'Any',
   slots: 'Any',
   equipment: 'Any',
-  gameType: 'ELO',
+  gameType: 'Any',
 }
 
-// Build the row of little chips shown above the games, derived from the current
-// filters so it always matches the sidebar. We skip Equipment (the design only
-// shows four chips) and word the slots/game-type chips to read naturally.
-function activeChips(filters) {
-  // For "Open Slots": "Any" → "Any open slots", "1" → "1 open slot" (singular),
-  // any other number → "n open slots".
-  let slotsChip
-  if (filters.slots === 'Any') {
-    slotsChip = 'Any open slots'
-  } else if (filters.slots === '1') {
-    slotsChip = '1 open slot'
-  } else {
-    slotsChip = `${filters.slots} open slots`
-  }
-
-  return [`${filters.distance} km`, filters.date, slotsChip, `${filters.gameType} Game`]
+// A "YYYY-MM-DD" calendar-day key for a date, built from the LOCAL parts so two
+// dates on the same local day always match (no timezone slip).
+function localDateKey(date) {
+  const year = date.getFullYear()
+  // getMonth() is 0-based, so +1. padStart makes "6" into "06".
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 // Rendered inside MainLayout, which already supplies the AppNav and Footer, so
-// this only builds the page body: the filter sidebar plus the games column.
+// this only builds the page body: the filter bar plus the games grid.
 export default function DiscoverPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
-  const [collapsed, setCollapsed] = useState(false)
 
   // State: the fetched open games, a loading flag, and an error message (or null).
   const [games, setGames] = useState([])
@@ -144,65 +136,120 @@ export default function DiscoverPage() {
     setFilters(DEFAULT_FILTERS)
   }
 
-  function toggleSidebar() {
-    setCollapsed(!collapsed)
+  // True if a game's date matches the current Date filter (a preset word, "Any",
+  // or an exact "YYYY-MM-DD" picked from the date input).
+  function matchesDate(game) {
+    if (filters.date === 'Any') {
+      return true
+    }
+    const when = new Date(game.scheduledAt)
+    const now = new Date()
+
+    if (filters.date === 'Today') {
+      return localDateKey(when) === localDateKey(now)
+    }
+    if (filters.date === 'Tomorrow') {
+      const tomorrow = new Date(now)
+      tomorrow.setDate(now.getDate() + 1)
+      return localDateKey(when) === localDateKey(tomorrow)
+    }
+    if (filters.date === 'This week') {
+      // From the start of today until the end of the 7th day from now.
+      const start = new Date(now)
+      start.setHours(0, 0, 0, 0)
+      const end = new Date(now)
+      end.setDate(now.getDate() + 7)
+      end.setHours(23, 59, 59, 999)
+      return when >= start && when <= end
+    }
+    // Otherwise it's an exact day from the date picker.
+    return localDateKey(when) === filters.date
   }
 
-  // Only show games that still have at least one open slot to join. A game holds
-  // MAX_PLAYERS, so "fewer players than that" means there is room left.
-  const joinableGames = games.filter((game) => game.players.length < MAX_PLAYERS)
+  // True if a game passes every active filter. Each block returns false as soon
+  // as the game fails one filter; if it survives them all, it matches.
+  function matchesFilters(game) {
+    const openSlots = MAX_PLAYERS - game.players.length
+
+    // Distance: only applies when we actually know where the user is.
+    if (userLocation) {
+      const distance = gameDistance(game)
+      if (distance !== null && distance > filters.distance) {
+        return false
+      }
+    }
+
+    if (!matchesDate(game)) {
+      return false
+    }
+
+    // Open Slots: a number means "at least that many"; "Any" skips the check.
+    if (filters.slots !== 'Any' && openSlots < Number(filters.slots)) {
+      return false
+    }
+
+    // Equipment: "Set confirmed" needs a player who is bringing the set.
+    if (filters.equipment === 'Set confirmed' && !game.players.some((p) => p.bringsSet)) {
+      return false
+    }
+
+    // Game Type: compare case-insensitively ("ELO" pill vs "Elo" in the data).
+    if (filters.gameType !== 'Any' && game.gameType.toLowerCase() !== filters.gameType.toLowerCase()) {
+      return false
+    }
+
+    return true
+  }
+
+  // The games actually shown: still has an open slot to join AND passes the
+  // filters. A game holds MAX_PLAYERS, so fewer players means there is room left.
+  const visibleGames = games.filter(
+    (game) => game.players.length < MAX_PLAYERS && matchesFilters(game)
+  )
+
+  // True when at least one filter is set to something other than its default —
+  // used to decide whether to show the "Reset all" link.
+  const filtersModified = Object.keys(DEFAULT_FILTERS).some(
+    (key) => filters[key] !== DEFAULT_FILTERS[key]
+  )
 
   return (
-    <div className="flex">
-      <FilterSidebar
+    <div className="px-8 py-8">
+      {/* Header: title + result count on the left, "Host a game" on the right. */}
+      <div className="flex justify-between items-start">
+        <div>
+          <h1 className="text-3xl font-bold">Open games in Munich</h1>
+          <p className="text-ink-muted mt-1">{visibleGames.length} games found near you</p>
+        </div>
+        {/* Placeholder action for now — will open the "Host a game" Modal later. */}
+        <button className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
+          + Host a game
+        </button>
+      </div>
+
+      {/* The horizontal filter bar: one pill per filter, each opening a dropdown. */}
+      <FilterBar
         filters={filters}
         onChange={handleChange}
         onReset={handleReset}
-        collapsed={collapsed}
-        onToggle={toggleSidebar}
+        showReset={filtersModified}
       />
 
-      <div className="flex-1 px-8 py-8">
-        {/* Header: title + result count on the left, "Host a game" on the right. */}
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-3xl font-bold">Open games in Munich</h1>
-            <p className="text-ink-muted mt-1">{joinableGames.length} games found near you</p>
-          </div>
-          {/* Placeholder action for now — will open the "Host a game" Modal later. */}
-          <button className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
-            + Host a game
-          </button>
+      {/* While loading, on error, then either the games grid or empty state. */}
+      {loading ? (
+        <p className="text-ink-muted mt-10">Loading games…</p>
+      ) : error ? (
+        <p className="text-loss mt-10">{error}</p>
+      ) : visibleGames.length > 0 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-8">
+          {sortByDistance(visibleGames).map((game) => {
+            const cardProps = toCardProps(game)
+            return <GameCard key={cardProps.id} {...cardProps} distanceKm={gameDistance(game)} />
+          })}
         </div>
-
-        {/* The active filters as read-only chips, derived from the sidebar state. */}
-        <div className="flex flex-wrap gap-3 mt-5">
-          {activeChips(filters).map((chip) => (
-            <span
-              key={chip}
-              className="text-sm font-medium text-green-dark bg-green-soft border border-green py-1.5 px-4 rounded-full"
-            >
-              {chip}
-            </span>
-          ))}
-        </div>
-
-        {/* While loading, on error, then either the games grid or empty state. */}
-        {loading ? (
-          <p className="text-ink-muted mt-10">Loading games…</p>
-        ) : error ? (
-          <p className="text-loss mt-10">{error}</p>
-        ) : joinableGames.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-8">
-            {sortByDistance(joinableGames).map((game) => {
-              const cardProps = toCardProps(game)
-              return <GameCard key={cardProps.id} {...cardProps} distanceKm={gameDistance(game)} />
-            })}
-          </div>
-        ) : (
-          <p className="text-ink-muted mt-10">No open games match these filters yet.</p>
-        )}
-      </div>
+      ) : (
+        <p className="text-ink-muted mt-10">No open games match these filters yet.</p>
+      )}
     </div>
   )
 }
