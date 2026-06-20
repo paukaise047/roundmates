@@ -5,3 +5,6 @@
 // In dev, Vite's proxy (see vite.config.js) forwards "/api" to localhost:8080,
 // which avoids CORS. The backend itself lives on :8080.
 export const API_BASE_URL = ''
+
+//Public Mapbox token
+export const MAPBOX_TOKEN = '<YOUR_MAPBOX_TOKEN>'

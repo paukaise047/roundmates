@@ -2,8 +2,8 @@ import Avatar from '../ui/Avatar'
 
 // One row in the "Your Friends" list. Takes a single friend object and lays it out
 // in four columns: who they are, their ELO, their last game, and a last-5-games summary.
-// Purely presentational for now — no click handlers (this is the shell).
-export default function FriendRow({ friend }) {
+// onRemove(friend) is called when the user clicks the remove (✕) button.
+export default function FriendRow({ friend, onRemove }) {
   // eloDelta drives the little arrow next to the ELO: up = green, down = red, 0 = flat/grey.
   // We pick the symbol and color once here so the JSX below stays readable.
   let deltaSymbol = '—'
@@ -24,7 +24,7 @@ export default function FriendRow({ friend }) {
     <article className="bg-card border border-border rounded-card shadow-card px-5 py-4 flex items-center gap-6">
       {/* Column 1: avatar + name (grows to fill the leftover space) */}
       <div className="flex items-center gap-4 flex-1 min-w-0">
-        <Avatar initials={friend.initials} size={48} color={friend.color} />
+        <Avatar src={friend.src} initials={friend.initials} size={48} color={friend.color} />
         <p className="font-semibold text-[17px] truncate">{friend.name}</p>
       </div>
 
@@ -69,6 +69,18 @@ export default function FriendRow({ friend }) {
           {friend.gamesTogether} games together · {friend.winRate}% win rate
         </p>
       </div>
+
+      {/* Remove friend: a small ✕ button. title gives a hover tooltip; the
+          onClick passes this friend up to the page's onRemove handler. */}
+      <button
+        type="button"
+        onClick={() => onRemove?.(friend)}
+        title="Remove friend"
+        aria-label={`Remove ${friend.name}`}
+        className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-lg border border-border text-ink-muted hover:bg-green-soft hover:text-loss cursor-pointer"
+      >
+        ✕
+      </button>
     </article>
   )
 }

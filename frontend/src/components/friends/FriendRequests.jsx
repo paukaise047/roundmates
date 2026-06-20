@@ -8,10 +8,11 @@ const demoRequests = [
 ]
 
 // The "Friend requests" card. On the landing page it shows the demo data above as a
-// marketing mock; the Friends page passes its own `requests` array. The accept/reject
-// buttons are decorative here (no click handlers) — wiring comes later with the backend.
-// `seeAllHref` is where the "See all" link points (defaults to "#").
-export default function FriendRequests({ requests = demoRequests, seeAllHref = '#' }) {
+// marketing mock (no handlers). The Friends page passes its own `requests` array plus
+// onAccept/onDecline. The buttons call those handlers with the request; on the landing
+// page the handlers are undefined, so optional chaining (?.) makes the clicks no-ops.
+// Each request is { requestId?, id?, name, initials, color, src?, subtitle? | mutual? }.
+export default function FriendRequests({ requests = demoRequests, onAccept, onDecline, seeAllHref = '#' }) {
   return (
     <article className="w-full max-w-sm bg-card border border-border rounded-card shadow-card p-5">
       <div className="flex items-center justify-between mb-4">
@@ -26,33 +27,42 @@ export default function FriendRequests({ requests = demoRequests, seeAllHref = '
         </a>
       </div>
 
-      <ul className="flex flex-col gap-3">
-        {requests.map((request) => (
-          <li key={request.name} className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Avatar initials={request.initials} size={40} color={request.color} />
-              <div>
-                <p className="text-sm font-semibold">{request.name}</p>
-                <p className="text-[13px] text-ink-muted">{request.mutual} mutual</p>
+      {requests.length === 0 ? (
+        <p className="text-sm text-ink-muted">No pending requests.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {requests.map((request) => (
+            <li key={request.requestId ?? request.name} className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Avatar src={request.src} initials={request.initials} size={40} color={request.color} />
+                <div>
+                  <p className="text-sm font-semibold">{request.name}</p>
+                  {/* Real requests pass a subtitle ("ELO 1234"); the demo passes mutual. */}
+                  <p className="text-[13px] text-ink-muted">
+                    {request.subtitle ?? `${request.mutual} mutual`}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-green-dark text-white hover:bg-green"
-              >
-                ✓
-              </button>
-              <button
-                type="button"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-border text-ink-muted hover:bg-green-soft"
-              >
-                ✕
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onAccept?.(request)}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-green-dark text-white hover:bg-green"
+                >
+                  ✓
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDecline?.(request)}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-border text-ink-muted hover:bg-green-soft"
+                >
+                  ✕
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   )
 }

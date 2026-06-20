@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
 import { useUser } from '../hooks/useUser'
 import { formatDayTime, initials, avatarColor } from '../lib/games'
+import { getCurrentLocation, distanceInKm } from '../lib/location'
 import MyGameCard from '../components/games/MyGameCard'
 import ResultCard from '../components/games/ResultCard'
+import HostGameModal from '../components/games/HostGameModal'
 import EnterResultsModal from '../components/games/enter-results/EnterResultsModal'
 
 // --- Small helpers that shape one backend game into what a card needs. ---
@@ -69,13 +71,18 @@ export default function GamesPage() {
   const user = useUser()
   const userId = user?._id
 
-  // State: the fetched games, a loading flag, and an error message (or null).
+  // State: the fetched games, a loading flag, and an error message (or null) as well as modal state.
   const [games, setGames] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-
-  // The game whose modal is currently open, or null if no modal is shown.
+  const [isModalOpen, setIsModalOpen] = useState(false);
+    // The game whose modal is currently open, or null if no modal is shown.
   const [activeGame, setActiveGame] = useState(null)
+
+  // The user's current position { latitude, longitude }, or null if we don't
+  // have it (not asked yet, or the user blocked the prompt). We never store it
+  // anywhere — it lives only here for this page view.
+  const [userLocation, setUserLocation] = useState(null)
 
   // Fetch the user's games. Called once on mount and again after the modal
   // closes so the page reflects any status changes (e.g. game finished).
@@ -100,6 +107,44 @@ export default function GamesPage() {
     loadGames()
   }, [])
 
+  // Ask the browser where the user is, once, so we can show how far each game's
+  // spot is. If the user blocks the prompt (or the browser can't provide it) we
+  // simply skip distances and the page keeps working as before.
+  useEffect(() => {
+    async function loadLocation() {
+      try {
+        const location = await getCurrentLocation()
+        setUserLocation(location)
+      } catch {
+        // No location available — leave userLocation as null.
+      }
+    }
+    loadLocation()
+  }, [])
+
+  // Distance in km from the user to a game's spot, or null if we don't have the
+  // user's location yet or the spot has no coordinates.
+  function gameDistance(game) {
+    if (!userLocation || !game.spot) {
+      return null
+    }
+    return distanceInKm(userLocation, game.spot)
+  }
+
+  // Return a copy of the games sorted nearest-first. Games we can't measure
+  // (no distance) go to the end. We copy with [...list] so we don't mutate the
+  // original array, and .sort's callback returns a negative/0/positive number to
+  // say whether a comes before, equal to, or after b.
+  function sortByDistance(list) {
+    return [...list].sort((a, b) => {
+      const distA = gameDistance(a)
+      const distB = gameDistance(b)
+      if (distA === null) return 1 // a has no distance → put it after b
+      if (distB === null) return -1 // b has no distance → put it after a
+      return distA - distB // both known → the closer one comes first
+    })
+  }
+
   if (loading) {
     return (
       <div className="max-w-content mx-auto px-6 py-16">
@@ -118,8 +163,9 @@ export default function GamesPage() {
 
   // Split the games into the three groups the page shows.
   const openGames = games.filter((game) => game.status === 'Open')
-  const liveGames = openGames.filter((game) => isLiveNow(game.scheduledAt))
-  const upcomingGames = openGames.filter((game) => !isLiveNow(game.scheduledAt))
+  // Live and upcoming games are sorted nearest-first using the user's location.
+  const liveGames = sortByDistance(openGames.filter((game) => isLiveNow(game.scheduledAt)))
+  const upcomingGames = sortByDistance(openGames.filter((game) => !isLiveNow(game.scheduledAt)))
   const pastGames = games.filter((game) => game.status === 'Finished')
 
   return (
@@ -131,7 +177,9 @@ export default function GamesPage() {
           <p className="text-ink-muted mt-1">Your upcoming and past roundnet games</p>
         </div>
         {/* Placeholder action for now — will open the "Host a game" Modal later. */}
-        <button className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
+        <button 
+        onClick={() => {setIsModalOpen(true)}}
+        className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
           + Host a game
         </button>
       </div>
@@ -150,6 +198,7 @@ export default function GamesPage() {
                 title={game.spot.name}
                 time={formatDayTime(game.scheduledAt)}
                 eloRange={eloRange(game)}
+                distanceKm={gameDistance(game)}
                 players={withYouFlag(game.players, userId)}
                 spot={game.spot}
                 bringing={bringingText(game)}
@@ -181,6 +230,7 @@ export default function GamesPage() {
                 title={game.spot.name}
                 time={formatDayTime(game.scheduledAt)}
                 eloRange={eloRange(game)}
+                distanceKm={gameDistance(game)}
                 players={withYouFlag(game.players, userId)}
                 spot={game.spot}
                 bringing={bringingText(game)}
@@ -205,6 +255,7 @@ export default function GamesPage() {
           </div>
         </section>
       )}
+      <HostGameModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
       {/* Enter/Confirm results modal — shown when a live game's button is clicked. */}
       {activeGame && (
         <EnterResultsModal

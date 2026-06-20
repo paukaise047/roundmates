@@ -1,69 +1,77 @@
-import { Link, useNavigate } from "react-router-dom"
-import { useState } from "react"
-import { BACKEND_URL } from "../../config"
-import Card from "../components/ui/Card"
-import TextField from "../components/ui/TextField"
-import Button from "../components/ui/Button"
+import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { BACKEND_URL } from "../../config";
+import Card from "../components/ui/Card";
+import TextField from "../components/ui/TextField";
+import Button from "../components/ui/Button";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-    const navigate = useNavigate()
-    const [email, setEmail] = useState("")
-    const [password, setPassword] = useState("")
+  async function handleSubmit(event) {
+    event.preventDefault();
+    try {
+      const rep = await fetch(BACKEND_URL + "/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-    async function handleSubmit(event) {
-        event.preventDefault()
-        const rep = await fetch(BACKEND_URL + "/auth/login", 
-            {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body : JSON.stringify({email,password})     
-            }
-        )
+      if (!rep.ok) {
+        console.log("Login failed: ", rep.message);
+        return;
+      }
 
-        const data = await rep.json()
-
-        if(!rep.ok){
-            console.log("Login failed: ", data)
-            return
-        } 
-
-        navigate('/discover', {replace: true})
-        
+      navigate("/discover", { replace: true });
+    } catch (error) {
+      console.log({ message: error });
     }
+  }
 
-    return (
-        <div className="flex justify-center px-6 py-20">
-            <Card className="w-full max-w-md">
-                <h1 className="text-4xl font-bold text-center mb-10">Log In</h1>
+  return (
+    <div className="flex justify-center px-6 py-20">
+      <Card className="w-full max-w-md">
+        <h1 className="text-4xl font-bold text-center mb-10">Log In</h1>
 
-                <form onSubmit={handleSubmit} className="flex flex-col">
-                    {/* The two fields sit close together. */}
-                    <div className="flex flex-col gap-4">
-                        <TextField type="email" value={email} onChange={(event) => setEmail(event.target.value)} required/>
-                        <TextField type="password" value={password} onChange={(event) => setPassword(event.target.value)} required/>
-                    </div>
+        <form onSubmit={handleSubmit} className="flex flex-col">
+          {/* The two fields sit close together. */}
+          <div className="flex flex-col gap-4">
+            <TextField
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+            <TextField
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </div>
 
-                    {/* self-start keeps the link at its natural width on the left. */}
-                    <Link
-                        to="/forgot-password"
-                        className="self-start mt-3 text-sm text-ink-muted underline"
-                    >
-                        Forgot Password?
-                    </Link>
+          {/* self-start keeps the link at its natural width on the left. */}
+          <Link
+            to="/forgot-password"
+            className="self-start mt-3 text-sm text-ink-muted underline"
+          >
+            Forgot Password?
+          </Link>
 
-                    <div className="mt-6">
-                        <Button type="submit">Log In</Button>
-                    </div>
-                </form>
+          <div className="mt-6">
+            <Button type="submit">Log In</Button>
+          </div>
+        </form>
 
-                <p className="text-center text-sm text-ink-muted mt-6">
-                    New to roundmates?{" "}
-                    <Link to="/create-account" className="text-ink font-medium underline">
-                        Sign up now
-                    </Link>
-                </p>
-            </Card>
-        </div>
-    )
+        <p className="text-center text-sm text-ink-muted mt-6">
+          New to roundmates?{" "}
+          <Link to="/create-account" className="text-ink font-medium underline">
+            Sign up now
+          </Link>
+        </p>
+      </Card>
+    </div>
+  );
 }
