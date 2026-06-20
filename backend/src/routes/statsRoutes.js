@@ -11,7 +11,7 @@ const router = express.Router();
  *     summary: Get the logged-in user's profile stats
  *     description: Computes stats for the profile page (e.g. games played). The user is identified by the session token, not by an id in the URL.
  *     security:
- *       - bearerAuth: []
+ *       - cookieAuth: []
  *     responses:
  *       200:
  *         description: The logged-in user's stats.
@@ -29,7 +29,7 @@ router.get('/me/stats', requireAuth, getMyStats);
  *     summary: Get the logged-in user's premium-only profile stats
  *     description: Computes stats only shown to premium users (e.g. global rank). The frontend only calls this when the user is premium. The user is identified by the session token, not by an id in the URL.
  *     security:
- *       - bearerAuth: []
+ *       - cookieAuth: []
  *     responses:
  *       200:
  *         description: The logged-in user's premium stats.
