@@ -2,6 +2,7 @@ import GameParticipation from '../models/GameParticipation.js';
 import Round from '../models/Round.js';
 import GameSession from '../models/GameSession.js';
 import User from '../models/User.js';
+import EloHistory from '../models/EloHistory.js';
 
 // This model is referenced by name inside .populate() below. Importing it here
 // makes sure Mongoose has registered it, otherwise populate throws
@@ -37,6 +38,18 @@ export async function getMyGames(req, res) {
             status: 'Disputed',
           });
 
+          // For Elo games: sum the user's ELO changes across all rounds of this
+          // game. For Casual games: null (no ELO is affected).
+          let eloChange = null;
+          if (session.gameType === 'Elo') {
+            const rounds = await Round.find({ gameSession: session._id }).select('_id');
+            const roundIds = rounds.map((r) => r._id);
+            const history = await EloHistory.find({ user: req.userId, round: { $in: roundIds } });
+            if (history.length > 0) {
+              eloChange = history.reduce((sum, entry) => sum + entry.eloChange, 0);
+            }
+          }
+
           return {
             id: session._id,
             scheduledAt: session.scheduledAt,
@@ -48,6 +61,7 @@ export async function getMyGames(req, res) {
             isHost: mine.isHost,
             bringsSet: mine.bringsSet,
             hasDisputedRounds: disputedCount > 0,
+            eloChange,
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
               .map((p) => ({
@@ -134,3 +148,4 @@ export async function getOpenGames(req, res) {
     res.status(500).json({ message: 'Failed to load games', error: error.message });
   }
 }
+
