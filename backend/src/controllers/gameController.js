@@ -1,4 +1,5 @@
 import GameParticipation from '../models/GameParticipation.js';
+import Round from '../models/Round.js';
 import GameSession from '../models/GameSession.js';
 import User from '../models/User.js';
 
@@ -29,6 +30,13 @@ export async function getMyGames(req, res) {
           const allParticipants = await GameParticipation.find({ gameSession: session._id })
             .populate('user', 'firstName lastName elo email phoneNr');
 
+          // Check if any round in this game has been disputed.
+          // The frontend uses this flag to show a warning on the button.
+          const disputedCount = await Round.countDocuments({
+            gameSession: session._id,
+            status: 'Disputed',
+          });
+
           return {
             id: session._id,
             scheduledAt: session.scheduledAt,
@@ -39,6 +47,7 @@ export async function getMyGames(req, res) {
             spot: session.spot,
             isHost: mine.isHost,
             bringsSet: mine.bringsSet,
+            hasDisputedRounds: disputedCount > 0,
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
               .map((p) => ({

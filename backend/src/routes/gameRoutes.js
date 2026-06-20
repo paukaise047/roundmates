@@ -28,6 +28,8 @@ router.get('/', requireAuth, getOpenGames);
  *   get:
  *     summary: Get all games the logged-in user takes part in
  *     description: Returns the user's games with their spot and player list. Used by the "My Games" page. Requires a valid session token cookie.
+ *     tags:
+ *       - Games/Rounds
  *     security:
  *       - cookieAuth: []
  *     responses:
