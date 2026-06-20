@@ -29,46 +29,80 @@ function teamLabel(round, players, tone) {
   return tone === 'a' ? 'Team A' : 'Team B'
 }
 
-export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly = false, confirmation, onConfirm, onDecline }) {
+export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, isDraft, status, confirmation, onConfirm, onDecline }) {
+  // All 4 chosen player IDs — used to prevent picking the same player twice.
+  const chosen = [round.aPlayer1, round.aPlayer2, round.bPlayer1, round.bPlayer2]
+
+  // For a given slot, return only the players not already picked in another slot.
+  function availablePlayers(ownValue) {
+    return players.filter((p) => p.id === ownValue || !chosen.includes(p.id))
+  }
+
   return (
     <div className="border border-border rounded-xl overflow-hidden">
       {/* Round header: "Round 1" + trash icon (host) or Confirm/Decline buttons (non-host). */}
       <div className="flex items-center justify-between bg-[#f8faf9] px-4 py-1.5">
-        <span className="text-xs font-bold tracking-wide text-ink-muted">
-          Round {roundNumber}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-bold tracking-wide text-ink-muted">
+            Round {roundNumber}
+          </span>
+          {/* Show a badge when a round has been disputed so the host knows to correct it. */}
+          {status === 'Disputed' && (
+            <span className="bg-red-100 text-red-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+              ⚠ Correct disputed results
+            </span>
+          )}
+          {status === 'Confirmed' && (
+            <span className="bg-green-100 text-green-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+              Confirmed
+            </span>
+          )}
+        </div>
         {readOnly ? (
-          // Non-host: Confirm and Decline buttons. The active one is highlighted.
+          // Non-host: show Confirmed badge if already confirmed, otherwise Confirm/Decline buttons.
+          // Buttons are disabled while the host hasn't finalized the round yet (isDraft).
+          status === 'Confirmed' ? (
+            <span className="text-xs font-semibold text-green-700">✓ Confirmed</span>
+          ) : (
           <div className="flex gap-2">
             <button
               onClick={onConfirm}
-              className={`text-xs font-semibold py-1 px-3 rounded-full cursor-pointer border ${
-                confirmation === 'confirmed'
-                  ? 'bg-green-dark text-white border-green-dark'
-                  : 'bg-white text-ink-muted border-border hover:bg-green-soft'
+              disabled={isDraft}
+              className={`text-xs font-semibold py-1 px-3 rounded-full border ${
+                isDraft
+                  ? 'opacity-40 cursor-not-allowed bg-white text-ink-muted border-border'
+                  : confirmation === 'confirmed'
+                  ? 'bg-green-dark text-white border-green-dark cursor-pointer'
+                  : 'bg-white text-ink-muted border-border hover:bg-green-soft cursor-pointer'
               }`}
             >
               Confirm
             </button>
             <button
               onClick={onDecline}
-              className={`text-xs font-semibold py-1 px-3 rounded-full cursor-pointer border ${
-                confirmation === 'declined'
-                  ? 'bg-loss text-white border-loss'
-                  : 'bg-white text-ink-muted border-border hover:bg-red-50'
+              disabled={isDraft || status !== 'Pending'}
+              className={`text-xs font-semibold py-1 px-3 rounded-full border ${
+                isDraft
+                  ? 'opacity-40 cursor-not-allowed bg-white text-ink-muted border-border'
+                  : confirmation === 'declined'
+                  ? 'bg-loss text-white border-loss cursor-pointer'
+                  : 'bg-white text-ink-muted border-border hover:bg-red-50 cursor-pointer'
               }`}
             >
               Decline
             </button>
           </div>
+          )
         ) : (
-          // Host: trash button to remove the round.
+          // Host: trash button to remove the round. Hidden when disabled (waiting state).
+          disabled ? null : (
           <button
             onClick={onRemove}
             className="text-ink-muted hover:text-loss cursor-pointer"
           >
             <Trash2 size={15} />
           </button>
+          )
         )}
       </div>
 
@@ -80,16 +114,16 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             <PlayerSelect
               value={round.aPlayer1}
               onChange={(value) => onChange('aPlayer1', value)}
-              players={players}
+              players={availablePlayers(round.aPlayer1)}
               tone="a"
-              disabled={readOnly}
+              disabled={readOnly || disabled}
             />
             <PlayerSelect
               value={round.aPlayer2}
               onChange={(value) => onChange('aPlayer2', value)}
-              players={players}
+              players={availablePlayers(round.aPlayer2)}
               tone="a"
-              disabled={readOnly}
+              disabled={readOnly || disabled}
             />
           </div>
         </div>
@@ -100,30 +134,30 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             <PlayerSelect
               value={round.bPlayer1}
               onChange={(value) => onChange('bPlayer1', value)}
-              players={players}
+              players={availablePlayers(round.bPlayer1)}
               tone="b"
-              disabled={readOnly}
+              disabled={readOnly || disabled}
             />
             <PlayerSelect
               value={round.bPlayer2}
               onChange={(value) => onChange('bPlayer2', value)}
-              players={players}
+              players={availablePlayers(round.bPlayer2)}
               tone="b"
-              disabled={readOnly}
+              disabled={readOnly || disabled}
             />
           </div>
         </div>
 
-        {/* Two score inputs with a dash between them. Disabled for non-host. */}
+        {/* Two score inputs with a dash between them. Disabled for non-host or waiting state. */}
         <div className="flex items-start gap-3">
           <div className="flex-1">
             <input
               type="number"
               value={round.scoreA}
               onChange={(event) => onChange('scoreA', event.target.value)}
-              disabled={readOnly}
+              disabled={readOnly || disabled}
               className={`w-full h-10 rounded-lg text-center text-xl font-bold text-ink outline-none ${
-                readOnly ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-[#f8faf9]'
+                readOnly || disabled ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-[#f8faf9]'
               }`}
             />
             <p className="text-[11px] text-ink-muted text-center mt-1">
@@ -136,9 +170,9 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
               type="number"
               value={round.scoreB}
               onChange={(event) => onChange('scoreB', event.target.value)}
-              disabled={readOnly}
+              disabled={readOnly || disabled}
               className={`w-full h-10 rounded-lg text-center text-xl font-bold text-ink outline-none ${
-                readOnly ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-[#f8faf9]'
+                readOnly || disabled ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-[#f8faf9]'
               }`}
             />
             <p className="text-[11px] text-ink-muted text-center mt-1">
