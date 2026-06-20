@@ -20,6 +20,15 @@ export default function ProfilePage() {
     // /api/users/me/stats. Starts as null until the request comes back.
     const [mostGamesInOneDay, setMostGamesInOneDay] = useState(null);
 
+    // Win rate as a percentage (0–100), from /api/users/me/stats.
+    const [winRate, setWinRate] = useState(null);
+
+    // Current win streak (consecutive recent wins), from /api/users/me/stats.
+    const [winStreak, setWinStreak] = useState(null);
+
+    // Net ELO change this month (can be positive or negative), from /api/users/me/stats.
+    const [eloThisMonth, setEloThisMonth] = useState(null);
+
     // The user's global rank as a percentage ("Top X%"). This is a premium-only
     // stat, loaded from /api/users/me/premium-stats further below.
     const [globalRankPercent, setGlobalRankPercent] = useState(null);
@@ -42,6 +51,9 @@ export default function ProfilePage() {
                 const data = await response.json();
                 setGamesPlayed(data.gamesPlayed);
                 setMostGamesInOneDay(data.mostGamesInOneDay);
+                setWinRate(data.winRate);
+                setWinStreak(data.winStreak);
+                setEloThisMonth(data.eloThisMonth);
             } catch {
                 // Leave gamesPlayed as null; we show "—" below in that case.
             }
@@ -118,17 +130,30 @@ export default function ProfilePage() {
                 </div>
 
                 <div className="grid grid-cols-4 gap-3 mt-6">
-                    <StatCard value={user?.elo ?? '—'} label="ELO rating" />
+                    <StatCard value={user?.elo ?? '—'} label="ELO rating" tag="Elo-based" />
+                    <StatCard value={user?.peakElo ?? '—'} label="Peak ELO" tag="Elo-based" />
                     <StatCard value={gamesPlayed ?? '—'} label="Games played" />
-                    <StatCard value="XX%" label="Win rate" />
-                    <StatCard value="+XX" label="ELO this month" />
+                    <StatCard value={mostGamesInOneDay ?? '—'} label="Most games in one day" />
                 </div>
 
-                <div className="grid grid-cols-4 gap-3 mt-6">
-                    <StatCard value={user?.peakElo ?? '—'} label="Peak ELO" />
-                    <StatCard value="XX" label="Win streak" />
-                    <StatCard value={globalRankPercent != null ? `Top ${globalRankPercent}%` : '—'} label="Global Rank" />
-                    <StatCard value={mostGamesInOneDay ?? '—'} label="Most games in one day" />
+                <div className="relative mt-3">
+                    {/* Blurred stat cards — only visible for Pro users */}
+                    <div className="grid grid-cols-4 gap-3 blur-sm select-none pointer-events-none">
+                        <StatCard value={eloThisMonth != null ? `${eloThisMonth >= 0 ? '+' : ''}${eloThisMonth}` : '—'} label="ELO this month" tag="Elo-based" />
+                        <StatCard value={globalRankPercent != null ? `Top ${globalRankPercent}%` : '—'} label="Global Rank" tag="Elo-based" />
+                        <StatCard value={winRate != null ? `${winRate}%` : '—'} label="Win rate" />
+                        <StatCard value={winStreak ?? '—'} label="Win streak" />
+                    </div>
+
+                    {/* Overlay badge centered on the blurred row */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="flex items-center gap-2 bg-white border border-border rounded-full px-4 py-2 shadow-sm">
+                            <span className="text-sm text-ink-muted">Pro stats locked</span>
+                            <button className="flex items-center gap-1 text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 cursor-pointer">
+                                ★ Go Pro
+                            </button>
+                        </div>
+                    </div>
                 </div>
 
                 <h2 className="text-lg font-semibold mt-10 mb-4">Recent Games</h2>
@@ -148,6 +173,7 @@ export default function ProfilePage() {
                                     key={game.id}
                                     spot={game.spot?.name ?? 'Unknown spot'}
                                     time={`${weekday} ${dayMonth} · ${time}`}
+                                    eloChange={game.eloChange}
                                 />
                             );
                         })
