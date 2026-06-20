@@ -77,25 +77,26 @@ export default function GamesPage() {
   // The game whose modal is currently open, or null if no modal is shown.
   const [activeGame, setActiveGame] = useState(null)
 
-  // Fetch the user's games once, when the page first renders. The empty [] at
-  // the end means "run this effect a single time, not on every render".
-  useEffect(() => {
-    async function loadGames() {
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/games/mine`)
-        if (!response.ok) {
-          throw new Error('Request failed')
-        }
-        const data = await response.json()
-        setGames(data)
-      } catch {
-        // We don't need the error object itself, just show a friendly message.
-        setError('Could not load your games. Is the backend running?')
-      } finally {
-        // Runs whether the try succeeded or failed: stop showing the loader.
-        setLoading(false)
+  // Fetch the user's games. Called once on mount and again after the modal
+  // closes so the page reflects any status changes (e.g. game finished).
+  async function loadGames() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/games/mine`, { credentials: 'include' })
+      if (!response.ok) {
+        throw new Error('Request failed')
       }
+      const data = await response.json()
+      setGames(data)
+    } catch {
+      // We don't need the error object itself, just show a friendly message.
+      setError('Could not load your games. Is the backend running?')
+    } finally {
+      // Runs whether the try succeeded or failed: stop showing the loader.
+      setLoading(false)
     }
+  }
+
+  useEffect(() => {
     loadGames()
   }, [])
 
@@ -152,7 +153,13 @@ export default function GamesPage() {
                 players={withYouFlag(game.players, userId)}
                 spot={game.spot}
                 bringing={bringingText(game)}
-                actionLabel={game.isHost ? 'Enter results' : 'Confirm results'}
+                actionLabel={
+                  game.isHost
+                    ? game.hasDisputedRounds
+                      ? '⚠ Correct disputed results'
+                      : 'Enter results'
+                    : 'Confirm results'
+                }
                 onAction={() => setActiveGame(game)}
               />
             ))}
@@ -202,7 +209,7 @@ export default function GamesPage() {
       {activeGame && (
         <EnterResultsModal
           open={true}
-          onClose={() => setActiveGame(null)}
+          onClose={() => { setActiveGame(null); loadGames() }}
           isHost={activeGame.isHost}
           players={activeGame.players}
           subtitle={activeGame.spot?.name}

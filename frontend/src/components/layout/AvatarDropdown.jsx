@@ -16,7 +16,7 @@ export default function AvatarDropdown({ onClose }) {
           <p className="text-xs text-[#666]">{user ? user.email : '…'}</p>
         </div>
         <Avatar
-          initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ''}
+          initials={`${user.firstName[0]}${user.lastName[0]}`}
           src={user ? `/api/users/${user.id}/picture` : undefined}
           size={36}
           />
