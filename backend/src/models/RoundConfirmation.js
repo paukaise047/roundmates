@@ -19,11 +19,11 @@ const roundConfirmationSchema = new mongoose.Schema(
       required: true,
     },
 
-    // The player's response. Matches the RoundStatus enum (only these two are
-    // valid here; "Pending" is the round's starting state, not a response).
-    status: {
-      type: String,
-      enum: ['Confirmed', 'Disputed'],
+    // The player's response. true means they confirm the host's result,
+    // false means they dispute it. (The round's own "Pending" starting state
+    // lives on the Round, not here.)
+    isConfirmed: {
+      type: Boolean,
       required: true,
     },
 

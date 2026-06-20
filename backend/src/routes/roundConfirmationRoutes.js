@@ -9,7 +9,7 @@ const router = express.Router({ mergeParams: true });
  * /api/rounds/{roundId}/confirm:
  *   post:
  *     summary: Confirm or dispute a round
- *     description: A non-host player submits their response (Confirmed or Disputed) for a round. Can be called multiple times — the last response overwrites the previous one.
+ *     description: A non-host player submits their response for a round. true confirms the result, false disputes it. Can be called multiple times — the last response overwrites the previous one.
  *     tags:
  *       - Games/Rounds
  *     parameters:
@@ -26,17 +26,16 @@ const router = express.Router({ mergeParams: true });
  *           schema:
  *             type: object
  *             required:
- *               - status
+ *               - isConfirmed
  *             properties:
- *               status:
- *                 type: string
- *                 enum: [Confirmed, Disputed]
- *                 example: Confirmed
+ *               isConfirmed:
+ *                 type: boolean
+ *                 example: true
  *     responses:
  *       201:
  *         description: Confirmation saved
  *       400:
- *         description: Invalid status value
+ *         description: Invalid isConfirmed value
  *       401:
  *         description: Not authenticated
  *       500:

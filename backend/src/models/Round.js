@@ -51,6 +51,15 @@ const roundSchema = new mongoose.Schema(
     confirmedAt: {
       type: Date,
     },
+
+    // How many times this round has been disputed. Starts at 0.
+    // After the first dispute the host can correct the round.
+    // If it is disputed a second time (disputeCount reaches 2) it is
+    // closed permanently as Disputed and no more changes are allowed.
+    disputeCount: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true }
 );
