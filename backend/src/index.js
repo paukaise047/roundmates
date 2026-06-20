@@ -30,10 +30,11 @@ app.use(
 app.use(cors({ origin: FRONTEND_URL, credentials: true }));
 
 // API routes
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", authRoutes); // turned of by default
 if (ENABLE_PLAN_ROUTES) {
   app.use("/api/plans", planRoutes);
 }
+
 app.use("/api/subscriptions/", subscriptionRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/users", userRoutes);
