@@ -6,7 +6,7 @@ import TextField from "../components/ui/TextField";
 import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
 
-import { BACKEND_URL } from "../../config";
+import { API_BASE_URL } from "../config";
 
 export default function CreateAccountPage() {
   const max_file_size = 5 * 1024 * 1024;
@@ -41,7 +41,7 @@ export default function CreateAccountPage() {
     if (file) data.append("file", file);
 
     try {
-      const rep = await fetch(BACKEND_URL + "/auth/register", {
+      const rep = await fetch(`${API_BASE_URL}/api/auth/register`, {
         method: "POST",
         body: data,
       });
