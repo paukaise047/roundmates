@@ -2,7 +2,6 @@ import Round from '../models/Round.js';
 import Team from '../models/Team.js';
 import GameParticipation from '../models/GameParticipation.js';
 import RoundConfirmation from '../models/RoundConfirmation.js';
-import GameSession from '../models/GameSession.js';
 
 // POST /api/games/:gameId/rounds
 // The host saves all rounds for a game at once. Passing isDraft=true means
@@ -39,21 +38,22 @@ export async function saveRounds(req, res) {
       return res.status(403).json({ message: 'Waiting for all players to respond. You cannot re-submit yet.' });
     }
 
-    // Save the disputeCount AND status per roundNumber so we can carry them over.
-    // Confirmed rounds keep their status — only Disputed rounds get reset to Pending.
-    const prevRoundData = {};
+    // Remember each round's disputeCount so a corrected (re-submitted) round
+    // keeps its count: a round disputed once stays "disputed once" after the
+    // host edits it, so a later dispute is its SECOND and closes it for good.
+    const prevDisputeCount = {};
     existingRounds.forEach((r) => {
-      prevRoundData[r.roundNumber] = {
-        disputeCount: r.disputeCount ?? 0,
-        status: r.status,
-        confirmedAt: r.confirmedAt,
-      };
+      prevDisputeCount[r.roundNumber] = r.disputeCount ?? 0;
     });
 
-    // Only delete rounds that are NOT Confirmed — those keep their state.
-    // Disputed/Pending rounds get recreated with updated data from the host.
-    const confirmedRounds = existingRounds.filter((r) => r.status === 'Confirmed');
-    const deletableRounds = existingRounds.filter((r) => r.status !== 'Confirmed');
+    // Only delete rounds whose result is NOT final yet — those get recreated
+    // with the host's corrected data. A round is final when it is Confirmed, or
+    // when it was Disputed twice (the host's 24 h correction window has closed).
+    // Final rounds are kept untouched so the host cannot re-open them.
+    const isFinal = (r) =>
+      r.status === 'Confirmed' || (r.status === 'Disputed' && r.disputeCount >= 2);
+    const keptRounds = existingRounds.filter(isFinal);
+    const deletableRounds = existingRounds.filter((r) => !isFinal(r));
     const deletableRoundIds = deletableRounds.map((r) => r._id);
     const deletableTeamIds = deletableRounds.flatMap((r) => r.teams);
 
@@ -62,19 +62,18 @@ export async function saveRounds(req, res) {
     await Round.deleteMany({ _id: { $in: deletableRoundIds } });
 
     // For each round in the request, only create it if that roundNumber is not
-    // already confirmed (confirmed rounds were kept in the DB above).
-    const confirmedNumbers = new Set(confirmedRounds.map((r) => r.roundNumber));
+    // already final (final rounds were kept in the DB above).
+    const keptNumbers = new Set(keptRounds.map((r) => r.roundNumber));
 
     const saved = await Promise.all(
       rounds
-        .filter((round, index) => !confirmedNumbers.has(round.roundNumber ?? index + 1))
+        .filter((round, index) => !keptNumbers.has(round.roundNumber ?? index + 1))
         .map(async (round, index) => {
         // Create the two teams for this round.
         const teamA = await Team.create({ side: 'A', players: round.teamA ?? [] });
         const teamB = await Team.create({ side: 'B', players: round.teamB ?? [] });
 
         const roundNum = round.roundNumber ?? index + 1;
-        const prev = prevRoundData[roundNum];
 
         return Round.create({
           gameSession: gameId,
@@ -84,7 +83,7 @@ export async function saveRounds(req, res) {
           teams: [teamA._id, teamB._id],
           isDraft,
           status: 'Pending',
-          disputeCount: prev?.disputeCount ?? 0,
+          disputeCount: prevDisputeCount[roundNum] ?? 0,
         });
       })
     );
@@ -109,81 +108,23 @@ export async function confirmRound(req, res) {
     if (!round) return res.status(404).json({ message: 'Round not found' });
     if (round.isDraft) return res.status(403).json({ message: 'Host has not finalized this round yet' });
 
-    // Once a round is no longer Pending (Confirmed or Disputed), the vote is
-    // closed — non-hosts cannot change their answer anymore.
+    // Once a round is no longer Pending (Confirmed or Disputed), its 24 h
+    // window has closed — non-hosts cannot respond anymore.
     if (round.status !== 'Pending') {
       return res.status(403).json({ message: 'This round is already closed.' });
     }
 
-    // findOneAndUpdate with upsert: true means:
-    // - If a confirmation for this round + user already exists, update it.
-    // - If not, create a new one.
-    // upsert: true means "insert if not found". new: true means "return the updated document".
+    // Just RECORD the player's response. We do NOT resolve the round here:
+    // disputes are only collected during the round's 24 h window. The round is
+    // turned into Confirmed or Disputed once the window closes, inside
+    // autoConfirmExpiredRounds (gameController). This gives every player the
+    // full 24 h to react before the host may correct anything.
+    // upsert: true means "insert if not found"; new: true returns the updated doc.
     const confirmation = await RoundConfirmation.findOneAndUpdate(
       { round: roundId, user: req.userId },
       { isConfirmed, respondedAt: new Date() },
       { upsert: true, new: true }
     );
-
-    // After saving, check if all non-hosts have now confirmed this round.
-    // Load all non-host participants of this game.
-    const nonHosts = await GameParticipation.find({
-      gameSession: round.gameSession,
-      isHost: false,
-    });
-
-    // Load all confirmations for this round.
-    const confirmations = await RoundConfirmation.find({ round: roundId });
-
-    // Every non-host has responded when the number of confirmations matches.
-    const allResponded = confirmations.length === nonHosts.length;
-
-    if (allResponded) {
-      const isDisputed = confirmations.some((c) => !c.isConfirmed);
-
-      if (isDisputed) {
-        const newDisputeCount = round.disputeCount + 1;
-
-        await Round.findByIdAndUpdate(roundId, {
-          status: 'Disputed',
-          disputeCount: newDisputeCount,
-        });
-
-        // If this round has been disputed twice it is permanently closed.
-        // Check if all rounds are now in a terminal state (Confirmed, or
-        // Disputed with disputeCount >= 2) and if so finish the game.
-        if (newDisputeCount >= 2) {
-          const allRounds = await Round.find({ gameSession: round.gameSession });
-          const allTerminal = allRounds.every((r) => {
-            // The round we just updated is not yet reflected in allRounds,
-            // so handle it separately using the new values.
-            if (r._id.equals(round._id)) return true;
-            return r.status === 'Confirmed' || (r.status === 'Disputed' && r.disputeCount >= 2);
-          });
-          if (allTerminal) {
-            await GameSession.findByIdAndUpdate(round.gameSession, { status: 'Finished' });
-          }
-        }
-        // If newDisputeCount === 1: game stays open, host can correct the round.
-
-      } else {
-        // All 3 non-hosts confirmed — round is done.
-        await Round.findByIdAndUpdate(roundId, {
-          status: 'Confirmed',
-          confirmedAt: new Date(),
-        });
-
-        // Check if every round is now terminal.
-        const allRounds = await Round.find({ gameSession: round.gameSession });
-        const allTerminal = allRounds.every((r) => {
-          if (r._id.equals(round._id)) return true;
-          return r.status === 'Confirmed' || (r.status === 'Disputed' && r.disputeCount >= 2);
-        });
-        if (allTerminal) {
-          await GameSession.findByIdAndUpdate(round.gameSession, { status: 'Finished' });
-        }
-      }
-    }
 
     res.status(201).json(confirmation);
   } catch (error) {
@@ -199,6 +140,18 @@ export async function getRounds(req, res) {
             .populate({path: 'teams', populate: { path: 'players', select: 'firstName lastName' }
             });
 
+        // Load THIS user's own responses for these rounds, so the frontend can
+        // show "you disputed" feedback. We build a map roundId -> isConfirmed.
+        const roundIds = rawrounds.map((r) => r._id);
+        const myConfirmations = await RoundConfirmation.find({
+            round: { $in: roundIds },
+            user: req.userId,
+        });
+        const myResponseByRound = {};
+        myConfirmations.forEach((c) => {
+            myResponseByRound[c.round.toString()] = c.isConfirmed;
+        });
+
         const rounds = rawrounds.map((round) => {
         return {
             id: round._id,
@@ -207,6 +160,10 @@ export async function getRounds(req, res) {
             scoreTeamB: round.scoreTeamB,
             isDraft: round.isDraft,
             status: round.status,
+            disputeCount: round.disputeCount,
+            // The current user's own response: true = confirmed, false = disputed,
+            // null = hasn't responded yet. (?? null turns "undefined" into null.)
+            myResponse: myResponseByRound[round._id.toString()] ?? null,
             teamA: round.teams.find(team => team.side === 'A')?.players.map(player => ({
                 id: player._id,
                 firstName: player.firstName,

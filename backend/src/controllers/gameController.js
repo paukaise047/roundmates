@@ -2,6 +2,7 @@ import GameParticipation from '../models/GameParticipation.js';
 import Round from '../models/Round.js';
 import GameSession from '../models/GameSession.js';
 import User from '../models/User.js';
+import { autoConfirmExpiredRounds } from '../services/gameProgress.js';
 
 // This model is referenced by name inside .populate() below. Importing it here
 // makes sure Mongoose has registered it, otherwise populate throws
@@ -13,6 +14,9 @@ import '../models/Spot.js';
 // spot and the full list of players, so the frontend can render the page.
 export async function getMyGames(req, res) {
   try {
+    // Lazily auto-confirm any rounds older than 24h before loading games.
+    await autoConfirmExpiredRounds();
+
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
     const myParticipations = await GameParticipation.find({ user: req.userId })
@@ -37,6 +41,15 @@ export async function getMyGames(req, res) {
             status: 'Disputed',
           });
 
+          // Results are "pending" when the host has submitted rounds (not draft)
+          // that are still in their 24 h review window. The frontend uses this
+          // to move the game into the "In review" section.
+          const pendingCount = await Round.countDocuments({
+            gameSession: session._id,
+            isDraft: false,
+            status: 'Pending',
+          });
+
           return {
             id: session._id,
             scheduledAt: session.scheduledAt,
@@ -48,6 +61,7 @@ export async function getMyGames(req, res) {
             isHost: mine.isHost,
             bringsSet: mine.bringsSet,
             hasDisputedRounds: disputedCount > 0,
+            resultsPending: pendingCount > 0,
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
               .map((p) => ({
