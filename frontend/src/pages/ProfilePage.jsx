@@ -92,10 +92,11 @@ export default function ProfilePage() {
                     throw new Error('Request failed');
                 }
                 const data = await response.json();
-                // Sort by date, newest first, then keep only the latest 5.
-                const newestFirst = data.sort(
-                    (a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt)
-                );
+                // Sort by date, newest first, then keep only Finished games
+                // (disputed games that closed are also Finished), then take top 5.
+                const newestFirst = data
+                    .filter((game) => game.status === 'Finished')
+                    .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
                 setRecentGames(newestFirst.slice(0, 5));
             } catch {
                 // Leave recentGames as an empty list; we show a message below.
