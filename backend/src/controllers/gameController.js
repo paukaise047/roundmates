@@ -44,9 +44,9 @@ export async function getMyGames(req, res) {
 
           // For Elo games: sum the user's ELO changes across all rounds of this
           // game. For Casual games: null (no ELO is affected).
+          // We reuse the rounds array loaded above — no second DB query needed.
           let eloChange = null;
           if (session.gameType === 'Elo') {
-            const rounds = await Round.find({ gameSession: session._id }).select('_id');
             const roundIds = rounds.map((r) => r._id);
             const history = await EloHistory.find({ user: req.userId, round: { $in: roundIds } });
             if (history.length > 0) {
