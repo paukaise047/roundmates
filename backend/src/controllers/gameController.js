@@ -2,6 +2,7 @@ import GameParticipation from '../models/GameParticipation.js';
 import Round from '../models/Round.js';
 import GameSession from '../models/GameSession.js';
 import User from '../models/User.js';
+import { autoConfirmExpiredRounds } from '../services/gameProgress.js';
 import EloHistory from '../models/EloHistory.js';
 
 // This model is referenced by name inside .populate() below. Importing it here
@@ -14,6 +15,9 @@ import '../models/Spot.js';
 // spot and the full list of players, so the frontend can render the page.
 export async function getMyGames(req, res) {
   try {
+    // Lazily auto-confirm any rounds older than 24h before loading games.
+    await autoConfirmExpiredRounds();
+
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
     const myParticipations = await GameParticipation.find({ user: req.userId })
@@ -31,12 +35,12 @@ export async function getMyGames(req, res) {
           const allParticipants = await GameParticipation.find({ gameSession: session._id })
             .populate('user', 'firstName lastName elo email phoneNr');
 
-          // Check if any round in this game has been disputed.
-          // The frontend uses this flag to show a warning on the button.
-          const disputedCount = await Round.countDocuments({
-            gameSession: session._id,
-            status: 'Disputed',
-          });
+          // Load all rounds once and derive the three status flags in JS.
+          // .some() returns true as soon as one round matches the condition.
+          const rounds = await Round.find({ gameSession: session._id });
+          const hasDisputedRounds = rounds.some((r) => r.status === 'Disputed');
+          const resultsPending = rounds.some((r) => !r.isDraft && r.status === 'Pending');
+          const hasCorrectedRounds = rounds.some((r) => !r.isDraft && r.status === 'Pending' && r.disputeCount > 0);
 
           // For Elo games: sum the user's ELO changes across all rounds of this
           // game. For Casual games: null (no ELO is affected).
@@ -60,7 +64,9 @@ export async function getMyGames(req, res) {
             spot: session.spot,
             isHost: mine.isHost,
             bringsSet: mine.bringsSet,
-            hasDisputedRounds: disputedCount > 0,
+            hasDisputedRounds,
+            resultsPending,
+            hasCorrectedRounds,
             eloChange,
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
