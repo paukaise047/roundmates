@@ -19,6 +19,7 @@ export async function getMe(req, res) {
       lastName: userdata.lastName,
       email: userdata.email,
       elo: userdata.elo,
+      peakElo: userdata.peakElo,
       city: userdata.city,
       createdAt: userdata.createdAt
     });

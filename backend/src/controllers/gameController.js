@@ -3,6 +3,7 @@ import Round from '../models/Round.js';
 import GameSession from '../models/GameSession.js';
 import User from '../models/User.js';
 import { autoConfirmExpiredRounds } from '../services/gameProgress.js';
+import EloHistory from '../models/EloHistory.js';
 
 // This model is referenced by name inside .populate() below. Importing it here
 // makes sure Mongoose has registered it, otherwise populate throws
@@ -41,6 +42,18 @@ export async function getMyGames(req, res) {
           const resultsPending = rounds.some((r) => !r.isDraft && r.status === 'Pending');
           const hasCorrectedRounds = rounds.some((r) => !r.isDraft && r.status === 'Pending' && r.disputeCount > 0);
 
+          // For Elo games: sum the user's ELO changes across all rounds of this
+          // game. For Casual games: null (no ELO is affected).
+          let eloChange = null;
+          if (session.gameType === 'Elo') {
+            const rounds = await Round.find({ gameSession: session._id }).select('_id');
+            const roundIds = rounds.map((r) => r._id);
+            const history = await EloHistory.find({ user: req.userId, round: { $in: roundIds } });
+            if (history.length > 0) {
+              eloChange = history.reduce((sum, entry) => sum + entry.eloChange, 0);
+            }
+          }
+
           return {
             id: session._id,
             scheduledAt: session.scheduledAt,
@@ -54,6 +67,7 @@ export async function getMyGames(req, res) {
             hasDisputedRounds,
             resultsPending,
             hasCorrectedRounds,
+            eloChange,
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
               .map((p) => ({
@@ -140,3 +154,4 @@ export async function getOpenGames(req, res) {
     res.status(500).json({ message: 'Failed to load games', error: error.message });
   }
 }
+
