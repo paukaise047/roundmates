@@ -8,10 +8,10 @@ import PlayerSelect from './PlayerSelect'
 //   players      — the list of players for the dropdowns
 //   onChange     — called with (field, value) when any field changes (host only)
 //   onRemove     — called when the trash button is clicked (host only)
-//   readOnly     — true for non-host: inputs are disabled, Confirm/Decline shown instead of trash
-//   confirmation — current non-host status for this round: 'confirmed', 'declined', or null
-//   onConfirm    — called when non-host clicks Confirm
-//   onDecline    — called when non-host clicks Decline
+//   readOnly     — true for non-host: inputs are disabled, a Dispute button is shown instead of trash
+//   disputeCount — how often this round was disputed; > 0 means the host corrected it after a dispute
+//   myResponse   — the current user's own response: false = they disputed, true/null = not
+//   onDecline    — called when the non-host clicks Dispute
 
 // Label under a team's score field. If both of the team's players are picked
 // we show their first names ("Jonas & Tim"); otherwise a fallback ("Team A").
@@ -29,7 +29,7 @@ function teamLabel(round, players, tone) {
   return tone === 'a' ? 'Team A' : 'Team B'
 }
 
-export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, isDraft, status, confirmation, onConfirm, onDecline }) {
+export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, isDraft, status, disputeCount, myResponse, onDecline }) {
   // All 4 chosen player IDs — used to prevent picking the same player twice.
   const chosen = [round.aPlayer1, round.aPlayer2, round.bPlayer1, round.bPlayer2]
 
@@ -57,41 +57,38 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
               Confirmed
             </span>
           )}
+          {/* Non-host hint: the host re-entered scores after a dispute, so the
+              player should look again. disputeCount > 0 means "corrected".
+              Hide it once the player has reacted (myResponse === false), so it
+              doesn't linger after they dispute the corrected round. */}
+          {readOnly && status === 'Pending' && disputeCount > 0 && myResponse !== false && (
+            <span className="bg-amber-100 text-amber-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+              Host updated after dispute. Please review
+            </span>
+          )}
         </div>
         {readOnly ? (
-          // Non-host: show Confirmed badge if already confirmed, otherwise Confirm/Decline buttons.
-          // Buttons are disabled while the host hasn't finalized the round yet (isDraft).
+          // Non-host: show status badge, their own "you disputed" state, or a
+          // Dispute button while the round is still in its review window.
           status === 'Confirmed' ? (
             <span className="text-xs font-semibold text-green-700">✓ Confirmed</span>
-          ) : (
-          <div className="flex gap-2">
-            <button
-              onClick={onConfirm}
-              disabled={isDraft}
-              className={`text-xs font-semibold py-1 px-3 rounded-full border ${
-                isDraft
-                  ? 'opacity-40 cursor-not-allowed bg-white text-ink-muted border-border'
-                  : confirmation === 'confirmed'
-                  ? 'bg-green-dark text-white border-green-dark cursor-pointer'
-                  : 'bg-white text-ink-muted border-border hover:bg-green-soft cursor-pointer'
-              }`}
-            >
-              Confirm
-            </button>
+          ) : status === 'Disputed' ? (
+            <span className="text-xs font-semibold text-red-700">✗ Disputed</span>
+          ) : isDraft ? null : myResponse === false ? (
             <button
               onClick={onDecline}
-              disabled={isDraft || status !== 'Pending'}
-              className={`text-xs font-semibold py-1 px-3 rounded-full border ${
-                isDraft
-                  ? 'opacity-40 cursor-not-allowed bg-white text-ink-muted border-border'
-                  : confirmation === 'declined'
-                  ? 'bg-loss text-white border-loss cursor-pointer'
-                  : 'bg-white text-ink-muted border-border hover:bg-red-50 cursor-pointer'
-              }`}
+              title="Tap to undo your dispute"
+              className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
             >
-              Decline
+              ✗ Disputed
             </button>
-          </div>
+          ) : (
+            <button
+              onClick={onDecline}
+              className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
+            >
+              Dispute
+            </button>
           )
         ) : (
           // Host: trash button to remove the round. Hidden when disabled (waiting state).

@@ -15,6 +15,27 @@ function emptyRound() {
   return { aPlayer1: '', aPlayer2: '', bPlayer1: '', bPlayer2: '', scoreA: '', scoreB: '' }
 }
 
+// The API returns rounds in a different shape than the form uses. This maps one
+// API round to the form fields (dropdowns + inputs) AND keeps the non-host's own
+// state (disputeCount, myResponse). Used everywhere we load rounds, so the
+// "you disputed" state survives reopening the modal.
+function mapApiRound(r) {
+  return {
+    id: r.id,
+    isDraft: r.isDraft,
+    status: r.status,
+    disputeCount: r.disputeCount,
+    myResponse: r.myResponse,
+    roundNumber: r.roundNumber,
+    aPlayer1: r.teamA?.[0]?.id ?? '',
+    aPlayer2: r.teamA?.[1]?.id ?? '',
+    bPlayer1: r.teamB?.[0]?.id ?? '',
+    bPlayer2: r.teamB?.[1]?.id ?? '',
+    scoreA: r.scoreTeamA ?? '',
+    scoreB: r.scoreTeamB ?? '',
+  }
+}
+
 // `isHost` controls which view the modal shows:
 //   true  → host can edit scores, add rounds, save draft or submit
 //   false → non-host sees read-only scores and can confirm or decline each round
@@ -31,21 +52,7 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
         if (!res.ok) return
         const data = await res.json()
         if (data.length > 0) {
-          // The API returns rounds in a different shape than the form uses.
-          // Map each API round to the form fields so the dropdowns and inputs
-          // are pre-filled and saveToBackend can read round.aPlayer1 etc.
-          setRounds(data.map((r) => ({
-            id: r.id,
-            isDraft: r.isDraft,
-            status: r.status,
-            roundNumber: r.roundNumber,
-            aPlayer1: r.teamA?.[0]?.id ?? '',
-            aPlayer2: r.teamA?.[1]?.id ?? '',
-            bPlayer1: r.teamB?.[0]?.id ?? '',
-            bPlayer2: r.teamB?.[1]?.id ?? '',
-            scoreA: r.scoreTeamA ?? '',
-            scoreB: r.scoreTeamB ?? '',
-          })))
+          setRounds(data.map(mapApiRound))
         }
       } catch {
         // If loading fails, just show the empty round — no crash.
@@ -54,10 +61,31 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
     loadRounds()
   }, [open, gameId])
 
-  // Non-host only: one confirmation status per round index.
-  // Values: 'confirmed', 'declined', or null (not yet chosen).
-  const [confirmations, setConfirmations] = useState({})
-
+  // Non-host only: toggle this round's dispute. If the player has NOT disputed
+  // yet we send isConfirmed:false (dispute). If they already disputed
+  // (currentResponse === false) we send isConfirmed:true to undo it, in case
+  // they tapped by accident. Then we reload so the UI reflects the new state.
+  async function toggleDispute(roundId, currentResponse) {
+    const isConfirmed = currentResponse === false
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/rounds/${roundId}/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ isConfirmed }),
+      })
+      if (!res.ok) throw new Error('Failed')
+      const updated = await fetch(`${API_BASE_URL}/api/games/${gameId}/rounds`, { credentials: 'include' })
+      if (updated.ok) {
+        const data = await updated.json()
+        if (data.length > 0) {
+          setRounds(data.map(mapApiRound))
+        }
+      }
+    } catch {
+      alert('Could not update this round. Please try again.')
+    }
+  }
   // Add one more empty round to the end of the list.
   function addRound() {
     setRounds([...rounds, emptyRound()])
@@ -75,33 +103,6 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
     const next = [...rounds]
     next[index] = { ...next[index], [field]: value }
     setRounds(next)
-  }
-
-  // Non-host: set the confirmation status for one round.
-  function setConfirmation(index, status) {
-    setConfirmations({ ...confirmations, [index]: status })
-  }
-
-  // Non-host: send all confirmations to the backend at once.
-  // Called when the user clicks "Confirm draft" or "Submit".
-  async function submitConfirmations() {
-    try {
-      await Promise.all(
-        rounds.map((round, index) => {
-          const status = confirmations[index]
-          if (!status || !round.id) return Promise.resolve()
-          return fetch(`${API_BASE_URL}/api/rounds/${round.id}/confirm`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ isConfirmed: status === 'confirmed' }),
-          })
-        })
-      )
-      onClose()
-    } catch {
-      alert('Could not save your responses. Please try again.')
-    }
   }
 
   // Send rounds to the backend. isDraft=true means "Save draft", false means "Enter results".
@@ -132,28 +133,27 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
     }
   }
 
-  // The host is "waiting" when rounds have been submitted (isDraft: false) and
-  // are still Pending (no one has disputed yet). In this state the host cannot
-  // edit — they must wait for all non-hosts to respond.
+  // Host has disputed rounds that need correcting.
+  const hasDisputed = isHost && rounds.some((r) => r.status === 'Disputed')
+
+  // The host is "waiting" while any round is still in its 24 h review window
+  // (submitted, isDraft: false, status Pending). In that state the host cannot
+  // edit — a disputed round only becomes correctable after its window closes.
   const hostIsWaiting = isHost && rounds.length > 0 && rounds.some(
     (r) => !r.isDraft && r.status === 'Pending'
   )
 
-  // Host has disputed rounds that need correcting.
-  const hasDisputed = isHost && rounds.some((r) => r.status === 'Disputed')
-
   // Host footer: save draft or submit all rounds.
-  // Non-host footer: confirm draft (partial) or confirm all results.
   const footer = (
     <div className="flex justify-end gap-3">
-      <button
-        onClick={onClose}
-        className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer"
-      >
-        {hostIsWaiting ? 'Close' : 'Cancel'}
-      </button>
-      {isHost && !hostIsWaiting ? (
+      {isHost && !hostIsWaiting && (
         <>
+          <button
+            onClick={onClose}
+            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+          >
+            Cancel
+          </button>
           {!hasDisputed && (
             <button onClick={() => saveToBackend(true)} className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer">
               Save draft
@@ -163,27 +163,17 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
             Enter results →
           </button>
         </>
-      ) : !isHost ? (
-        <button
-          onClick={submitConfirmations}
-          disabled={rounds.some((r) => r.isDraft) || rounds.some((_, i) => !confirmations[i])}
-          className={`text-sm font-semibold py-2 px-5 rounded-full bg-green-dark text-white ${
-            rounds.some((r) => r.isDraft) || rounds.some((_, i) => !confirmations[i]) ? 'opacity-40 cursor-not-allowed' : 'hover:opacity-90 cursor-pointer'
-          }`}
-        >
-          Submit →
-        </button>
-      ) : null}
+      )}
     </div>
   )
 
   return (
-    <Modal open={open} onClose={onClose} category="Match result" title={isHost ? (hostIsWaiting ? 'Waiting for responses' : 'Enter results') : 'Confirm results'} subtitle={subtitle} footer={footer}>
+    <Modal open={open} onClose={onClose} category="Match result" title={isHost ? (hostIsWaiting ? 'Waiting for responses' : 'Enter results') : 'Review results'} subtitle={subtitle} footer={footer}>
       <div className="flex flex-col gap-4">
         {/* Host: waiting for non-hosts to respond. */}
         {hostIsWaiting && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-sm text-amber-700">
-            Your results have been submitted. Waiting for all players to confirm or decline.
+            Your results have been submitted. Players have 24 h to dispute. Anything not disputed is confirmed automatically.
           </div>
         )}
 
@@ -216,16 +206,17 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
             disabled={hostIsWaiting}
             isDraft={round.isDraft}
             status={round.status}
-            confirmation={confirmations[index] ?? null}
-            onConfirm={() => setConfirmation(index, 'confirmed')}
-              onDecline={() => setConfirmation(index, 'declined')}
+            disputeCount={round.disputeCount}
+            myResponse={round.myResponse}
+            onDecline={() => toggleDispute(round.id, round.myResponse)}
           />
           )
         })}
 
-        {/* Host only: "Add round" hidden during dispute mode — host should
-            only correct the disputed rounds, not add new ones. */}
-        {isHost && !rounds.some((r) => r.status === 'Disputed') && (
+        {/* Host only: "Add round" hidden during dispute mode and while waiting
+            for non-hosts to respond — host should only correct the disputed
+            rounds, and cannot add new rounds while the review window is open. */}
+        {isHost && !hostIsWaiting && !rounds.some((r) => r.status === 'Disputed') && (
           <button
             onClick={addRound}
             className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
@@ -235,7 +226,9 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
         )}
 
         <p className="text-xs text-ink-muted">
-          Results only count when all 4 players submit the same scores.
+          {isHost
+            ? 'Results only count when all 4 players submit the same scores.'
+            : 'Results are auto-confirmed after 24 h. Dispute now if something is wrong.'}
         </p>
       </div>
     </Modal>
