@@ -34,21 +34,12 @@ export async function getMyGames(req, res) {
           const allParticipants = await GameParticipation.find({ gameSession: session._id })
             .populate('user', 'firstName lastName elo email phoneNr');
 
-          // Check if any round in this game has been disputed.
-          // The frontend uses this flag to show a warning on the button.
-          const disputedCount = await Round.countDocuments({
-            gameSession: session._id,
-            status: 'Disputed',
-          });
-
-          // Results are "pending" when the host has submitted rounds (not draft)
-          // that are still in their 24 h review window. The frontend uses this
-          // to move the game into the "In review" section.
-          const pendingCount = await Round.countDocuments({
-            gameSession: session._id,
-            isDraft: false,
-            status: 'Pending',
-          });
+          // Load all rounds once and derive the three status flags in JS.
+          // .some() returns true as soon as one round matches the condition.
+          const rounds = await Round.find({ gameSession: session._id });
+          const hasDisputedRounds = rounds.some((r) => r.status === 'Disputed');
+          const resultsPending = rounds.some((r) => !r.isDraft && r.status === 'Pending');
+          const hasCorrectedRounds = rounds.some((r) => !r.isDraft && r.status === 'Pending' && r.disputeCount > 0);
 
           return {
             id: session._id,
@@ -60,8 +51,9 @@ export async function getMyGames(req, res) {
             spot: session.spot,
             isHost: mine.isHost,
             bringsSet: mine.bringsSet,
-            hasDisputedRounds: disputedCount > 0,
-            resultsPending: pendingCount > 0,
+            hasDisputedRounds,
+            resultsPending,
+            hasCorrectedRounds,
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
               .map((p) => ({
