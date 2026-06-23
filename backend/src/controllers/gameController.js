@@ -10,6 +10,36 @@ import EloHistory from '../models/EloHistory.js';
 // "Schema hasn't been registered for model ...".
 import '../models/Spot.js';
 
+// Center of Munich. We only show landing-page games whose spot is close to here.
+const MUNICH_CENTER = { latitude: 48.137, longitude: 11.575 };
+// How far (in km) a spot may be from the center to still count as "in Munich".
+const RADIUS_KM = 30;
+// Every new account starts at 1000 ELO (see the User model's `elo` default). The
+// landing page is for visitors who aren't logged in yet, so we only show games a
+// brand-new 1000-ELO user could actually join — no dead-end "join then can't" flow.
+const STARTING_ELO = 1000;
+
+// Distance in kilometers between two { latitude, longitude } points, using the
+// Haversine formula (the great-circle distance between two points on a sphere).
+// Same formula as the frontend's lib/location.js; the backend has no shared geo
+// helper and this is the only place that needs it, so we keep it local.
+function distanceInKm(from, to) {
+  const earthRadiusKm = 6371;
+  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+
+  const dLat = toRadians(to.latitude - from.latitude);
+  const dLng = toRadians(to.longitude - from.longitude);
+
+  // `** 2` is exponentiation (the value squared); Math.sin/Math.cos expect radians.
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(from.latitude)) *
+      Math.cos(toRadians(to.latitude)) *
+      Math.sin(dLng / 2) ** 2;
+
+  return earthRadiusKm * 2 * Math.asin(Math.sqrt(a));
+}
+
 // GET /api/games/mine
 // Returns every game the current user takes part in, including the
 // spot and the full list of players, so the frontend can render the page.
@@ -106,12 +136,14 @@ export async function getOpenGames(req, res) {
     const me = await User.findById(req.userId).select('elo');
     const myElo = me.elo;
 
-    // 3. Load all open games the user is not in. $nin means "_id not in this
-    //    list". The $or keeps Casual games (open to anyone) plus Elo games whose
-    //    minElo–maxElo band contains the user's ELO ($lte = "<=", $gte = ">=").
-    //    Sort soonest-first, and pull in each game's spot (with lat/lng).
+    // 3. Load all open, upcoming games the user is not in. $gte: new Date() keeps
+    //    only games whose start time is now or later (past games drop out). $nin
+    //    means "_id not in this list". The $or keeps Casual games (open to anyone)
+    //    plus Elo games whose minElo–maxElo band contains the user's ELO ($lte =
+    //    "<=", $gte = ">="). Sort soonest-first, and pull in each game's spot.
     const sessions = await GameSession.find({
       status: 'Open',
+      scheduledAt: { $gte: new Date() },
       _id: { $nin: myGameIds },
       $or: [
         { gameType: 'Casual' },
@@ -124,6 +156,79 @@ export async function getOpenGames(req, res) {
     // 4. For each game, also load its players (same approach as getMyGames).
     const games = await Promise.all(
       sessions.map(async (session) => {
+        const allParticipants = await GameParticipation.find({ gameSession: session._id })
+          .populate('user', 'firstName lastName elo');
+
+        return {
+          id: session._id,
+          scheduledAt: session.scheduledAt,
+          status: session.status,
+          gameType: session.gameType,
+          minElo: session.minElo,
+          maxElo: session.maxElo,
+          spot: session.spot,
+          players: allParticipants
+            .filter((p) => p.user) // skip players whose user was deleted
+            .map((p) => ({
+              id: p.user._id,
+              firstName: p.user.firstName,
+              lastName: p.user.lastName,
+              elo: p.user.elo,
+              isHost: p.isHost,
+              bringsSet: p.bringsSet,
+            })),
+        };
+      })
+    );
+
+    res.status(200).json(games);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to load games', error: error.message });
+  }
+}
+
+// GET /api/games/live
+// PUBLIC (no auth): returns the open, upcoming games whose spot is near Munich.
+// Used by the public landing page to show real games to visitors who aren't
+// logged in yet. Same response shape as getOpenGames so the frontend can reuse
+// its card-shaping logic.
+export async function getLiveGames(req, res) {
+  try {
+    // 0. The search center comes from optional ?lat=&lng= query params (the
+    //    landing page sends the visitor's location). Number('') is NaN and
+    //    Number.isFinite(NaN) is false, so a missing or garbage param falls back
+    //    to Munich and the endpoint still works with no params at all.
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const center =
+      Number.isFinite(lat) && Number.isFinite(lng)
+        ? { latitude: lat, longitude: lng }
+        : MUNICH_CENTER;
+
+    // 1. Load every open game whose start time is now or later. $gte means ">=",
+    //    so past games drop out. The $or keeps Casual games (open to anyone) plus
+    //    Elo games whose minElo–maxElo band contains a new user's 1000 ELO
+    //    ($lte = "<=", $gte = ">="). Pull in each game's spot and sort soonest-first.
+    const sessions = await GameSession.find({
+      status: 'Open',
+      scheduledAt: { $gte: new Date() },
+      $or: [
+        { gameType: 'Casual' },
+        { gameType: 'Elo', minElo: { $lte: STARTING_ELO }, maxElo: { $gte: STARTING_ELO } },
+      ],
+    })
+      .populate('spot')
+      .sort({ scheduledAt: 1 });
+
+    // 2. Keep only games whose spot is within RADIUS_KM of the search center. We
+    //    guard with `s.spot` in case a spot was deleted (populate gives null then).
+    const nearby = sessions.filter(
+      (s) => s.spot && distanceInKm(center, s.spot) <= RADIUS_KM
+    );
+
+    // 3. For each remaining game, also load its players (same approach as getOpenGames).
+    const games = await Promise.all(
+      nearby.map(async (session) => {
         const allParticipants = await GameParticipation.find({ gameSession: session._id })
           .populate('user', 'firstName lastName elo');
 

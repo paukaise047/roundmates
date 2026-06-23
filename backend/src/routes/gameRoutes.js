@@ -1,5 +1,5 @@
 import express from 'express';
-import { getMyGames, getOpenGames } from '../controllers/gameController.js';
+import { getMyGames, getOpenGames, getLiveGames } from '../controllers/gameController.js';
 import requireAuth from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -41,5 +41,30 @@ router.get('/', requireAuth, getOpenGames);
  *         description: Something went wrong while loading the games.
  */
 router.get('/mine', requireAuth, getMyGames);
+
+/**
+ * @openapi
+ * /api/games/live:
+ *   get:
+ *     summary: Get open, upcoming games near a location (public)
+ *     description: Returns games with status "Open" whose start time is in the future and whose spot is within ~30km of a center point, each with its spot and player list. The center comes from the optional lat/lng query params; if they are missing or invalid it defaults to Munich. Public — no session token required. Used by the landing page.
+ *     parameters:
+ *       - in: query
+ *         name: lat
+ *         schema: { type: number }
+ *         description: Latitude of the search center (optional, defaults to Munich).
+ *       - in: query
+ *         name: lng
+ *         schema: { type: number }
+ *         description: Longitude of the search center (optional, defaults to Munich).
+ *     tags:
+ *       - Games/Rounds
+ *     responses:
+ *       200:
+ *         description: A list of upcoming games near Munich.
+ *       500:
+ *         description: Something went wrong while loading the games.
+ */
+router.get('/live', getLiveGames);
 
 export default router;
