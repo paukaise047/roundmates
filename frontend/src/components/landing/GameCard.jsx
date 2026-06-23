@@ -1,13 +1,13 @@
 import Avatar from '../ui/Avatar'
 import { formatDistance } from '../../lib/location'
 
-export default function GameCard({ title, time, eloRange, total, players, bringing, host, distanceKm = null }) {
+export default function GameCard({ title, time, eloRange, total, players, bringing, host, distanceKm = null, blurPlayers = false }) {
   const slotsOpen = total - players.length
 
   const emptySlots = Array.from({ length: slotsOpen }, (_, index) => index)
 
   return (
-    <article className="bg-card border border-border rounded-card overflow-hidden shadow-card flex flex-col">
+    <article className="bg-card border border-border rounded-card overflow-hidden shadow-card flex flex-col h-full">
       <div className="h-1 bg-green" />
 
       <div className="p-4.5 flex-1">
@@ -39,9 +39,11 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
         <div className="flex items-center mt-2.5 -space-x-2">
           {players.map((player) => (
             <Avatar
-              key={player.initials}
+              key={player.id ?? player.initials}
               initials={player.initials}
               color={player.color}
+              src={player.src}
+              blur={blurPlayers}
             />
           ))}
 
