@@ -6,3 +6,6 @@ export const JWT_SECRET = '<YOUR_JWT_SECRET>'
 export const TOKEN_EXPIRES_IN = 60 * 60 * 24 * 7
 
 export const FRONTEND_URL = 'http://localhost:5173'
+
+export const GMAIL_USER = '<YOUR_GMAIL_ADDRESS>'
+export const GMAIL_APP_PASSWORD = '<YOUR_GMAIL_APP_PASSWORD>'
