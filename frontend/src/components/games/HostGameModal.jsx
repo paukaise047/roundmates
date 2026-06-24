@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { API_BASE_URL } from '../../config'
 import { useUser } from '../../hooks/useUser'
+import { useToast } from '../../hooks/useToast'
 import Modal from '../ui/Modal'
 import LocationPicker from './LocationPicker'
 import Toggle from '../ui/Toggle'
@@ -7,12 +9,16 @@ import { Calendar, Clock } from 'lucide-react'
 
 // The "Host a game" popup, shared by the Games page and the Discover page so
 // both open the exact same form. The parent only controls whether it's shown:
-//   open    — true to display the modal
-//   onClose — called when the user cancels, closes, or submits
-export default function HostGameModal({ open, onClose }) {
+//   open      — true to display the modal
+//   onClose   — called when the user cancels, closes, or submits
+//   onCreated — optional; called after a game is successfully created, so the
+//               page can refetch its list and show the new game right away
+export default function HostGameModal({ open, onClose, onCreated }) {
   // The logged-in user from the shared context (null until /me resolves).
   // We only read their ELO to show the automatic range for ELO games.
   const user = useUser()
+  // The shared toast popup, so we can confirm success or show an error.
+  const showToast = useToast()
 
   // Form state for the fields in the popup.
   // "When" is two inputs but one moment in time, so we keep the date and the
@@ -25,13 +31,20 @@ export default function HostGameModal({ open, onClose }) {
   const [premiumOnly, setPremiumOnly] = useState(false)
   const [shareNumber, setShareNumber] = useState(true)
 
-  // Handles the form submission.
-  function handleSubmit(e) {
+  // The three required fields. Game type, the toggles, and share-number all have
+  // sensible defaults, so only these gate submission. We use this one flag for
+  // BOTH the disabled Create button and the Enter-key guard below, so the two
+  // paths can never disagree. Boolean(...) collapses "" / null to true/false.
+  const canSubmit = Boolean(date && time && spot)
+
+  // Handles the form submission. async so we can await the network request.
+  async function handleSubmit(e) {
     e.preventDefault() // stop the browser's default page reload
 
-    // Without both a date and a time we can't build a valid moment, so stop
-    // here — `new Date('T')` is "Invalid Date" and toISOString() would throw.
-    if (!date || !time) return
+    // Block the Enter-key submit path when the form isn't ready — same condition
+    // as the disabled button. This also avoids `new Date('T')` ("Invalid Date")
+    // making toISOString() throw below.
+    if (!canSubmit) return
 
     // The date input gives "2026-06-28" and the time input gives "17:00".
     // Joining them with "T" makes "2026-06-28T17:00", which the browser reads
@@ -39,9 +52,38 @@ export default function HostGameModal({ open, onClose }) {
     // backend stores.
     const scheduledAt = new Date(`${date}T${time}`).toISOString()
 
-    // TODO: POST { startTime, spot, gameType, ... } to the backend.
-    console.log({ scheduledAt, spot, gameType, bringingSet, premiumOnly, shareNumber })
-    onClose() // close the modal for now
+    // Map our form state to the field names the endpoint expects. `spot`
+    // already carries { name, address, latitude, longitude } from LocationPicker.
+    const body = {
+      scheduledAt,
+      gameType,
+      bringsSet: bringingSet,
+      proOnly: premiumOnly,
+      sharesPhoneNumber: shareNumber,
+      spot,
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/games`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // send the session cookie so the backend knows the host
+        body: JSON.stringify(body),
+      })
+      // The backend replies with a JSON body that carries a `message` in both
+      // the success and the error case, so we read it once here.
+      const data = await res.json()
+      // res.ok is true for any 2xx (e.g. 201 Created): green toast on success,
+      // red toast otherwise. ?? gives a fallback if no message came back.
+      showToast(data.message ?? (res.ok ? 'Game created.' : 'Something went wrong.'), res.ok)
+      if (res.ok) {
+        onClose() // game created — close the modal
+        onCreated?.() // tell the page to refetch so the new game shows up at once
+      }
+    } catch {
+      // Network error, or a response that wasn't JSON — show a red fallback.
+      showToast('Could not create the game. Please try again.', false)
+    }
   }
 
   // Shared class strings so the inputs stay visually consistent.
@@ -71,12 +113,26 @@ export default function HostGameModal({ open, onClose }) {
             >
               Cancel
             </button>
-            <button
-              onClick={handleSubmit}
-              className="bg-green-dark text-white text-sm font-semibold py-2.5 px-6 rounded-full hover:opacity-90 cursor-pointer"
+            {/* A disabled button fires no hover events, so its own title never
+                shows. We put the title (and the not-allowed cursor) on the
+                wrapping span and give the button `pointer-events-none` while
+                disabled, so the hover passes through to the span. */}
+            <span
+              title={canSubmit ? undefined : 'Add a date, time, and location first'}
+              className={canSubmit ? undefined : 'cursor-not-allowed'}
             >
-              Create game →
-            </button>
+              <button
+                onClick={handleSubmit}
+                disabled={!canSubmit}
+                className={`text-sm font-semibold py-2.5 px-6 rounded-full ${
+                  canSubmit
+                    ? 'bg-green-dark text-white hover:opacity-90 cursor-pointer'
+                    : 'bg-border text-ink-muted pointer-events-none'
+                }`}
+              >
+                Create game →
+              </button>
+            </span>
           </div>
         </div>
       }

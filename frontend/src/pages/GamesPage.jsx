@@ -291,7 +291,7 @@ export default function GamesPage() {
           </div>
         </section>
       )}
-      <HostGameModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <HostGameModal open={isModalOpen} onClose={() => setIsModalOpen(false)} onCreated={loadGames} />
       {/* Enter/Confirm results modal — shown when a live game's button is clicked. */}
       {activeGame && (
         <EnterResultsModal

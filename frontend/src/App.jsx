@@ -14,12 +14,14 @@ import SuccessfulSubscriptionPage from "./pages/SuccessfulSubscriptionPage";
 import SignUpLayout from "./layouts/SignUpLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import { UserProvider } from "./hooks/useUser";
+import { ToastProvider } from "./hooks/useToast";
 
 export default function App() {
   return (
     <BrowserRouter>
       <UserProvider>
-        <ScrollToTop />
+        <ToastProvider>
+          <ScrollToTop />
         <Routes>
           <Route element={<LandingLayout />}>
             <Route path="/" element={<LandingPage />} />
@@ -44,6 +46,7 @@ export default function App() {
             element={<SuccessfulSubscriptionPage />}
           />
         </Routes>
+        </ToastProvider>
       </UserProvider>
     </BrowserRouter>
   );
