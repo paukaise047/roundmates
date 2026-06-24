@@ -22,6 +22,9 @@ const planSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    priceId: {
+      type: String,
+    },
     currency: {
       type: String,
       default: "EUR",

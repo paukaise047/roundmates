@@ -1,4 +1,6 @@
+import { stripe } from "../config.js";
 import Plan from "../models/Payment/Plan.js";
+import Invoice from "../models/Payment/Invoice.js";
 import Subscription from "../models/Payment/Subscription.js";
 
 export async function getMySubscription(req, res) {
@@ -42,28 +44,78 @@ export async function cancelSubscription(req, res) {
 
 export async function upgradeSubscription(req, res) {
   try {
-    const planName = req.body.planName;
-    if (!planName) {
-      return res.status(400).json({ message: "Plan name is missing" });
+    const session = await stripe.checkout.sessions.retrieve(
+      req.params.sessionId,
+      { expand: ["line_items", "invoice"] },
+    );
+
+    // If we already processed this checkout (e.g. the success page was
+    // reloaded or the back button was used), don't upgrade again.
+    if (session.invoice) {
+      const existingInvoice = await Invoice.findOne({
+        providerRef: session.invoice.id,
+      });
+      if (existingInvoice) {
+        const subscription = await Subscription.findById(
+          existingInvoice.subscription,
+        );
+        return res.status(200).json(subscription);
+      }
     }
-    const plan = await Plan.findOne({ name: planName });
+
+    const priceId = session.line_items?.data[0]?.price?.id;
+    if (!priceId) {
+      return res.status(400).json({ message: "Price ID is missing" });
+    }
+    const plan = await Plan.findOne({ priceId: priceId });
     if (!plan) {
-      const error = new Error(`No plan with the name ${planName} exists`);
+      const error = new Error(`No plan with the provided price id exists`);
       error.status = 404;
       throw error;
     }
 
+    if (session.payment_status !== "paid") {
+      return res.status(400).json({ message: "Checkout was not paid" });
+    }
+
     const currentSubscription = await getActiveSubscription(req.userId);
+
     if (currentSubscription) {
       if (currentSubscription.tier === "Premium") {
-        return res
-          .status(400)
-          .json({ message: "User already has Premium membership." });
+        // The user is already on Premium. This normally means the success
+        // page sent this request twice (React StrictMode fires the effect
+        // twice in dev, or the page was reloaded).
+        return res.status(200).json(currentSubscription);
       }
       await setSubscriptionExpired(currentSubscription);
     }
 
-    const newSubscription = await createNewSubscription(req.userId, plan);
+    let newSubscription;
+    try {
+      newSubscription = await createNewSubscription(req.userId, plan);
+    } catch (error) {
+      // A second request running at the same time may have created the live
+      // subscription first. The unique index "one_live_subscription_per_user"
+      // then rejects ours with a duplicate-key error (code 11000). In that
+      // case the upgrade already happened, so return the existing one.
+      if (error.code === 11000) {
+        const existing = await getActiveSubscription(req.userId);
+        return res.status(200).json(existing);
+      }
+      throw error;
+    }
+
+    await Invoice.create({
+      subscription: newSubscription.id,
+      user: req.userId,
+      amount: session.invoice.amount_paid,
+      currency: session.invoice.currency,
+      periodStart: session.invoice.period_start,
+      periodEnd: session.invoice.period_end,
+      status: session.invoice.status,
+      provider: "stripe",
+      providerRef: session.invoice.id,
+    });
 
     return res.status(201).json(newSubscription);
   } catch (error) {
@@ -94,6 +146,7 @@ async function createNewSubscription(userId, plan) {
     tier: plan.tier,
     billingCycle: plan.billingCycle,
     pricePaid: plan.price,
+    currency: plan.currency,
     currentPeriodStart: start,
     currentPeriodEnd: computePeriodEnd(start, plan.billingCycle),
   });

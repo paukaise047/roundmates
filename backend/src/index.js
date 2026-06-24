@@ -14,6 +14,7 @@ import { swaggerSpec } from "./swagger.js";
 import gameRoutes from "./routes/gameRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import subscriptionRoutes from "./routes/subscriptionRoutes.js";
+import stripeRoutes from "./routes/stripeRoutes.js";
 import planRoutes from "./routes/planRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
@@ -36,6 +37,7 @@ if (ENABLE_PLAN_ROUTES) {
 }
 
 app.use("/api/subscriptions/", subscriptionRoutes);
+app.use("/api/payments/", stripeRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/users", statsRoutes);

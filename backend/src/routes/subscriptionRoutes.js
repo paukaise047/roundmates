@@ -138,5 +138,9 @@ router.post("/cancelSubscription", requireAuth, cancelSubscription);
  *              500:
  *                  description: An unexpected error occured during database access.
  */
-router.post("/upgradeSubscription", requireAuth, upgradeSubscription);
+router.post(
+  "/upgradeSubscription/:sessionId",
+  requireAuth,
+  upgradeSubscription,
+);
 export default router;
