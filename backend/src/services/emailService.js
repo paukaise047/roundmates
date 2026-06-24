@@ -58,7 +58,7 @@ export async function sendDropoutNotification(game, dropoutUser, recipients, bri
               <!-- Shown only when the dropout was bringing the set -->
               <div style="background-color:#e8f2ee;border-left:3px solid #d14343;border-radius:6px;padding:14px 18px;margin:20px 0;">
                 <p style="margin:0;font-size:14px;color:#1a201d;">
-                  Nobody is bringing the net anymore. Maybe someone who joins will have one. Otherwise invite a friend with a net to join the game on RoundMates while it's still open.
+                  Nobody is bringing the net anymore. Maybe someone who joins will have one. Otherwise invite a friend with a net to join the game on roundmates while it's still open.
                 </p>
               </div>` : ''}
 
@@ -69,7 +69,7 @@ export async function sendDropoutNotification(game, dropoutUser, recipients, bri
 
             <!-- Footer -->
             <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
-              <p style="margin:0;font-size:12px;color:#5b6b64;">RoundMates · automated notification</p>
+              <p style="margin:0;font-size:12px;color:#5b6b64;">roundmates · automated notification</p>
             </div>
 
           </div>
@@ -77,15 +77,15 @@ export async function sendDropoutNotification(game, dropoutUser, recipients, bri
       `;
 
       const mailOptions = {
-        from: `RoundMates <${GMAIL_USER}>`,
+        from: `roundmates <${GMAIL_USER}>`,
         to: recipient.email,
         subject: `Someone dropped out – ${startTime}`,  
         // 'text' is the plain-text fallback for email clients that block HTML.
         text:
           `Hi ${recipient.firstName},\n\n` +
           `${dropoutUser.firstName} ${dropoutUser.lastName} just dropped out. The game at ${startTime} now has an open spot.\n\n` +
-          (bringsSet ? `Nobody is bringing the net anymore. Maybe someone who joins will have one — otherwise invite a friend with a net to join the game on RoundMates while it's still open.\n\n` : '') +
-          `RoundMates`,
+          (bringsSet ? `Nobody is bringing the net anymore. Maybe someone who joins will have one — otherwise invite a friend with a net to join the game on roundmates while it's still open.\n\n` : '') +
+          `roundmates`,
         html,
       };
 
