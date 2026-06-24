@@ -43,15 +43,17 @@ export default function CreateAccountPage() {
     try {
       const rep = await fetch(`${API_BASE_URL}/api/auth/register`, {
         method: "POST",
+        credentials: "include",
         body: data,
       });
 
       if (!rep.ok) {
-        console.log({ message: rep });
+        const body = await rep.json();
+        console.log({ message: body });
         return;
       }
 
-      navigate("/discover", { replace: true });
+      navigate("/choose-subscription", { replace: true });
       return;
     } catch (error) {
       console.log({ message: error });

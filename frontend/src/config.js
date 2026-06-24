@@ -4,7 +4,10 @@
 // Empty string = call the backend with relative paths (e.g. "/api/games/mine").
 // In dev, Vite's proxy (see vite.config.js) forwards "/api" to localhost:8080,
 // which avoids CORS. The backend itself lives on :8080.
-export const API_BASE_URL = ''
+export const API_BASE_URL = "";
 
 //Public Mapbox token
-export const MAPBOX_TOKEN = '<YOUR_MAPBOX_TOKEN>'
+export const MAPBOX_TOKEN =
+  "<YOUR_MAPBOX_TOKEN>";
+
+export const BACKEND_URL = "http://localhost:8080/api";
