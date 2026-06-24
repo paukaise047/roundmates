@@ -22,6 +22,18 @@
   --radius-card: 12px;
 
   --container-content: 95%;     /* nearly full screen width, centered so content sits in a bit from the edges → max-w-content */
+
+  /* Toast popup: one 5s animation that fades + slides in, holds, then fades
+     out at the end. The 5s here must match the 5000ms removal timer in
+     useToast.jsx so the fade-out finishes exactly as the toast is removed.
+     `forwards` keeps the final (faded-out) state until React unmounts it. */
+  --animate-toast-life: toast-life 5s ease-in-out forwards;
+  @keyframes toast-life {
+    0%   { opacity: 0; transform: translateY(-10px); }
+    10%  { opacity: 1; transform: translateY(0); }
+    85%  { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-6px); }
+  }
 }
 
 @layer base {

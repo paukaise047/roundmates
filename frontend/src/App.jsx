@@ -12,28 +12,31 @@ import TermsAndServicesPage from "./pages/TermsAndServicesPage"
 import SignUpLayout from "./layouts/SignUpLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import { UserProvider } from "./hooks/useUser";
+import { ToastProvider } from "./hooks/useToast";
 
 export default function App() {
   return(
     <BrowserRouter>
       <UserProvider>
-        <ScrollToTop />
-        <Routes>
-          <Route element={<LandingLayout />}>
-            <Route path="/" element={<LandingPage />} />
-          </Route>
-          <Route element={<MainLayout />}>
-            <Route path="/discover" element={<DiscoverPage />}/>
-            <Route path="/games" element={<GamesPage />} />
-            <Route path="/friends" element={<FriendsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-          </Route>
-          <Route element={<SignUpLayout />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/create-account" element={<CreateAccountPage />} />
-            <Route path="/terms" element={<TermsAndServicesPage />} />
-          </Route>
-        </Routes>
+        <ToastProvider>
+          <ScrollToTop />
+          <Routes>
+            <Route element={<LandingLayout />}>
+              <Route path="/" element={<LandingPage />} />
+            </Route>
+            <Route element={<MainLayout />}>
+              <Route path="/discover" element={<DiscoverPage />}/>
+              <Route path="/games" element={<GamesPage />} />
+              <Route path="/friends" element={<FriendsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
+            <Route element={<SignUpLayout />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/create-account" element={<CreateAccountPage />} />
+              <Route path="/terms" element={<TermsAndServicesPage />} />
+            </Route>
+          </Routes>
+        </ToastProvider>
       </UserProvider>
     </BrowserRouter>
   )
