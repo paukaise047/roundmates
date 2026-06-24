@@ -5,10 +5,10 @@ import User from '../models/User.js';
 import { autoConfirmExpiredRounds } from '../services/gameProgress.js';
 import EloHistory from '../models/EloHistory.js';
 
-// This model is referenced by name inside .populate() below. Importing it here
-// makes sure Mongoose has registered it, otherwise populate throws
-// "Schema hasn't been registered for model ...".
-import '../models/Spot.js';
+// Spot is used directly in createGame (Spot.create) and is also referenced by
+// name inside .populate() below. Importing it registers the model with Mongoose,
+// otherwise populate throws "Schema hasn't been registered for model ...".
+import Spot from '../models/Spot.js';
 
 // Center of Munich. We only show landing-page games whose spot is close to here.
 const MUNICH_CENTER = { latitude: 48.137, longitude: 11.575 };
@@ -184,6 +184,99 @@ export async function getOpenGames(req, res) {
     res.status(200).json(games);
   } catch (error) {
     res.status(500).json({ message: 'Failed to load games', error: error.message });
+  }
+}
+
+// POST /api/games
+// Creates a new game with the logged in user as the host. This single request creates three documents:
+//   1. a Spot (the place where the game is played),
+//   2. a GameSession (the game itself, which references the spot),
+//   3. a GameParticipation for the logged-in user, marked as the host.
+// The host comes from the session token (req.userId), never from the body.
+
+export async function createGame(req, res) {
+  try {
+    const { scheduledAt, gameType, bringsSet, proOnly, sharesPhoneNumber, spot } = req.body;
+
+    // --- Validation: return 400 with a clear message on bad input ---
+
+    // new Date(undefined) is an "Invalid Date" and new Date(null) is 1970, so we
+    // reject a missing value first, then check the parsed date is real.
+    // isNaN(date.getTime()) is the standard way to test for an invalid Date.
+    const startDate = new Date(scheduledAt);
+    if (!scheduledAt || isNaN(startDate.getTime())) {
+      return res.status(400).json({ message: 'A valid start time (scheduledAt) is required.' });
+    }
+
+    // gameType must match the GameSession enum exactly.
+    if (gameType !== 'Casual' && gameType !== 'Elo') {
+      return res.status(400).json({ message: 'gameType must be "Casual" or "Elo".' });
+    }
+
+    // The spot must be a complete object. Number.isFinite rejects NaN, strings and
+    // Infinity, so a missing coordinate or "latitude": "abc" is caught here.
+    if (
+      !spot ||
+      typeof spot.name !== 'string' || spot.name.trim() === '' ||
+      typeof spot.address !== 'string' || spot.address.trim() === '' ||
+      !Number.isFinite(spot.latitude) ||
+      !Number.isFinite(spot.longitude)
+    ) {
+      return res
+        .status(400)
+        .json({ message: 'A spot with name, address, latitude and longitude is required.' });
+    }
+
+    // --- ELO band (only for Elo games) ---
+    // Casual games have no ELO restriction, so minElo/maxElo stay undefined and
+    // Mongoose simply omits them. For Elo games we centre a ±100 band on the
+    // host's current ELO, e.g. a 1000-ELO host creates a 900–1100 game.
+    let minElo;
+    let maxElo;
+    if (gameType === 'Elo') {
+      const host = await User.findById(req.userId).select('elo');
+      if (!host) {
+        return res.status(404).json({ message: 'Host user not found.' });
+      }
+      minElo = host.elo - 100;
+      maxElo = host.elo + 100;
+    }
+
+    // --- Create the documents in order: Spot -> GameSession -> GameParticipation ---
+    // The session references the spot and the participation references the session,
+    // so each must exist before the next is created. We don't use a DB transaction:
+    // real transactions need a MongoDB replica set and add complexity we don't need.
+    // If a later step failed it could leave an orphaned Spot/GameSession behind, but
+    // that risk is tiny for our app.
+
+    const newSpot = await Spot.create({
+      name: spot.name,
+      address: spot.address,
+      latitude: spot.latitude,
+      longitude: spot.longitude,
+    });
+
+    const newSession = await GameSession.create({
+      scheduledAt: startDate,
+      gameType,
+      proOnly: proOnly === true, // coerce to a real boolean; a missing flag becomes false
+      spot: newSpot._id,
+      minElo, // undefined for Casual games
+      maxElo, // undefined for Casual games
+    });
+
+    await GameParticipation.create({
+      user: req.userId,
+      gameSession: newSession._id,
+      isHost: true,
+      bringsSet: bringsSet === true,
+      sharesPhoneNumber: sharesPhoneNumber === true,
+      joinedAt: new Date(),
+    });
+
+    res.status(201).json({ message: 'Game created successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to create game', error: error.message });
   }
 }
 
