@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Card from "../components/ui/Card.jsx";
-import { BACKEND_URL } from "../../config.js";
+import { BACKEND_URL } from "../config.js";
 
 const REDIRECT_DELAY_MS = 5000;
 

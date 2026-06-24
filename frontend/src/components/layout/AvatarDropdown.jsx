@@ -1,7 +1,7 @@
 import Avatar from "../ui/Avatar";
 import { Link, useNavigate } from "react-router-dom";
-import { useUser } from "../../hooks/useUser";
-import { BACKEND_URL } from "../../../config";
+import { useUser } from "../../hooks/useUser.jsx";
+import { BACKEND_URL } from "../../config.js";
 
 //This component still contains dummy data -> To be replaced
 
