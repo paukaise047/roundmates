@@ -2,6 +2,8 @@ import Round from '../models/Round.js';
 import Team from '../models/Team.js';
 import GameParticipation from '../models/GameParticipation.js';
 import RoundConfirmation from '../models/RoundConfirmation.js';
+import GameSession from '../models/GameSession.js';
+import { finishGameIfDone } from '../services/gameProgress.js';
 
 // POST /api/games/:gameId/rounds
 // The host saves all rounds for a game at once. Passing isDraft=true means
@@ -65,6 +67,14 @@ export async function saveRounds(req, res) {
     // already final (final rounds were kept in the DB above).
     const keptNumbers = new Set(keptRounds.map((r) => r.roundNumber));
 
+    // For Casual games that the host finalises (isDraft: false), we skip the
+    // 24 h review window entirely and confirm every round immediately. ELO is
+    // never touched for Casual games (eloService skips them), so there is nothing
+    // to dispute. The game is finished as soon as the rounds are saved.
+    const game = await GameSession.findById(gameId);
+    const isCasualSubmit = !isDraft && game.gameType === 'Casual';
+    const now = new Date();
+
     const saved = await Promise.all(
       rounds
         .filter((round, index) => !keptNumbers.has(round.roundNumber ?? index + 1))
@@ -82,11 +92,18 @@ export async function saveRounds(req, res) {
           scoreTeamB: round.scoreTeamB,
           teams: [teamA._id, teamB._id],
           isDraft,
-          status: 'Pending',
+          // Casual games skip the review window: rounds are Confirmed right away.
+          status: isCasualSubmit ? 'Confirmed' : 'Pending',
+          confirmedAt: isCasualSubmit ? now : undefined,
           disputeCount: prevDisputeCount[roundNum] ?? 0,
         });
       })
     );
+
+    // If every round is now Confirmed (Casual submit), close the game and record stats.
+    if (isCasualSubmit) {
+      await finishGameIfDone(gameId);
+    }
 
     res.status(201).json(saved);
   } catch (error) {
