@@ -64,4 +64,41 @@
       linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
     background-size: 40px 40px;
   }
+
+  /* Success checkmark animation (used on SuccessfulSubscriptionPage).
+     The circle and tick are SVG paths. We "draw" each line by setting its
+     dashed outline to one long dash the length of the path (dasharray), then
+     animating the gap (dashoffset) from "fully hidden" down to 0. */
+  .check-circle {
+    stroke-dasharray: 166;          /* ~circumference of the r=26 circle */
+    stroke-dashoffset: 166;         /* start: whole circle hidden */
+    animation: draw-stroke 0.5s ease-out forwards;
+  }
+  .check-tick {
+    stroke-dasharray: 48;           /* length of the tick path */
+    stroke-dashoffset: 48;          /* start: tick hidden */
+    /* 0.45s delay so the tick starts just as the circle finishes drawing */
+    animation: draw-stroke 0.3s 0.45s ease-out forwards;
+  }
+  .check-badge {
+    /* gentle pop-in of the whole badge */
+    animation: pop-in 0.4s ease-out both;
+  }
+}
+
+@keyframes draw-stroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
