@@ -9,6 +9,8 @@ const router = express.Router();
  *      post:
  *          summary: Logs in the user
  *          description: Matches the user via email and checks if provided password is correct before logging in.
+ *          tags:
+ *              - Authentication
  *          requestBody:
  *              required: true
  *              content:
@@ -48,6 +50,8 @@ router.post("/login", login);
  *      post:
  *          summary: Register a new account.
  *          description: Sign up a new account by providing the appropriate credentials
+ *          tags:
+ *              - Authentication
  *          requestBody:
  *              required: true
  *              content:
@@ -102,6 +106,8 @@ router.post("/register", register);
  *      post:
  *          summary : Logs out the current user.
  *          description : Overwrites the current cookie with an new expired one.
+ *          tags:
+ *              - Authentication
  *          responses:
  *              200:
  *                  description: Expired cookie was set successfully.

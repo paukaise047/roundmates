@@ -1,17 +1,53 @@
 import GameParticipation from "../models/GameParticipation.js";
+import Round from "../models/Round.js";
+import GameSession from "../models/GameSession.js";
+import User from "../models/User.js";
+import { autoConfirmExpiredRounds } from "../services/gameProgress.js";
+import EloHistory from "../models/EloHistory.js";
 
-// These models are referenced by name inside .populate() below. Importing them
-// here makes sure Mongoose has registered each one, otherwise populate throws
-// "Schema hasn't been registered for model ...".
-import "../models/GameSession.js";
-import "../models/Spot.js";
-import "../models/User.js";
+// Spot is used directly in createGame (Spot.create) and is also referenced by
+// name inside .populate() below. Importing it registers the model with Mongoose,
+// otherwise populate throws "Schema hasn't been registered for model ...".
+import Spot from "../models/Spot.js";
+
+// Center of Munich. We only show landing-page games whose spot is close to here.
+const MUNICH_CENTER = { latitude: 48.137, longitude: 11.575 };
+// How far (in km) a spot may be from the center to still count as "in Munich".
+const RADIUS_KM = 30;
+// Every new account starts at 1000 ELO (see the User model's `elo` default). The
+// landing page is for visitors who aren't logged in yet, so we only show games a
+// brand-new 1000-ELO user could actually join — no dead-end "join then can't" flow.
+const STARTING_ELO = 1000;
+
+// Distance in kilometers between two { latitude, longitude } points, using the
+// Haversine formula (the great-circle distance between two points on a sphere).
+// Same formula as the frontend's lib/location.js; the backend has no shared geo
+// helper and this is the only place that needs it, so we keep it local.
+function distanceInKm(from, to) {
+  const earthRadiusKm = 6371;
+  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+
+  const dLat = toRadians(to.latitude - from.latitude);
+  const dLng = toRadians(to.longitude - from.longitude);
+
+  // `** 2` is exponentiation (the value squared); Math.sin/Math.cos expect radians.
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(from.latitude)) *
+      Math.cos(toRadians(to.latitude)) *
+      Math.sin(dLng / 2) ** 2;
+
+  return earthRadiusKm * 2 * Math.asin(Math.sqrt(a));
+}
 
 // GET /api/games/mine
 // Returns every game the current user takes part in, including the
 // spot and the full list of players, so the frontend can render the page.
 export async function getMyGames(req, res) {
   try {
+    // Lazily auto-confirm any rounds older than 24h before loading games.
+    await autoConfirmExpiredRounds();
+
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
     const myParticipations = await GameParticipation.find({
@@ -29,7 +65,36 @@ export async function getMyGames(req, res) {
 
           const allParticipants = await GameParticipation.find({
             gameSession: session._id,
-          }).populate("user", "firstName lastName elo profilePictureUrl");
+          }).populate("user", "firstName lastName elo email phoneNr");
+
+          // Load all rounds once and derive the three status flags in JS.
+          // .some() returns true as soon as one round matches the condition.
+          const rounds = await Round.find({ gameSession: session._id });
+          const hasDisputedRounds = rounds.some((r) => r.status === "Disputed");
+          const resultsPending = rounds.some(
+            (r) => !r.isDraft && r.status === "Pending",
+          );
+          const hasCorrectedRounds = rounds.some(
+            (r) => !r.isDraft && r.status === "Pending" && r.disputeCount > 0,
+          );
+
+          // For Elo games: sum the user's ELO changes across all rounds of this
+          // game. For Casual games: null (no ELO is affected).
+          // We reuse the rounds array loaded above — no second DB query needed.
+          let eloChange = null;
+          if (session.gameType === "Elo") {
+            const roundIds = rounds.map((r) => r._id);
+            const history = await EloHistory.find({
+              user: req.userId,
+              round: { $in: roundIds },
+            });
+            if (history.length > 0) {
+              eloChange = history.reduce(
+                (sum, entry) => sum + entry.eloChange,
+                0,
+              );
+            }
+          }
 
           return {
             id: session._id,
@@ -41,6 +106,10 @@ export async function getMyGames(req, res) {
             spot: session.spot,
             isHost: mine.isHost,
             bringsSet: mine.bringsSet,
+            hasDisputedRounds,
+            resultsPending,
+            hasCorrectedRounds,
+            eloChange,
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
               .map((p) => ({
@@ -48,12 +117,276 @@ export async function getMyGames(req, res) {
                 firstName: p.user.firstName,
                 lastName: p.user.lastName,
                 elo: p.user.elo,
-                profilePictureUrl: p.user.profilePictureUrl,
                 isHost: p.isHost,
                 bringsSet: p.bringsSet,
+                email: p.user.email,
+                ...(p.sharesPhoneNumber && { phoneNr: p.user.phoneNr }),
               })),
           };
         }),
+    );
+
+    res.status(200).json(games);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Failed to load games", error: error.message });
+  }
+}
+
+// GET /api/games
+// Returns every game that is still "Open" (looking for players) that the current
+// user is NOT already part of. Used by the Discover page so users can find games
+// to join; games they host or already joined show on the "My Games" page instead.
+export async function getOpenGames(req, res) {
+  try {
+    // 1. Find the ids of the sessions the user already takes part in, so we can
+    //    leave them out. .distinct('gameSession') returns just an array of those
+    //    ids (not full participation documents).
+    const myGameIds = await GameParticipation.find({
+      user: req.userId,
+    }).distinct("gameSession");
+
+    // 2. Look up the user's own ELO. We only show Elo games whose band the user
+    //    fits into, so we need their rating to compare against.
+    const me = await User.findById(req.userId).select("elo");
+    const myElo = me.elo;
+
+    // 3. Load all open, upcoming games the user is not in. $gte: new Date() keeps
+    //    only games whose start time is now or later (past games drop out). $nin
+    //    means "_id not in this list". The $or keeps Casual games (open to anyone)
+    //    plus Elo games whose minElo–maxElo band contains the user's ELO ($lte =
+    //    "<=", $gte = ">="). Sort soonest-first, and pull in each game's spot.
+    const sessions = await GameSession.find({
+      status: "Open",
+      scheduledAt: { $gte: new Date() },
+      _id: { $nin: myGameIds },
+      $or: [
+        { gameType: "Casual" },
+        { gameType: "Elo", minElo: { $lte: myElo }, maxElo: { $gte: myElo } },
+      ],
+    })
+      .populate("spot")
+      .sort({ scheduledAt: 1 });
+
+    // 4. For each game, also load its players (same approach as getMyGames).
+    const games = await Promise.all(
+      sessions.map(async (session) => {
+        const allParticipants = await GameParticipation.find({
+          gameSession: session._id,
+        }).populate("user", "firstName lastName elo");
+
+        return {
+          id: session._id,
+          scheduledAt: session.scheduledAt,
+          status: session.status,
+          gameType: session.gameType,
+          minElo: session.minElo,
+          maxElo: session.maxElo,
+          spot: session.spot,
+          players: allParticipants
+            .filter((p) => p.user) // skip players whose user was deleted
+            .map((p) => ({
+              id: p.user._id,
+              firstName: p.user.firstName,
+              lastName: p.user.lastName,
+              elo: p.user.elo,
+              isHost: p.isHost,
+              bringsSet: p.bringsSet,
+            })),
+        };
+      }),
+    );
+
+    res.status(200).json(games);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Failed to load games", error: error.message });
+  }
+}
+
+// POST /api/games
+// Creates a new game with the logged in user as the host. This single request creates three documents:
+//   1. a Spot (the place where the game is played),
+//   2. a GameSession (the game itself, which references the spot),
+//   3. a GameParticipation for the logged-in user, marked as the host.
+// The host comes from the session token (req.userId), never from the body.
+
+export async function createGame(req, res) {
+  try {
+    const {
+      scheduledAt,
+      gameType,
+      bringsSet,
+      proOnly,
+      sharesPhoneNumber,
+      spot,
+    } = req.body;
+
+    // --- Validation: return 400 with a clear message on bad input ---
+
+    // new Date(undefined) is an "Invalid Date" and new Date(null) is 1970, so we
+    // reject a missing value first, then check the parsed date is real.
+    // isNaN(date.getTime()) is the standard way to test for an invalid Date.
+    const startDate = new Date(scheduledAt);
+    if (!scheduledAt || isNaN(startDate.getTime())) {
+      return res
+        .status(400)
+        .json({ message: "A valid start time (scheduledAt) is required." });
+    }
+
+    // gameType must match the GameSession enum exactly.
+    if (gameType !== "Casual" && gameType !== "Elo") {
+      return res
+        .status(400)
+        .json({ message: 'gameType must be "Casual" or "Elo".' });
+    }
+
+    // The spot must be a complete object. Number.isFinite rejects NaN, strings and
+    // Infinity, so a missing coordinate or "latitude": "abc" is caught here.
+    if (
+      !spot ||
+      typeof spot.name !== "string" ||
+      spot.name.trim() === "" ||
+      typeof spot.address !== "string" ||
+      spot.address.trim() === "" ||
+      !Number.isFinite(spot.latitude) ||
+      !Number.isFinite(spot.longitude)
+    ) {
+      return res
+        .status(400)
+        .json({
+          message:
+            "A spot with name, address, latitude and longitude is required.",
+        });
+    }
+
+    // --- ELO band (only for Elo games) ---
+    // Casual games have no ELO restriction, so minElo/maxElo stay undefined and
+    // Mongoose simply omits them. For Elo games we centre a ±100 band on the
+    // host's current ELO, e.g. a 1000-ELO host creates a 900–1100 game.
+    let minElo;
+    let maxElo;
+    if (gameType === "Elo") {
+      const host = await User.findById(req.userId).select("elo");
+      if (!host) {
+        return res.status(404).json({ message: "Host user not found." });
+      }
+      minElo = host.elo - 100;
+      maxElo = host.elo + 100;
+    }
+
+    // --- Create the documents in order: Spot -> GameSession -> GameParticipation ---
+    // The session references the spot and the participation references the session,
+    // so each must exist before the next is created. We don't use a DB transaction:
+    // real transactions need a MongoDB replica set and add complexity we don't need.
+    // If a later step failed it could leave an orphaned Spot/GameSession behind, but
+    // that risk is tiny for our app.
+
+    const newSpot = await Spot.create({
+      name: spot.name,
+      address: spot.address,
+      latitude: spot.latitude,
+      longitude: spot.longitude,
+    });
+
+    const newSession = await GameSession.create({
+      scheduledAt: startDate,
+      gameType,
+      proOnly: proOnly === true, // coerce to a real boolean; a missing flag becomes false
+      spot: newSpot._id,
+      minElo, // undefined for Casual games
+      maxElo, // undefined for Casual games
+    });
+
+    await GameParticipation.create({
+      user: req.userId,
+      gameSession: newSession._id,
+      isHost: true,
+      bringsSet: bringsSet === true,
+      sharesPhoneNumber: sharesPhoneNumber === true,
+      joinedAt: new Date(),
+    });
+
+    res.status(201).json({ message: "Game created successfully" });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Failed to create game", error: error.message });
+  }
+}
+
+// GET /api/games/live
+// PUBLIC (no auth): returns the open, upcoming games whose spot is near Munich.
+// Used by the public landing page to show real games to visitors who aren't
+// logged in yet. Same response shape as getOpenGames so the frontend can reuse
+// its card-shaping logic.
+export async function getLiveGames(req, res) {
+  try {
+    // 0. The search center comes from optional ?lat=&lng= query params (the
+    //    landing page sends the visitor's location). Number('') is NaN and
+    //    Number.isFinite(NaN) is false, so a missing or garbage param falls back
+    //    to Munich and the endpoint still works with no params at all.
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const center =
+      Number.isFinite(lat) && Number.isFinite(lng)
+        ? { latitude: lat, longitude: lng }
+        : MUNICH_CENTER;
+
+    // 1. Load every open game whose start time is now or later. $gte means ">=",
+    //    so past games drop out. The $or keeps Casual games (open to anyone) plus
+    //    Elo games whose minElo–maxElo band contains a new user's 1000 ELO
+    //    ($lte = "<=", $gte = ">="). Pull in each game's spot and sort soonest-first.
+    const sessions = await GameSession.find({
+      status: "Open",
+      scheduledAt: { $gte: new Date() },
+      $or: [
+        { gameType: "Casual" },
+        {
+          gameType: "Elo",
+          minElo: { $lte: STARTING_ELO },
+          maxElo: { $gte: STARTING_ELO },
+        },
+      ],
+    })
+      .populate("spot")
+      .sort({ scheduledAt: 1 });
+
+    // 2. Keep only games whose spot is within RADIUS_KM of the search center. We
+    //    guard with `s.spot` in case a spot was deleted (populate gives null then).
+    const nearby = sessions.filter(
+      (s) => s.spot && distanceInKm(center, s.spot) <= RADIUS_KM,
+    );
+
+    // 3. For each remaining game, also load its players (same approach as getOpenGames).
+    const games = await Promise.all(
+      nearby.map(async (session) => {
+        const allParticipants = await GameParticipation.find({
+          gameSession: session._id,
+        }).populate("user", "firstName lastName elo");
+
+        return {
+          id: session._id,
+          scheduledAt: session.scheduledAt,
+          status: session.status,
+          gameType: session.gameType,
+          minElo: session.minElo,
+          maxElo: session.maxElo,
+          spot: session.spot,
+          players: allParticipants
+            .filter((p) => p.user) // skip players whose user was deleted
+            .map((p) => ({
+              id: p.user._id,
+              firstName: p.user.firstName,
+              lastName: p.user.lastName,
+              elo: p.user.elo,
+              isHost: p.isHost,
+              bringsSet: p.bringsSet,
+            })),
+        };
+      }),
     );
 
     res.status(200).json(games);
