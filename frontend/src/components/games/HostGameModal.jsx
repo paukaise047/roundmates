@@ -15,6 +15,10 @@ export default function HostGameModal({ open, onClose }) {
   const user = useUser()
 
   // Form state for the fields in the popup.
+  // "When" is two inputs but one moment in time, so we keep the date and the
+  // time as separate strings and combine them only when we submit.
+  const [date, setDate] = useState('')
+  const [time, setTime] = useState('')
   const [spot, setSpot] = useState(null)
   const [gameType, setGameType] = useState('Casual')
   const [bringingSet, setBringingSet] = useState(false)
@@ -24,7 +28,19 @@ export default function HostGameModal({ open, onClose }) {
   // Handles the form submission.
   function handleSubmit(e) {
     e.preventDefault() // stop the browser's default page reload
-    // TODO: read form values and POST the new game to the backend.
+
+    // Without both a date and a time we can't build a valid moment, so stop
+    // here — `new Date('T')` is "Invalid Date" and toISOString() would throw.
+    if (!date || !time) return
+
+    // The date input gives "2026-06-28" and the time input gives "17:00".
+    // Joining them with "T" makes "2026-06-28T17:00", which the browser reads
+    // as LOCAL (Munich) time; toISOString() converts it to the UTC string the
+    // backend stores.
+    const scheduledAt = new Date(`${date}T${time}`).toISOString()
+
+    // TODO: POST { startTime, spot, gameType, ... } to the backend.
+    console.log({ scheduledAt, spot, gameType, bringingSet, premiumOnly, shareNumber })
     onClose() // close the modal for now
   }
 
@@ -75,7 +91,9 @@ export default function HostGameModal({ open, onClose }) {
               <Calendar className={iconClasses} size={20} />
               <input
                 type='date'
+                value={date}
                 onClick={(e) => e.currentTarget.showPicker?.()}
+                onChange={(e) => setDate(e.target.value)}
                 className={`${inputClasses} cursor-pointer`}
               />
             </div>
@@ -83,7 +101,9 @@ export default function HostGameModal({ open, onClose }) {
               <Clock className={iconClasses} size={20} />
               <input
                 type='time'
+                value={time}
                 onClick={(e) => e.currentTarget.showPicker?.()}
+                onChange={(e) => setTime(e.target.value)}
                 className={`${inputClasses} cursor-pointer`}
               />
             </div>
