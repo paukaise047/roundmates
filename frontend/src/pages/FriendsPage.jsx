@@ -69,12 +69,16 @@ export default function FriendsPage() {
             },
           );
           const games = gamesRes.ok ? await gamesRes.json() : {};
+          // The backend sends a results array like ['W','L','W'] but no win/loss
+          // counts, so we derive them here. filter() keeps only the matching
+          // entries and .length counts them.
+          const results = games.results ?? [];
           return {
             ...card,
             eloDelta: friend.eloDelta,
-            results: games.results ?? [],
-            wins: games.wins ?? 0,
-            losses: games.losses ?? 0,
+            results,
+            wins: results.filter((r) => r === "W").length,
+            losses: results.filter((r) => r === "L").length,
             gamesTogether: games.gamesTogether ?? 0,
             winRate: games.winRate ?? 0,
             // Show a friendly "Today · 17:00" label, or a dash if never played.
