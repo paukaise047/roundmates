@@ -7,8 +7,10 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import { Calendar, Clock, MapPin } from 'lucide-react'
 import { API_BASE_URL, MAPBOX_TOKEN } from '../../config'
 import { initials, avatarColor } from '../../lib/games'
+import { useToast } from '../../hooks/useToast'
 import Modal from '../ui/Modal'
 import Avatar from '../ui/Avatar'
+import Toggle from '../ui/Toggle'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players. Same constant the cards use.
 const MAX_PLAYERS = 4
@@ -29,20 +31,26 @@ function InfoField({ icon: Icon, children }) {
 }
 
 // The "Join this game" popup. The mirror image of HostGameModal: where that one
-// is all editable inputs, this one just SHOWS the game's details (read-only),
-// and the only thing the user can change is the share-phone checkbox.
+// is all editable inputs, this one mostly SHOWS the game's details (read-only).
+// The user can only change two things: whether they bring a set, and whether
+// they share their phone number.
 //   open        — true to display the modal
 //   onClose     — called when the user cancels, closes, or joins
 //   game        — one game from GET /api/games, shape:
 //                 { id, scheduledAt, gameType, spot:{name,latitude,longitude},
 //                   players:[{ id, firstName, lastName, isHost, bringsSet, isPro }] }
-//   blurPlayers — true on the public landing page so the player photos are blurred
-export default function JoinGameModal({ open, onClose, game, blurPlayers = false }) {
-  // The only interactive input in this modal. Defaults to on, like the host form.
+//   blurPlayers — true to blur the player photos (kept for reuse; the Discover
+//                 page is the only caller right now and leaves it false)
+//   onJoined    — optional; called after a successful join so the page can refetch
+export default function JoinGameModal({ open, onClose, game, blurPlayers = false, onJoined }) {
+  // The shared toast popup, so we can confirm success or show an error.
+  const showToast = useToast()
+  // The two interactive inputs in this modal.
+  const [bringsSet, setBringsSet] = useState(false)
   const [shareNumber, setShareNumber] = useState(true)
 
-  // Nothing to render without a game. We return AFTER the useState call above so
-  // the hook runs in the same order on every render (the rules-of-hooks rule).
+  // Nothing to render without a game. We return AFTER the hooks above so they
+  // run in the same order on every render (the rules-of-hooks rule).
   if (!game) return null
 
   // "When" — the host stores one moment; we split it back into a date + a time
@@ -67,10 +75,40 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
   const hasCoords =
     game.spot && typeof game.spot.latitude === 'number' && typeof game.spot.longitude === 'number'
 
-  // Stub for now: there is no join endpoint yet, so joining just closes the modal.
-  // When the backend adds POST /api/games/:id/join, send { sharesPhoneNumber: shareNumber } here.
-  function handleJoin() {
-    onClose()
+  // Every game needs at least one set. If nobody in the game brings one yet AND
+  // we'd be taking the last open slot, the game would start with no set — so we
+  // block joining until the user turns "I'm bringing a set" on. With more slots
+  // still open, bringing one stays optional (a later player can bring it).
+  const someoneBringsSet = Boolean(carrier)
+  const isLastSlot = openSlots === 1
+  const mustBringSet = isLastSlot && !someoneBringsSet
+  const canJoin = !mustBringSet || bringsSet
+
+  // Join the game. async so we can await the network request.
+  async function handleJoin() {
+    // Same guard as the disabled button below, so the two paths can't disagree.
+    if (!canJoin) return
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/games/${game.id}/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // send the session cookie so the backend knows who joined
+        body: JSON.stringify({ bringsSet, sharesPhoneNumber: shareNumber }),
+      })
+      // The backend replies with a JSON body that carries a `message` in both
+      // the success and the error case, so we read it once here.
+      const data = await res.json()
+      // res.ok is true for any 2xx: green toast on success, red otherwise.
+      // ?? gives a fallback if no message came back.
+      showToast(data.message ?? (res.ok ? 'You joined the game.' : 'Something went wrong.'), res.ok)
+      if (res.ok) {
+        onClose() // joined — close the modal
+        onJoined?.() // tell the page to refetch so the list updates at once
+      }
+    } catch {
+      // Network error, or a response that wasn't JSON — show a red fallback.
+      showToast('Could not join the game. Please try again.', false)
+    }
   }
 
   return (
@@ -83,8 +121,7 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
         <div className="flex items-center justify-between">
           {/* Left: summary about the seat you'd take. */}
           <p className="text-sm text-ink-muted">{MAX_PLAYERS} players · 1 slot is yours</p>
-          {/* Right: cancel (ghost) + join (dark green pill). No validation needed,
-              so unlike the host form the join button is always enabled. */}
+          {/* Right: cancel (ghost) + join (dark green pill). */}
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
@@ -92,12 +129,26 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             >
               Cancel
             </button>
-            <button
-              onClick={handleJoin}
-              className="text-sm font-semibold py-2.5 px-6 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer"
+            {/* A disabled button fires no hover events, so its own title never
+                shows. We put the title (and the not-allowed cursor) on the
+                wrapping span and give the button `pointer-events-none` while
+                disabled, so the hover passes through to the span. */}
+            <span
+              title={canJoin ? undefined : 'You’re taking the last spot — switch on “I’m bringing a set” first'}
+              className={canJoin ? undefined : 'cursor-not-allowed'}
             >
-              Join game →
-            </button>
+              <button
+                onClick={handleJoin}
+                disabled={!canJoin}
+                className={`text-sm font-semibold py-2.5 px-6 rounded-full ${
+                  canJoin
+                    ? 'bg-green-dark text-white hover:opacity-90 cursor-pointer'
+                    : 'bg-border text-ink-muted pointer-events-none'
+                }`}
+              >
+                Join game →
+              </button>
+            </span>
           </div>
         </div>
       }
@@ -153,17 +204,11 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
         <div>
           <label className="block text-sm font-bold mb-2">Players</label>
           <div className="rounded-lg bg-green-soft px-4 py-4">
-            {/* Top row: how full the game is, plus a "You match" badge. */}
-            <div className="flex items-center justify-between">
-              <p className="text-sm">
-                <span className="font-bold text-ink">{joined} of {MAX_PLAYERS}</span>
-                <span className="text-ink-muted"> · {openSlots} slot{openSlots === 1 ? '' : 's'} open</span>
-              </p>
-              {/* Static for now — wire this to real ELO/match logic later. */}
-              <span className="text-sm font-semibold text-green-dark bg-white/70 rounded-full px-3 py-1">
-                You match ✓
-              </span>
-            </div>
+            {/* How full the game is. */}
+            <p className="text-sm">
+              <span className="font-bold text-ink">{joined} of {MAX_PLAYERS}</span>
+              <span className="text-ink-muted"> · {openSlots} slot{openSlots === 1 ? '' : 's'} open</span>
+            </p>
 
             {/* Stacked player avatars + one dashed "+" per open seat.
                 -space-x-2 pulls each avatar 8px over the previous one. */}
@@ -189,7 +234,7 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
               ))}
             </div>
 
-            {/* "✓ … is bringing the set" — only when someone is bringing one. */}
+            {/* "✓ … is bringing the set" — only when an existing player brings one. */}
             {carrier && (
               <div className="flex items-center gap-2.5 mt-4 rounded-lg bg-white px-4 py-3">
                 <span className="flex items-center justify-center w-5 h-5 rounded-full bg-green-dark text-white text-xs">✓</span>
@@ -198,6 +243,28 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             )}
           </div>
         </div>
+
+        {/* "I'm bringing a set" switch. Hidden when an existing player already
+            brings one (the note above covers that case). When shown and we'd take
+            the last slot, this must be on to join — see `mustBringSet` above. */}
+        {!someoneBringsSet && (
+          <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3.5">
+            <span className="font-semibold text-ink">I’m bringing a roundnet set</span>
+            <Toggle checked={bringsSet} onChange={setBringsSet} />
+          </div>
+        )}
+
+        {/* Share phone number — a plain checkbox. Wrapping it in the <label>
+            makes the text clickable too. accent-green-dark colors the tick. */}
+        <label className="flex items-center gap-2.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={shareNumber}
+            onChange={(e) => setShareNumber(e.target.checked)}
+            className="h-5 w-5 rounded accent-green-dark cursor-pointer"
+          />
+          <span className="text-ink">Share my phone number with other players in the same game</span>
+        </label>
 
         <div>
           <label className="block text-sm font-bold mb-2">Hosted by</label>
@@ -224,18 +291,6 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             )}
           </div>
         </div>
-
-        {/* The one and only interactive input. Wrapping it in the <label> makes
-            the text clickable too; accent-green-dark colors the tick. */}
-        <label className="flex items-center gap-2.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={shareNumber}
-            onChange={(e) => setShareNumber(e.target.checked)}
-            className="h-5 w-5 rounded accent-green-dark cursor-pointer"
-          />
-          <span className="text-ink">Share my phone number with other players in the same game</span>
-        </label>
       </div>
     </Modal>
   )

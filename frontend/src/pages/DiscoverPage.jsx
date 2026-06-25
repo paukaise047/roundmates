@@ -79,8 +79,14 @@ export default function DiscoverPage() {
   // anywhere — it lives only here for this page view.
   const [userLocation, setUserLocation] = useState(null)
 
-  // Fetch the open games once, when the page first renders. The empty [] at the
-  // end means "run this effect a single time, not on every render".
+  // A counter we bump to re-run the fetch effect below. Starts at 0; changing it
+  // is how the Join modal asks us to reload after a successful join, so the game
+  // you joined (now full) drops off the list.
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  // Fetch the open games when the page first renders, and again each time
+  // refreshKey changes. The effect only re-runs when refreshKey changes, so it
+  // never loops.
   useEffect(() => {
     async function loadGames() {
       try {
@@ -97,7 +103,7 @@ export default function DiscoverPage() {
       }
     }
     loadGames()
-  }, [])
+  }, [refreshKey])
 
   // Ask the browser where the user is, once, so we can show how far each game's
   // spot is. If the user blocks the prompt (or the browser can't provide it) we
@@ -242,11 +248,13 @@ export default function DiscoverPage() {
       <HostGameModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
 
       {/* The "Join this game" popup. blurPlayers is left off (defaults to false)
-          because Discover is for logged-in users, so we show real photos here. */}
+          because Discover is for logged-in users, so we show real photos here.
+          onJoined refetches the list so the game you joined drops off. */}
       <JoinGameModal
         open={selectedGame !== null}
         game={selectedGame}
         onClose={() => setSelectedGame(null)}
+        onJoined={() => setRefreshKey((key) => key + 1)}
       />
 
       {/* The horizontal filter bar: one pill per filter, each opening a dropdown. */}
