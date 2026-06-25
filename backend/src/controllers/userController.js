@@ -1,6 +1,5 @@
 import User from "../models/User.js";
 import Friendship from "../models/Friendship.js";
-import Subscription from "../models/Payment/Subscription.js";
 
 // GET /api/users/me
 // Returns the logged-in user's profile fields (no password). The id is not in
@@ -13,14 +12,6 @@ export async function getMe(req, res) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Check for an active Premium subscription so the frontend knows whether
-    // to show or blur the pro stats. findOne returns null if nothing matches.
-    const activePremium = await Subscription.findOne({
-      user: userdata._id,
-      tier: 'Premium',
-      status: 'active',
-    });
-
     res.status(200).json({
       id: userdata._id,
       firstName: userdata.firstName,
@@ -30,7 +21,6 @@ export async function getMe(req, res) {
       peakElo: userdata.peakElo,
       city: userdata.city,
       createdAt: userdata.createdAt,
-      isPro: activePremium !== null,
     });
   } catch (error) {
     res
