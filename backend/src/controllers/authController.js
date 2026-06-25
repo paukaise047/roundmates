@@ -88,7 +88,7 @@ export async function register(req, res) {
       email: email,
       password: passwordHash,
       phoneNr: phoneNr,
-      profilePicture: { Data: data, ContentType: mimetype },
+      profilePicture: { data: data, contentType: mimetype },
     });
 
     //Create Free Subscription per default
