@@ -7,6 +7,7 @@ import MyGameCard from "../components/games/MyGameCard";
 import ResultCard from "../components/games/ResultCard";
 import HostGameModal from "../components/games/HostGameModal";
 import EnterResultsModal from "../components/games/enter-results/EnterResultsModal";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 // --- Small helpers that shape one backend game into what a card needs. ---
 
@@ -80,6 +81,9 @@ export default function GamesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   // The game whose modal is currently open, or null if no modal is shown.
   const [activeGame, setActiveGame] = useState(null);
+  // The upcoming game the user is about to leave, or null when the confirm
+  // dialog is closed. We keep the whole game so the dialog can name its spot.
+  const [gameToLeave, setGameToLeave] = useState(null);
 
   // The user's current position { latitude, longitude }, or null if we don't
   // have it (not asked yet, or the user blocked the prompt). We never store it
@@ -110,6 +114,19 @@ export default function GamesPage() {
   useEffect(() => {
     loadGames();
   }, []);
+
+  // Leave the game the user confirmed in the dialog. Leaving frees their spot, so
+  // we ask first via the ConfirmDialog below — same flow as removing a friend.
+  async function confirmLeaveGame() {
+    const game = gameToLeave;
+    setGameToLeave(null); // close the dialog right away
+    await fetch(`${API_BASE_URL}/api/games/${game.id}/leave`, {
+      method: "POST",
+      credentials: "include", // session cookie tells the backend who is leaving
+    });
+    // Reload so the game we just left disappears from the list.
+    await loadGames();
+  }
 
   // Ask the browser where the user is, once, so we can show how far each game's
   // spot is. If the user blocks the prompt (or the browser can't provide it) we
@@ -286,7 +303,7 @@ export default function GamesPage() {
                 spot={game.spot}
                 bringing={bringingText(game)}
                 actionLabel="Leave game"
-                onAction={() => {}}
+                onAction={() => setGameToLeave(game)}
               />
             ))}
           </div>
@@ -321,6 +338,22 @@ export default function GamesPage() {
           gameId={activeGame.id}
         />
       )}
+
+      {/* Confirm before leaving an upcoming game. open is true whenever a game
+          is staged for leaving; cancelling just clears that state. */}
+      <ConfirmDialog
+        open={gameToLeave !== null}
+        title="Leave this game?"
+        message={
+          gameToLeave
+            ? `You'll give up your spot in the game at ${gameToLeave.spot.name}.`
+            : ""
+        }
+        confirmLabel="Leave game"
+        destructive
+        onConfirm={confirmLeaveGame}
+        onCancel={() => setGameToLeave(null)}
+      />
     </div>
   );
 }
