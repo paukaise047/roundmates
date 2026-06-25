@@ -1,5 +1,5 @@
 import express from 'express';
-import { getMyGames, getOpenGames, getLiveGames, createGame, joinGame } from '../controllers/gameController.js';
+import { getMyGames, getOpenGames, getLiveGames, createGame, joinGame, leaveGame } from '../controllers/gameController.js';
 import requireAuth from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -103,6 +103,36 @@ router.post('/', requireAuth, createGame);
  *         description: Something went wrong while joining the game.
  */
 router.post('/:id/join', requireAuth, joinGame);
+
+/**
+ * @openapi
+ * /api/games/{id}/leave:
+ *   post:
+ *     summary: Leave a game
+ *     description: Removes the logged-in user from the game. If the user is the host, the host role is transferred to the earliest remaining joiner. If the user is the last player, the game (GameSession and its Spot) is deleted. If the game was "Full", it returns to "Open". Requires a valid session token cookie.
+ *     tags:
+ *       - Games/Rounds
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: The id of the game to leave.
+ *     responses:
+ *       200:
+ *         description: The user left the game.
+ *       400:
+ *         description: The user is not in this game, or the game is already finished.
+ *       401:
+ *         description: No session token was sent, or the token is invalid or expired.
+ *       404:
+ *         description: No game with that id.
+ *       500:
+ *         description: Something went wrong while leaving the game.
+ */
+router.post('/:id/leave', requireAuth, leaveGame);
 
 /**
  * @openapi
