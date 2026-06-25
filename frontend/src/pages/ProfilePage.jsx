@@ -5,6 +5,7 @@ import StatCard from "../components/profile/StatCard";
 import Avatar from "../components/ui/Avatar";
 import RecentGameRow from "../components/profile/RecentGameRow";
 import { useUser } from "../hooks/userHooks";
+import { useSubscription } from "../hooks/userHooks";
 
 //This component still contains dummy data -> To be replaced
 
@@ -12,6 +13,9 @@ export default function ProfilePage() {
   // The logged-in user's master data comes from the shared UserContext.
   // No need to fetch /api/users/me here — it's already loaded once at the top.
   const user = useUser();
+  const subscription = useSubscription();
+  // A user is Pro when they have an active Premium subscription.
+  const isPro = subscription?.tier === "Premium" && subscription?.status === "active";
   const navigate = useNavigate();
 
   // How many games the logged-in user has played, from /api/users/me/stats.
@@ -127,7 +131,7 @@ export default function ProfilePage() {
             <h1 className="text-xl font-bold text-ink">
             {user ? `${user.firstName} ${user.lastName}` : "…"}
             </h1>
-            {user?.isPro && (
+            {isPro && (
               <span className="text-xs font-semibold text-gold bg-yellow rounded-full px-1.5 py-1">★ Pro</span>
             )}
             </div>
@@ -159,7 +163,7 @@ export default function ProfilePage() {
         <div className="relative mt-3">
           {/* Pro stat cards — blurred with lock overlay when user is not Pro */}
           <div
-            className={`grid grid-cols-4 gap-3 ${!user?.isPro ? "blur-sm select-none pointer-events-none" : ""}`}
+            className={`grid grid-cols-4 gap-3 ${!isPro ? "blur-sm select-none pointer-events-none" : ""}`}
           >
             <StatCard
               value={
@@ -169,7 +173,7 @@ export default function ProfilePage() {
               }
               label="ELO this month"
               tag="Elo-based"
-              isPro={user?.isPro}
+              isPro={isPro}
             />
             <StatCard
               value={
@@ -177,21 +181,21 @@ export default function ProfilePage() {
               }
               label="Global Rank"
               tag="Elo-based"
-              isPro={user?.isPro}
+              isPro={isPro}
             />
             <StatCard
               value={winRate != null ? `${winRate}%` : "—"}
               label="Win rate"
-              isPro={user?.isPro}
+              isPro={isPro}
             />
             <StatCard 
             value={winStreak ?? "—"} 
             label="Win streak" 
-            isPro={user?.isPro} />
+            isPro={isPro} />
           </div>
 
           {/* Overlay badge — only shown when user is not Pro */}
-          {!user?.isPro && (
+          {!isPro && (
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="flex items-center gap-2 bg-white border border-border rounded-full px-4 py-2 shadow-sm">
                 <span className="text-sm text-ink-muted">Pro stats locked</span>
