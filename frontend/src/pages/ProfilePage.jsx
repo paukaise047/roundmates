@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../config";
 import StatCard from "../components/profile/StatCard";
 import Avatar from "../components/ui/Avatar";
@@ -11,6 +12,7 @@ export default function ProfilePage() {
   // The logged-in user's master data comes from the shared UserContext.
   // No need to fetch /api/users/me here — it's already loaded once at the top.
   const user = useUser();
+  const navigate = useNavigate();
 
   // How many games the logged-in user has played, from /api/users/me/stats.
   // Starts as null until the request comes back.
@@ -154,8 +156,8 @@ export default function ProfilePage() {
         </div>
 
         <div className="relative mt-3">
-          {/* Blurred stat cards — only visible for Pro users */}
-          <div className="grid grid-cols-4 gap-3 blur-sm select-none pointer-events-none">
+          {/* Pro stat cards — blurred with lock overlay when user is not Pro */}
+          <div className={`grid grid-cols-4 gap-3 ${!user?.isPro ? "blur-sm select-none pointer-events-none" : ""}`}>
             <StatCard
               value={
                 eloThisMonth != null
@@ -179,15 +181,20 @@ export default function ProfilePage() {
             <StatCard value={winStreak ?? "—"} label="Win streak" />
           </div>
 
-          {/* Overlay badge centered on the blurred row */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="flex items-center gap-2 bg-white border border-border rounded-full px-4 py-2 shadow-sm">
-              <span className="text-sm text-ink-muted">Pro stats locked</span>
-              <button className="flex items-center gap-1 text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 cursor-pointer">
-                ★ Go Pro
-              </button>
+          {/* Overlay badge — only shown when user is not Pro */}
+          {!user?.isPro && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex items-center gap-2 bg-white border border-border rounded-full px-4 py-2 shadow-sm">
+                <span className="text-sm text-ink-muted">Pro stats locked</span>
+                <button
+                  onClick={() => navigate("/choose-subscription")}
+                  className="flex items-center gap-1 text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 cursor-pointer"
+                >
+                  ★ Go Pro
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <h2 className="text-lg font-semibold mt-10 mb-4">Recent Games</h2>
