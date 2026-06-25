@@ -1,7 +1,7 @@
 import Friendship from '../models/Friendship.js';
 import User from '../models/User.js';
 import EloHistory from '../models/EloHistory.js';
-import { getRecentRounds, getLastActive } from '../services/playerHistory.js';
+import { getRecentRounds, getLastActive, getOverallWinRate } from '../services/playerHistory.js';
 
 // ---------------------------------------------------------------------------
 // Small helpers used by several endpoints below.
@@ -256,8 +256,8 @@ export async function removeFriend(req, res) {
 }
 
 // GET /api/friends/:userId/games
-// Returns a friend's recent games (last 5), plus a head-to-head summary of the
-// games this friend and I both played in. Only works if we are friends.
+// Returns a friend's recent games (last 5), how many games we have both played
+// in, and the friend's overall win rate. Only works if we are friends.
 export async function getFriendGames(req, res) {
   try {
     const myId = req.userId;
@@ -273,23 +273,17 @@ export async function getFriendGames(req, res) {
     const games = recent.map((r) => summarizeRound(r, friendId)).filter(Boolean);
     const results = games.map((g) => g.result);
 
-    // Head-to-head: among the friend's games, the ones I also played in. We pull
-    // more rounds (up to 50) so the count is not capped at the 5 shown above.
+    // "Games together": any round we both appeared in, whether as teammates or
+    // opponents. We pull more rounds (up to 50) so the count is not capped at the
+    // 5 shown above. This is just a count, not a win/loss record.
     const friendRounds = await getRecentRounds(friendId, 50);
     const together = friendRounds.filter((r) =>
       r.teams.some((t) => t.players.some((p) => sameId(p._id, myId)))
     );
-
-    let wins = 0;
-    let losses = 0;
-    for (const r of together) {
-      const summary = summarizeRound(r, friendId);
-      if (!summary) continue;
-      if (summary.result === 'W') wins += 1;
-      else losses += 1;
-    }
     const gamesTogether = together.length;
-    const winRate = gamesTogether ? Math.round((wins / gamesTogether) * 100) : 0;
+
+    // The friend's overall win rate across all their games (not just ours).
+    const winRate = await getOverallWinRate(friendId);
 
     res.status(200).json({
       results,
@@ -297,8 +291,6 @@ export async function getFriendGames(req, res) {
       lastGamePlace: games[0]?.place ?? null,
       games,
       gamesTogether,
-      wins,
-      losses,
       winRate,
     });
   } catch (error) {
@@ -312,7 +304,7 @@ export async function getFriendGames(req, res) {
 export async function getRecentOpponents(req, res) {
   try {
     const myId = req.userId;
-    const rounds = await getRecentRounds(myId, 20);
+    const rounds = await getRecentRounds(myId, 10);
 
     // Collect opposing-team players. A Map keyed by user id keeps each opponent
     // once; because rounds are newest-first, the first time we see someone is
@@ -341,6 +333,10 @@ export async function getRecentOpponents(req, res) {
 
     const opponents = [...seen.values()]
       .filter((o) => !excluded.has(String(o.user._id)))
+      // Most recent game first. new Date(...) turns the stored date into a
+      // timestamp; subtracting gives a positive number when b is newer, which
+      // sorts b before a (descending by recency).
+      .sort((a, b) => new Date(b.when) - new Date(a.when))
       .map((o) => ({
         id: o.user._id,
         firstName: o.user.firstName,
