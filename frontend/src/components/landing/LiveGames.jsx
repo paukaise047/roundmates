@@ -6,6 +6,7 @@ import { formatDayTime, initials, avatarColor } from '../../lib/games'
 import { getCurrentLocation } from '../../lib/location'
 import { reverseGeocode, forwardGeocode, searchCities } from '../../lib/geocode'
 import GameCard from './GameCard'
+import JoinGameModal from '../games/JoinGameModal'
 
 // Where the section starts before (or without) the visitor's location: Munich.
 const DEFAULT_LOCATION = { latitude: 48.137, longitude: 11.575, label: 'München' }
@@ -58,6 +59,10 @@ function LiveGames() {
   const [games, setGames] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
+  // The game whose "Join this game" popup is open, or null when none is. We keep
+  // the whole game object because the Join modal needs all of its details.
+  const [selectedGame, setSelectedGame] = useState(null)
 
   // The location we search around: { latitude, longitude, label }. Starts at
   // Munich, then updates from the browser's geolocation or the city the visitor types.
@@ -292,12 +297,21 @@ function LiveGames() {
                 // cards show at once — the half-card hints there's more to scroll.
                 // min-w stops them getting too narrow on small screens.
                 <div key={card.id} className="snap-start shrink-0 w-[calc(40%-1rem)] min-w-[300px]">
-                  <GameCard {...card} blurPlayers={true} />
+                  <GameCard {...card} blurPlayers={true} onJoin={() => setSelectedGame(game)} />
                 </div>
               )
             })}
           </div>
         )}
+
+        {/* The "Join this game" popup. blurPlayers stays true because this is the
+            public, logged-out landing page. */}
+        <JoinGameModal
+          open={selectedGame !== null}
+          game={selectedGame}
+          blurPlayers={true}
+          onClose={() => setSelectedGame(null)}
+        />
       </div>
     </section>
   )
