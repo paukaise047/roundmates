@@ -1,4 +1,4 @@
-import { useUser } from "../hooks/loginHooks";
+import { useUser } from "../hooks/userHooks";
 import { useState, useEffect } from "react";
 import { Edit, Trash } from "lucide-react";
 import { BACKEND_URL } from "../config";

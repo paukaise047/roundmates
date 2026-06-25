@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "../config";
-import { useUser } from "../hooks/loginHooks";
+import { useUser } from "../hooks/userHooks";
 import { formatDayTime, initials, avatarColor } from "../lib/games";
 import { getCurrentLocation, distanceInKm } from "../lib/location";
 import MyGameCard from "../components/games/MyGameCard";
@@ -327,7 +327,11 @@ export default function GamesPage() {
           </div>
         </section>
       )}
-      <HostGameModal open={isModalOpen} onClose={() => setIsModalOpen(false)} onCreated={loadGames} />
+      <HostGameModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onCreated={loadGames}
+      />
       {/* Enter/Confirm results modal — shown when a live game's button is clicked. */}
       {activeGame && (
         <EnterResultsModal

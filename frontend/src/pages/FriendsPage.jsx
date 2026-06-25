@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { API_BASE_URL } from "../config";
-import { useUser } from "../hooks/loginHooks";
+import { useUser } from "../hooks/userHooks";
 import { initials, avatarColor, formatDayTime } from "../lib/games";
 import FriendsToolbar from "../components/friends/FriendsToolbar";
 import FriendRow from "../components/friends/FriendRow";

@@ -4,7 +4,7 @@ import { API_BASE_URL } from "../config";
 import Card from "../components/ui/Card";
 import TextField from "../components/ui/TextField";
 import Button from "../components/ui/Button";
-import { useRefreshUser } from "../hooks/loginHooks";
+import { useRefreshUser } from "../hooks/userHooks";
 
 export default function LoginPage() {
   const navigate = useNavigate();

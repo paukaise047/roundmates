@@ -4,7 +4,7 @@ import { API_BASE_URL } from "../config";
 import StatCard from "../components/profile/StatCard";
 import Avatar from "../components/ui/Avatar";
 import RecentGameRow from "../components/profile/RecentGameRow";
-import { useUser } from "../hooks/loginHooks";
+import { useUser } from "../hooks/userHooks";
 
 //This component still contains dummy data -> To be replaced
 
@@ -157,7 +157,9 @@ export default function ProfilePage() {
 
         <div className="relative mt-3">
           {/* Pro stat cards — blurred with lock overlay when user is not Pro */}
-          <div className={`grid grid-cols-4 gap-3 ${!user?.isPro ? "blur-sm select-none pointer-events-none" : ""}`}>
+          <div
+            className={`grid grid-cols-4 gap-3 ${!user?.isPro ? "blur-sm select-none pointer-events-none" : ""}`}
+          >
             <StatCard
               value={
                 eloThisMonth != null

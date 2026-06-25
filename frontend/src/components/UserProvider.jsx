@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { API_BASE_URL } from "../config";
-import { UserContext } from "../hooks/loginHooks";
+import { UserContext } from "../hooks/userHooks";
 
 // Wrap this around the part of the app that needs user data.
 // It fetches /api/users/me once and shares the result with all children.

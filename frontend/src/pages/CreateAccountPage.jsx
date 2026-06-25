@@ -7,7 +7,7 @@ import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
 
 import { API_BASE_URL } from "../config";
-import { useRefreshUser } from "../hooks/loginHooks";
+import { useRefreshUser } from "../hooks/userHooks";
 
 export default function CreateAccountPage() {
   const max_file_size = 5 * 1024 * 1024;

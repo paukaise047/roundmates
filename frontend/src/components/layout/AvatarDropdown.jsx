@@ -1,6 +1,6 @@
 import Avatar from "../ui/Avatar";
 import { Link, useNavigate } from "react-router-dom";
-import { useRefreshUser, useUser } from "../../hooks/loginHooks.jsx";
+import { useRefreshUser, useUser } from "../../hooks/userHooks.jsx";
 import { BACKEND_URL } from "../../config.js";
 
 //This component still contains dummy data -> To be replaced

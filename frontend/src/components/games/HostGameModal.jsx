@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { API_BASE_URL } from "../../config";
-import { useUser } from "../../hooks/loginHooks";
+import { useUser } from "../../hooks/userHooks";
 import { useToast } from "../../hooks/useToast";
 import Modal from "../ui/Modal";
 import LocationPicker from "./LocationPicker";
