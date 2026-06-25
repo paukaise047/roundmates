@@ -8,6 +8,7 @@ export function UserProvider({ children }) {
   const [user, setUser] = useState(null);
   const [subscription, setSubscription] = useState(null);
   const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadUser() {
@@ -28,6 +29,8 @@ export function UserProvider({ children }) {
         setSubscription(subscriptionContent);
       } catch {
         // Not logged in or network error — user stays null.
+      } finally {
+        setLoading(false);
       }
     }
     loadUser();
@@ -43,6 +46,7 @@ export function UserProvider({ children }) {
         user: user,
         subscription: subscription,
         refreshUser: refreshUser,
+        loading: loading,
       }}
     >
       {children}

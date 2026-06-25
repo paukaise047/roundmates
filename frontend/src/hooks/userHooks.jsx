@@ -16,3 +16,7 @@ export function useSubscription() {
 export function useRefreshUser() {
   return useContext(UserContext).refreshUser;
 }
+
+export function useUserLoading() {
+  return useContext(UserContext).loading;
+}

@@ -1,4 +1,4 @@
-import { useSubscription, useUser } from "../hooks/userHooks";
+import { useSubscription, useUser, useUserLoading } from "../hooks/userHooks";
 import { useState, useEffect } from "react";
 import { Edit, Trash } from "lucide-react";
 import { BACKEND_URL } from "../config";
@@ -15,6 +15,7 @@ export default function SettingsPage() {
   const subscription = useSubscription();
   const premium = subscription?.tier === "Premium";
   const subscriptionCancelled = subscription?.cancelAtPeriodEnd;
+  const loadingUser = useUserLoading();
 
   const navigate = useNavigate();
 
@@ -61,165 +62,170 @@ export default function SettingsPage() {
         <p className="text-sm text-ink-muted mt-4">
           Manage your personal info and how others see you.
         </p>
-        <div className="flex text-sm mt-8 w-full">
-          <p className="flex-1 text-ink-muted">First Name</p>
-          <p className="flex-[1.5]">{user?.firstName}</p>
-        </div>
-        <div className="flex text-sm mt-4 w-full">
-          <p className="flex-1 text-ink-muted">Last Name</p>
-          <p className="flex-[1.5]">{user?.lastName}</p>
-        </div>
-        <div className="flex text-sm mt-4 w-full">
-          <p className="flex-1 text-ink-muted">Email</p>
-          <p className="flex-[1.5]">{user?.email}</p>
-        </div>
-        <div className="flex text-sm mt-4 w-full">
-          <p className="flex-1 text-ink-muted">Phone</p>
-          <p className="flex-[1.5]">{user?.phoneNr}</p>
-        </div>
-        <div className="flex mt-8 gap-4 w-full">
-          <button className="flex items-center text-ink-muted text-sm border-ink-muted border-2 rounded-2xl px-3 py-2">
-            <Edit className="mr-2 w-4 h-4" />
-            Edit
-          </button>
-          <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
-            <Trash className="mr-2 w-4 h-4" />
-            Delete Account
-          </button>
-        </div>
-
-        {!premium && (
-          <>
-            <h1 className="text-2xl font-bold mt-10">Subscription</h1>
-            <p className="text-sm text-ink-muted mt-4">
-              Upgrade anytime: monthly, cancel whenever, no minimum term.
-            </p>
-            <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
-              <div className="flex flex-col">
-                <p className="text-ink-muted text-xs">Current Plan</p>
-                <p className="text-ink font-bold">Free</p>
-              </div>
-              <p className="text-ink-muted text-xs">No billing on File</p>
+        {!loadingUser && (
+        <>
+            <div className="flex text-sm mt-8 w-full">
+              <p className="flex-1 text-ink-muted">First Name</p>
+              <p className="flex-[1.5]">{user?.firstName}</p>
+            </div>
+            <div className="flex text-sm mt-4 w-full">
+              <p className="flex-1 text-ink-muted">Last Name</p>
+              <p className="flex-[1.5]">{user?.lastName}</p>
+            </div>
+            <div className="flex text-sm mt-4 w-full">
+              <p className="flex-1 text-ink-muted">Email</p>
+              <p className="flex-[1.5]">{user?.email}</p>
+            </div>
+            <div className="flex text-sm mt-4 w-full">
+              <p className="flex-1 text-ink-muted">Phone</p>
+              <p className="flex-[1.5]">{user?.phoneNr}</p>
+            </div>
+            <div className="flex mt-8 gap-4 w-full">
+              <button className="flex items-center text-ink-muted text-sm border-ink-muted border-2 rounded-2xl px-3 py-2">
+                <Edit className="mr-2 w-4 h-4" />
+                Edit
+              </button>
+              <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
+                <Trash className="mr-2 w-4 h-4" />
+                Delete Account
+              </button>
             </div>
 
-            <div className="flex gap-4">
-              <div className="border-2 rounded-xl flex flex-col gap-4 px-4 py-6 mt-4">
-                <div className="flex pt-2 justify-between gap-30 items-center">
-                  <h2 className="text-left font-bold text-2xl">Free</h2>
-                  <div className="bg-[#f0f0f0] rounded-full px-2 py-1">
-                    <p className="text-ink-muted text-xs font-medium">
-                      current
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="font-bold text-lg">
-                    0 EUR
-                    <span className="text-ink-muted font-medium text-sm">
-                      {" / "}forever
-                    </span>
-                  </p>
-                </div>
-
-                <ul className="list-disc pl-5 space-y-1 text-ink text-sm">
-                  <li>Everything from free</li>
-                  <li>Create unlimited games</li>
-                  <li>Premium-players-only filter</li>
-                  <li>Advanced statistics</li>
-                  <li>Priority in player feed</li>
-                </ul>
-              </div>
-
-              <div className="border-2 rounded-xl flex flex-col gap-4 px-4 py-6 mt-4">
-                <div className="flex pt-2 justify-between gap-8 items-center">
-                  <h2 className="text-left font-bold text-2xl">Premium</h2>
-                  <div className="bg-green-dark rounded-full px-2 py-1">
-                    <p className="text-white text-xs font-medium">
-                      Recommended
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="font-bold text-lg">
-                    {plans?.monthly?.price} {plans?.monthly?.currency}
-                    <span className="text-ink-muted font-medium text-sm">
-                      {" / "}Month
-                    </span>
-                  </p>
-                  <p className="text-ink-muted text font-medium text-sm">
-                    or {plans?.yearly?.price} {plans?.yearly?.currency} / Year
-                  </p>
-                </div>
-
-                <ul className="list-disc pl-5 space-y-1 text-ink text-sm">
-                  <li>Everything from free</li>
-                  <li>Create unlimited games</li>
-                  <li>Premium-players-only filter</li>
-                  <li>Advanced statistics</li>
-                  <li>Priority in player feed</li>
-                </ul>
-                <div className="w-4/5 self-center">
-                  <Button size="wide" onClick={handleUpgrade}>
-                    Upgrade now
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-
-        {premium && (
-          <>
-            {!subscriptionCancelled && (
+            {!premium && (
               <>
                 <h1 className="text-2xl font-bold mt-10">Subscription</h1>
+                <p className="text-sm text-ink-muted mt-4">
+                  Upgrade anytime: monthly, cancel whenever, no minimum term.
+                </p>
                 <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
                   <div className="flex flex-col">
                     <p className="text-ink-muted text-xs">Current Plan</p>
-                    <p className="text-ink font-bold">Premium</p>
+                    <p className="text-ink font-bold">Free</p>
                   </div>
-                  <p className="text-ink-muted text-xs">
-                    {subscription.billingCycle} billing
-                  </p>
+                  <p className="text-ink-muted text-xs">No billing on File</p>
                 </div>
-                <div className="mt-8">
-                  <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
-                    <Edit className="mr-2 w-4 h-4" />
-                    Cancel Subscription
-                  </button>
+
+                <div className="flex gap-4">
+                  <div className="border-2 rounded-xl flex flex-col gap-4 px-4 py-6 mt-4">
+                    <div className="flex pt-2 justify-between gap-30 items-center">
+                      <h2 className="text-left font-bold text-2xl">Free</h2>
+                      <div className="bg-[#f0f0f0] rounded-full px-2 py-1">
+                        <p className="text-ink-muted text-xs font-medium">
+                          current
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="font-bold text-lg">
+                        0 EUR
+                        <span className="text-ink-muted font-medium text-sm">
+                          {" / "}forever
+                        </span>
+                      </p>
+                    </div>
+
+                    <ul className="list-disc pl-5 space-y-1 text-ink text-sm">
+                      <li>Everything from free</li>
+                      <li>Create unlimited games</li>
+                      <li>Premium-players-only filter</li>
+                      <li>Advanced statistics</li>
+                      <li>Priority in player feed</li>
+                    </ul>
+                  </div>
+
+                  <div className="border-2 rounded-xl flex flex-col gap-4 px-4 py-6 mt-4">
+                    <div className="flex pt-2 justify-between gap-8 items-center">
+                      <h2 className="text-left font-bold text-2xl">Premium</h2>
+                      <div className="bg-green-dark rounded-full px-2 py-1">
+                        <p className="text-white text-xs font-medium">
+                          Recommended
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="font-bold text-lg">
+                        {plans?.monthly?.price} {plans?.monthly?.currency}
+                        <span className="text-ink-muted font-medium text-sm">
+                          {" / "}Month
+                        </span>
+                      </p>
+                      <p className="text-ink-muted text font-medium text-sm">
+                        or {plans?.yearly?.price} {plans?.yearly?.currency} /
+                        Year
+                      </p>
+                    </div>
+
+                    <ul className="list-disc pl-5 space-y-1 text-ink text-sm">
+                      <li>Everything from free</li>
+                      <li>Create unlimited games</li>
+                      <li>Premium-players-only filter</li>
+                      <li>Advanced statistics</li>
+                      <li>Priority in player feed</li>
+                    </ul>
+                    <div className="w-4/5 self-center">
+                      <Button size="wide" onClick={handleUpgrade}>
+                        Upgrade now
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </>
             )}
-            {subscriptionCancelled && (
+
+            {premium && (
               <>
-                <div className="flex w-full justify-between items-center  mt-10">
-                  <h1 className="text-2xl font-bold">Subscription</h1>
-                  <button className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 text px-3 py-2">
-                    Resume
-                  </button>
-                </div>
-                <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
-                  <div className="flex flex-col">
-                    <p className="text-ink-muted text-xs">Current Plan</p>
-                    <p className="text-ink font-bold">Premium</p>
-                  </div>
-                  <p className="text-xs bg-loss text-white font-bold rounded-full px-2 py-1">
-                    Cancelled
-                  </p>
-                </div>
-                <div className="mt-8 rounded-2xl text-sm text-loss border-loss border-2 text px-3 py-2">
-                  The current subscription expires on the{" "}
-                  {new Date(subscription?.currentPeriodEnd).toLocaleDateString(
-                    "en-Gb",
-                  )}
-                </div>
+                {!subscriptionCancelled && (
+                  <>
+                    <h1 className="text-2xl font-bold mt-10">Subscription</h1>
+                    <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
+                      <div className="flex flex-col">
+                        <p className="text-ink-muted text-xs">Current Plan</p>
+                        <p className="text-ink font-bold">Premium</p>
+                      </div>
+                      <p className="text-ink-muted text-xs">
+                        {subscription.billingCycle} billing
+                      </p>
+                    </div>
+                    <div className="mt-8">
+                      <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
+                        <Edit className="mr-2 w-4 h-4" />
+                        Cancel Subscription
+                      </button>
+                    </div>
+                  </>
+                )}
+                {subscriptionCancelled && (
+                  <>
+                    <div className="flex w-full justify-between items-center  mt-10">
+                      <h1 className="text-2xl font-bold">Subscription</h1>
+                      <button className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 text px-3 py-2">
+                        Resume
+                      </button>
+                    </div>
+                    <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
+                      <div className="flex flex-col">
+                        <p className="text-ink-muted text-xs">Current Plan</p>
+                        <p className="text-ink font-bold">Premium</p>
+                      </div>
+                      <p className="text-xs bg-loss text-white font-bold rounded-full px-2 py-1">
+                        Cancelled
+                      </p>
+                    </div>
+                    <div className="mt-4 text-sm text-loss font-bold border-loss text px-3 py-2">
+                      The current subscription expires on the{" "}
+                      {new Date(
+                        subscription?.currentPeriodEnd,
+                      ).toLocaleDateString("en-Gb")}
+                    </div>
+                  </>
+                )}
               </>
             )}
-          </>
-        )}
-      </div>
+        </>
+      )}
+       </div>
     </div>
   );
 }
