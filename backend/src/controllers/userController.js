@@ -1,16 +1,15 @@
-import User from '../models/User.js';
-import Friendship from '../models/Friendship.js';
+import User from "../models/User.js";
+import Friendship from "../models/Friendship.js";
 
 // GET /api/users/me
 // Returns the logged-in user's profile fields (no password). The id is not in
 // the URL; it comes from req.userId, which requireAuth read from the token.
 export async function getMe(req, res) {
   try {
-
-      const userdata =  await User.findById(req.userId);
+    const userdata = await User.findById(req.userId);
 
     if (!userdata) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({ message: "User not found" });
     }
 
     res.status(200).json({
@@ -21,10 +20,12 @@ export async function getMe(req, res) {
       elo: userdata.elo,
       peakElo: userdata.peakElo,
       city: userdata.city,
-      createdAt: userdata.createdAt
+      createdAt: userdata.createdAt,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to load user', error: error.message });
+    res
+      .status(500)
+      .json({ message: "Failed to load user", error: error.message });
   }
 }
 
@@ -33,21 +34,21 @@ export async function getMe(req, res) {
 // this URL via <img src="...">, so we respond with the actual image, not JSON.
 export async function getProfilePicture(req, res) {
   try {
-
     const user = await User.findById(req.params.id);
 
     if (!user || !user.profilePicture || !user.profilePicture.data) {
-      return res.status(404).json({ message: 'No profile picture' });
+      return res.status(404).json({ message: "No profile picture" });
     }
 
     // Tells the browser what kind of file is coming (e.g. image/jpeg).
     // Without this the browser does not know how to display the bytes.
-    res.set('Content-Type', user.profilePicture.contentType);
+    res.set("Content-Type", user.profilePicture.contentType);
     // Send the raw image bytes — not JSON, actual image data.
     res.send(user.profilePicture.data);
-
   } catch (error) {
-    res.status(500).json({ message: 'Failed to load picture', error: error.message });
+    res
+      .status(500)
+      .json({ message: "Failed to load picture", error: error.message });
   }
 }
 
@@ -67,8 +68,8 @@ export async function searchUsers(req, res) {
     if (q) {
       // Escape regex special characters so a user typing "." or "*" can't break
       // the pattern. $& in the replacement means "the matched character".
-      const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const pattern = new RegExp(safe, 'i'); // "i" = case-insensitive
+      const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const pattern = new RegExp(safe, "i"); // "i" = case-insensitive
       filter.$or = [{ firstName: pattern }, { lastName: pattern }];
     }
 
@@ -79,8 +80,8 @@ export async function searchUsers(req, res) {
     }
 
     const users = await User.find(filter)
-      .select('firstName lastName elo')
-      .sort(sort === 'elo' ? { elo: -1 } : { firstName: 1 })
+      .select("firstName lastName elo")
+      .sort(sort === "elo" ? { elo: -1 } : { firstName: 1 })
       .limit(20);
 
     // Load the friendships between me and the found users in one query, then map
@@ -98,9 +99,9 @@ export async function searchUsers(req, res) {
       const iAmRequester = String(f.requester) === String(myId);
       const otherId = iAmRequester ? String(f.recipient) : String(f.requester);
       let label;
-      if (f.status === 'accepted') label = 'friends';
-      else if (iAmRequester) label = 'pending_sent';
-      else label = 'pending_received';
+      if (f.status === "accepted") label = "friends";
+      else if (iAmRequester) label = "pending_sent";
+      else label = "pending_received";
       relationById.set(otherId, label);
     }
 
@@ -109,11 +110,13 @@ export async function searchUsers(req, res) {
       firstName: u.firstName,
       lastName: u.lastName,
       elo: u.elo,
-      relationship: relationById.get(String(u._id)) || 'none',
+      relationship: relationById.get(String(u._id)) || "none",
     }));
 
     res.status(200).json(results);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to search users', error: error.message });
+    res
+      .status(500)
+      .json({ message: "Failed to search users", error: error.message });
   }
 }

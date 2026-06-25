@@ -1,5 +1,5 @@
 import express from 'express';
-import { getMyGames, getOpenGames, getLiveGames } from '../controllers/gameController.js';
+import { getMyGames, getOpenGames, getLiveGames, createGame } from '../controllers/gameController.js';
 import requireAuth from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -21,6 +21,49 @@ const router = express.Router();
  *         description: Something went wrong while loading the games.
  */
 router.get('/', requireAuth, getOpenGames);
+
+/**
+ * @openapi
+ * /api/games:
+ *   post:
+ *     summary: Create a new game
+ *     description: Creates a new Spot, GameSession and the host's GameParticipation in one request. The logged-in user becomes the host. For Elo games the ELO band is derived from the host's ELO (±100). Requires a valid session token cookie.
+ *     tags:
+ *       - Games/Rounds
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [scheduledAt, gameType, spot]
+ *             properties:
+ *               scheduledAt: { type: string, format: date-time, description: "ISO start time of the game." }
+ *               gameType: { type: string, enum: [Casual, Elo] }
+ *               bringsSet: { type: boolean }
+ *               proOnly: { type: boolean }
+ *               sharesPhoneNumber: { type: boolean }
+ *               spot:
+ *                 type: object
+ *                 required: [name, address, latitude, longitude]
+ *                 properties:
+ *                   name: { type: string }
+ *                   address: { type: string }
+ *                   latitude: { type: number }
+ *                   longitude: { type: number }
+ *     responses:
+ *       201:
+ *         description: The game was created.
+ *       400:
+ *         description: The request body was missing or invalid.
+ *       401:
+ *         description: No session token was sent, or the token is invalid or expired.
+ *       500:
+ *         description: Something went wrong while creating the game.
+ */
+router.post('/', requireAuth, createGame);
 
 /**
  * @openapi

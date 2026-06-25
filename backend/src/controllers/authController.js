@@ -1,106 +1,147 @@
 import bcrypt from "bcryptjs";
-import jwt from 'jsonwebtoken'
+import jwt from "jsonwebtoken";
 import { serialize } from "cookie";
 
-import User  from '../models/User.js'
-import { JWT_SECRET, TOKEN_EXPIRES_IN } from '../config.js'
+import User from "../models/User.js";
+import Plan from "../models/Payment/Plan.js";
+import { JWT_SECRET, TOKEN_EXPIRES_IN } from "../config.js";
+import Subscription from "../models/Payment/Subscription.js";
 
 export async function login(req, res) {
-    try {
-        const {email, password} = req.body
+  try {
+    const { email, password } = req.body;
 
-        if (!email || !password){
-            return res.status(400).json({message: 'Email address or password was not provided.'})
-        }
-
-        const user = await User.findOne({email: email})
-
-        if (!user) {
-            return res.status(401).json({message: 'Email or password is incorrect.'})
-        } else {
-            const correctPassword = await bcrypt.compare(password, user.password)
-            if(correctPassword) {
-                const sessionCookie = buildSessionCookie(user._id, TOKEN_EXPIRES_IN)
-                res.setHeader('Set-Cookie', sessionCookie)
-                return res.status(200).json({message: 'Login Successful!'})
-            } else {
-                return res.status(401).json({message: 'Email or password is incorrect.'})
-            }
-        }
-    } catch (error) {
-        res.status(500).json({message: error.message });
+    if (!email || !password) {
+      return res
+        .status(400)
+        .json({ message: "Email address or password was not provided." });
     }
+
+    const user = await User.findOne({ email: email });
+
+    if (!user) {
+      return res
+        .status(401)
+        .json({ message: "Email or password is incorrect." });
+    } else {
+      const correctPassword = await bcrypt.compare(password, user.password);
+      if (correctPassword) {
+        const sessionCookie = buildSessionCookie(user._id, TOKEN_EXPIRES_IN);
+        res.setHeader("Set-Cookie", sessionCookie);
+        return res.status(200).json({ message: "Login Successful!" });
+      } else {
+        return res
+          .status(401)
+          .json({ message: "Email or password is incorrect." });
+      }
+    }
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 }
 
 export async function register(req, res) {
-    try {
-        console.log("hi")
-        console.log(req.body)
+  try {
+    const { firstName, lastName, email, password, phoneNr } = req.body;
 
-        const {firstName, lastName, email, password, phoneNr, profilePicture} = req.body
-
-        console.log("hello")
-
-        if(!firstName || !lastName || !email || !password || !phoneNr || !req.files){
-            return res.status(400).json({message: 'Provided user information is incomplete.'})
-        }
-
-        const existingUser = await User.findOne({email: email})
-
-        if(existingUser){
-            return res.status(409).json({message: 'Email is already used.'})
-        }
-
-        const passwordHash = await bcrypt.hash(password, 10)
-
-        const newUser = await User.create({
-            firstName : firstName,
-            lastName : lastName,
-            email : email,
-            password : passwordHash,
-            phoneNr : phoneNr,
-        })
-
-        const {data, mimetype} = req.files.file
-        newUser.profilePicture.Data = data
-        newUser.profilePicture.ContentType = mimetype
-
-        await newUser.save()
-
-        const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN)
-        res.setHeader('Set-Cookie', sessionCookie)
-        return res.status(201).json({message: 'User created successfully.'})
-
-    } catch(error){
-        if(error.name === 'ValidationError'){
-            return res.status(400).json({message : error.message})
-        }
-
-        res.status(500).json({message: error.message})
+    // Check the file field we actually read below (req.files.file), not just req.files.
+    if (
+      !firstName ||
+      !lastName ||
+      !email ||
+      !password ||
+      !phoneNr ||
+      !req.files ||
+      !req.files.file
+    ) {
+      return res
+        .status(400)
+        .json({ message: "Provided user information is incomplete." });
     }
+
+    const existingUser = await User.findOne({ email: email });
+
+    if (existingUser) {
+      return res.status(409).json({ message: "Email is already used." });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const { data, mimetype, size } = req.files.file;
+
+    // Only allow images, and cap the size at 5 MB.
+    // mimetype looks like "image/png" / "image/jpeg"; size is in bytes.
+    const MAX_PICTURE_SIZE = 5 * 1024 * 1024;
+    if (!mimetype.startsWith("image/")) {
+      return res
+        .status(400)
+        .json({ message: "Profile picture must be an image." });
+    }
+    if (size > MAX_PICTURE_SIZE) {
+      return res
+        .status(400)
+        .json({ message: "Profile picture must be 5 MB or smaller." });
+    }
+
+    const newUser = await User.create({
+      firstName: firstName,
+      lastName: lastName,
+      email: email,
+      password: passwordHash,
+      phoneNr: phoneNr,
+      profilePicture: { Data: data, ContentType: mimetype },
+    });
+
+    //Create Free Subscription per default
+    const freePlan = await Plan.findOne({ name: "Free Plan" });
+    if (!freePlan) {
+      return res
+        .status(500)
+        .json({ message: 'Default "Free" plan is not configured.' });
+    }
+
+    await Subscription.create({
+      user: newUser._id,
+      plan: freePlan._id,
+      tier: freePlan.tier,
+      billingCycle: freePlan.billingCycle,
+      pricePaid: 0,
+      currentPeriodStart: new Date(),
+      currentPeriodEnd: new Date("2099-01-01"),
+    });
+
+    const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN);
+    res.setHeader("Set-Cookie", sessionCookie);
+    return res.status(201).json({ message: "User created successfully." });
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
+
+    res.status(500).json({ message: error.message });
+  }
 }
 
 export function logout(req, res) {
-    // Overwrite the cookie with an empty, already-expired one (maxAge: 0).
-    // The options must match buildSessionCookie's, or the browser won't
-    // treat it as the same cookie and won't clear it.
-    const sessionCookie = buildSessionCookie('', 0)
-    res.setHeader('Set-Cookie', sessionCookie)
-    res.status(200).json({message: 'Successfully logged out.'})
+  // Overwrite the cookie with an empty, already-expired one (maxAge: 0).
+  // The options must match buildSessionCookie's, or the browser won't
+  // treat it as the same cookie and won't clear it.
+  const sessionCookie = buildSessionCookie("", 0);
+  res.setHeader("Set-Cookie", sessionCookie);
+  res.status(200).json({ message: "Successfully logged out." });
 }
 
 // Signs a session JWT for the user and returns it as a serialized
 // Set-Cookie header string (an httpOnly cookie named sessionToken).
 function buildSessionCookie(userId, expiresIn) {
-    const sessionToken = jwt.sign({userId : userId}, JWT_SECRET, {expiresIn: expiresIn})
-    return serialize('sessionToken', sessionToken,
-        {
-            httpOnly: true,
-            // Currently only http and not all browsers acknowledge localhost as secure. There false for now
-            secure: false,
-            sameSite: 'strict',
-            maxAge: expiresIn,
-            path: '/'
-        }
-    )
+  const sessionToken = jwt.sign({ userId: userId }, JWT_SECRET, {
+    expiresIn: expiresIn,
+  });
+  return serialize("sessionToken", sessionToken, {
+    httpOnly: true,
+    // Currently only http and not all browsers acknowledge localhost as secure. There false for now
+    secure: false,
+    sameSite: "strict",
+    maxAge: expiresIn,
+    path: "/",
+  });
 }
