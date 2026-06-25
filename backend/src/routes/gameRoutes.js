@@ -1,5 +1,5 @@
 import express from 'express';
-import { getMyGames, getOpenGames, getLiveGames, createGame } from '../controllers/gameController.js';
+import { getMyGames, getOpenGames, getLiveGames, createGame, joinGame } from '../controllers/gameController.js';
 import requireAuth from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -64,6 +64,45 @@ router.get('/', requireAuth, getOpenGames);
  *         description: Something went wrong while creating the game.
  */
 router.post('/', requireAuth, createGame);
+
+/**
+ * @openapi
+ * /api/games/{id}/join:
+ *   post:
+ *     summary: Join an existing game
+ *     description: Adds the logged-in user to the game as a normal player (not the host). Sets the game to "Full" when the 4th player joins. Requires a valid session token cookie.
+ *     tags:
+ *       - Games/Rounds
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *         description: The id of the game to join.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               bringsSet: { type: boolean }
+ *               sharesPhoneNumber: { type: boolean }
+ *     responses:
+ *       201:
+ *         description: The user joined the game.
+ *       400:
+ *         description: The game is already full, or the user is already in it.
+ *       401:
+ *         description: No session token was sent, or the token is invalid or expired.
+ *       404:
+ *         description: No game with that id.
+ *       500:
+ *         description: Something went wrong while joining the game.
+ */
+router.post('/:id/join', requireAuth, joinGame);
 
 /**
  * @openapi
