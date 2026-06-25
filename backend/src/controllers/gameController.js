@@ -3,7 +3,7 @@ import GameParticipation from "../models/GameParticipation.js";
 import Round from "../models/Round.js";
 import GameSession from "../models/GameSession.js";
 import User from "../models/User.js";
-import { autoConfirmExpiredRounds } from "../services/gameProgress.js";
+import { autoConfirmExpiredRounds, markNoResultsGames } from "../services/gameProgress.js";
 import EloHistory from "../models/EloHistory.js";
 
 // Spot is used directly in createGame (Spot.create) and is also referenced by
@@ -48,6 +48,8 @@ export async function getMyGames(req, res) {
   try {
     // Lazily auto-confirm any rounds older than 24h before loading games.
     await autoConfirmExpiredRounds();
+    // Mark Full games where the host missed the results deadline.
+    await markNoResultsGames();
 
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
