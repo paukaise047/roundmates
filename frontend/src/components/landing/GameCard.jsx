@@ -1,7 +1,7 @@
 import Avatar from '../ui/Avatar'
 import { formatDistance } from '../../lib/location'
 
-export default function GameCard({ title, time, eloRange, total, players, bringing, host, distanceKm = null, blurPlayers = false }) {
+export default function GameCard({ title, time, eloRange, total, players, bringing, host, distanceKm = null, blurPlayers = false, onJoin }) {
   const slotsOpen = total - players.length
 
   const emptySlots = Array.from({ length: slotsOpen }, (_, index) => index)
@@ -73,12 +73,25 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
           <Avatar initials={host.initials} size={30} color="var(--color-green-dark)" />
           <span className="text-[13px] text-ink-muted">{host.name}</span>
         </div>
-        <a
-          href="#"
-          className="text-sm font-medium text-white bg-green-dark py-2 px-4 rounded-lg hover:bg-green"
-        >
-          Join game
-        </a>
+        {/* When the page passes an onJoin handler (e.g. Discover opens the Join
+            modal), this is a real button. Without one (e.g. the public landing
+            page) it stays the original link. */}
+        {onJoin ? (
+          <button
+            type="button"
+            onClick={onJoin}
+            className="text-sm font-medium text-white bg-green-dark py-2 px-4 rounded-lg hover:bg-green cursor-pointer"
+          >
+            Join game
+          </button>
+        ) : (
+          <a
+            href="#"
+            className="text-sm font-medium text-white bg-green-dark py-2 px-4 rounded-lg hover:bg-green"
+          >
+            Join game
+          </a>
+        )}
       </div>
     </article>
   )

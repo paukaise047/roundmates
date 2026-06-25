@@ -5,6 +5,7 @@ import { getCurrentLocation, distanceInKm } from '../lib/location'
 import FilterBar from '../components/discover/FilterBar'
 import GameCard from '../components/landing/GameCard'
 import HostGameModal from '../components/games/HostGameModal'
+import JoinGameModal from '../components/games/JoinGameModal'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
 const MAX_PLAYERS = 4
@@ -62,6 +63,11 @@ export default function DiscoverPage() {
 
   // Whether the "Host a game" popup is open.
   const [isModalOpen, setIsModalOpen] = useState(false)
+
+  // The game whose "Join this game" popup is open, or null when none is. We keep
+  // the whole game object (not just its id) because the Join modal needs all of
+  // its details — spot coordinates, players, host — to fill the popup.
+  const [selectedGame, setSelectedGame] = useState(null)
 
   // State: the fetched open games, a loading flag, and an error message (or null).
   const [games, setGames] = useState([])
@@ -235,6 +241,14 @@ export default function DiscoverPage() {
       {/* The same "Host a game" popup the Games page uses. */}
       <HostGameModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
 
+      {/* The "Join this game" popup. blurPlayers is left off (defaults to false)
+          because Discover is for logged-in users, so we show real photos here. */}
+      <JoinGameModal
+        open={selectedGame !== null}
+        game={selectedGame}
+        onClose={() => setSelectedGame(null)}
+      />
+
       {/* The horizontal filter bar: one pill per filter, each opening a dropdown. */}
       <FilterBar
         filters={filters}
@@ -252,7 +266,14 @@ export default function DiscoverPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-8">
           {sortByDistance(visibleGames).map((game) => {
             const cardProps = toCardProps(game)
-            return <GameCard key={cardProps.id} {...cardProps} distanceKm={gameDistance(game)} />
+            return (
+              <GameCard
+                key={cardProps.id}
+                {...cardProps}
+                distanceKm={gameDistance(game)}
+                onJoin={() => setSelectedGame(game)}
+              />
+            )
           })}
         </div>
       ) : (

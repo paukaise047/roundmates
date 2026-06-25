@@ -1,0 +1,242 @@
+import { useState } from 'react'
+// react-map-gl v8 splits its engines: the Mapbox map lives under /mapbox.
+// NavigationControl is the small +/− zoom button box.
+import Map, { NavigationControl } from 'react-map-gl/mapbox'
+// The map's own stylesheet — without it the tiles render broken.
+import 'mapbox-gl/dist/mapbox-gl.css'
+import { Calendar, Clock, MapPin } from 'lucide-react'
+import { API_BASE_URL, MAPBOX_TOKEN } from '../../config'
+import { initials, avatarColor } from '../../lib/games'
+import Modal from '../ui/Modal'
+import Avatar from '../ui/Avatar'
+
+// Roundnet is played 2 vs 2, so a game holds 4 players. Same constant the cards use.
+const MAX_PLAYERS = 4
+
+// A small read-only field that LOOKS like the inputs in "Host a game" (icon on
+// the left, bordered box), but is just text — there is nothing to type here.
+// `icon: Icon` renames the prop so we can render it as a component <Icon />.
+// Used three times below (date, time, location), so it's worth this tiny helper.
+function InfoField({ icon: Icon, children }) {
+  return (
+    <div className="relative">
+      <Icon className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" size={20} />
+      <div className="w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// The "Join this game" popup. The mirror image of HostGameModal: where that one
+// is all editable inputs, this one just SHOWS the game's details (read-only),
+// and the only thing the user can change is the share-phone checkbox.
+//   open        — true to display the modal
+//   onClose     — called when the user cancels, closes, or joins
+//   game        — one game from GET /api/games, shape:
+//                 { id, scheduledAt, gameType, spot:{name,latitude,longitude},
+//                   players:[{ id, firstName, lastName, isHost, bringsSet, isPro }] }
+//   blurPlayers — true on the public landing page so the player photos are blurred
+export default function JoinGameModal({ open, onClose, game, blurPlayers = false }) {
+  // The only interactive input in this modal. Defaults to on, like the host form.
+  const [shareNumber, setShareNumber] = useState(true)
+
+  // Nothing to render without a game. We return AFTER the useState call above so
+  // the hook runs in the same order on every render (the rules-of-hooks rule).
+  if (!game) return null
+
+  // "When" — the host stores one moment; we split it back into a date + a time
+  // line for display. en-GB matches the rest of the app (see lib/games
+  // formatDayTime): date as DD/MM/YYYY, time as 24-hour "17:00".
+  const when = new Date(game.scheduledAt)
+  const dateLabel = when.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const timeLabel = when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+  // Players already in the game, and how many empty seats are left.
+  const joined = game.players.length
+  const openSlots = MAX_PLAYERS - joined
+  // A throwaway array [0, 1, …] so we can render one dashed "+" per open seat.
+  const emptySlots = Array.from({ length: openSlots }, (_, index) => index)
+
+  // .find returns the first matching player, or undefined if none match.
+  const carrier = game.players.find((player) => player.bringsSet)
+  const host = game.players.find((player) => player.isHost)
+
+  // Does the spot carry real coordinates? GET /api/games sends them, but we guard
+  // so a malformed game never centers the map on `undefined` and breaks it.
+  const hasCoords =
+    game.spot && typeof game.spot.latitude === 'number' && typeof game.spot.longitude === 'number'
+
+  // Stub for now: there is no join endpoint yet, so joining just closes the modal.
+  // When the backend adds POST /api/games/:id/join, send { sharesPhoneNumber: shareNumber } here.
+  function handleJoin() {
+    onClose()
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      category="New session"
+      title="Join this game"
+      footer={
+        <div className="flex items-center justify-between">
+          {/* Left: summary about the seat you'd take. */}
+          <p className="text-sm text-ink-muted">{MAX_PLAYERS} players · 1 slot is yours</p>
+          {/* Right: cancel (ghost) + join (dark green pill). No validation needed,
+              so unlike the host form the join button is always enabled. */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onClose}
+              className="text-sm font-semibold py-2.5 px-6 rounded-full border border-border text-ink hover:bg-[#f1f4f3] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleJoin}
+              className="text-sm font-semibold py-2.5 px-6 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer"
+            >
+              Join game →
+            </button>
+          </div>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <div>
+          <label className="block text-sm font-bold mb-2">When</label>
+          <div className="grid grid-cols-2 gap-3">
+            <InfoField icon={Calendar}>{dateLabel}</InfoField>
+            <InfoField icon={Clock}>{timeLabel}</InfoField>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-bold mb-2">Location</label>
+          <InfoField icon={MapPin}>{game.spot?.name}</InfoField>
+        </div>
+
+        {/* Map centered on the spot. The user can zoom with the buttons but can't
+            move it: panning, rotating, scroll-zoom and double-click-zoom are all
+            off, so zooming (which keeps the centre fixed) is the only interaction.
+            Zoom keeps the centre point, so the pin below stays over the spot. */}
+        {hasCoords && (
+          <div className="relative h-52 overflow-hidden rounded-lg border border-border">
+            <Map
+              mapboxAccessToken={MAPBOX_TOKEN}
+              initialViewState={{
+                longitude: game.spot.longitude,
+                latitude: game.spot.latitude,
+                zoom: 13,
+              }}
+              dragPan={false}
+              dragRotate={false}
+              scrollZoom={false}
+              doubleClickZoom={false}
+              touchZoomRotate={false}
+              mapStyle="mapbox://styles/mapbox/streets-v12"
+              style={{ width: '100%', height: '100%' }}
+            >
+              {/* The +/− zoom buttons, top-right. showCompass={false} hides the
+                  rotate compass since we don't allow rotating. */}
+              <NavigationControl position="top-right" showCompass={false} />
+            </Map>
+            {/* Fixed centre pin marking the spot. pointer-events-none so it never
+                steals clicks; -translate-y-full puts the tip on the centre point. */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full pointer-events-none">
+              <MapPin size={40} fill="currentColor" stroke="none" className="text-green-dark drop-shadow-md" />
+              <span className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-white" />
+            </div>
+          </div>
+        )}
+
+        <div>
+          <label className="block text-sm font-bold mb-2">Players</label>
+          <div className="rounded-lg bg-green-soft px-4 py-4">
+            {/* Top row: how full the game is, plus a "You match" badge. */}
+            <div className="flex items-center justify-between">
+              <p className="text-sm">
+                <span className="font-bold text-ink">{joined} of {MAX_PLAYERS}</span>
+                <span className="text-ink-muted"> · {openSlots} slot{openSlots === 1 ? '' : 's'} open</span>
+              </p>
+              {/* Static for now — wire this to real ELO/match logic later. */}
+              <span className="text-sm font-semibold text-green-dark bg-white/70 rounded-full px-3 py-1">
+                You match ✓
+              </span>
+            </div>
+
+            {/* Stacked player avatars + one dashed "+" per open seat.
+                -space-x-2 pulls each avatar 8px over the previous one. */}
+            <div className="flex items-center mt-3 -space-x-2">
+              {game.players.map((player) => (
+                <Avatar
+                  key={player.id}
+                  size={40}
+                  initials={initials(player)}
+                  color={avatarColor(player.id)}
+                  // Public picture endpoint; Avatar blurs it on the landing page.
+                  src={`${API_BASE_URL}/api/users/${player.id}/picture`}
+                  blur={blurPlayers}
+                />
+              ))}
+              {emptySlots.map((index) => (
+                <span
+                  key={index}
+                  className="w-10 h-10 rounded-full border-2 border-dashed border-ink-muted bg-white/40 text-ink-muted inline-flex items-center justify-center"
+                >
+                  +
+                </span>
+              ))}
+            </div>
+
+            {/* "✓ … is bringing the set" — only when someone is bringing one. */}
+            {carrier && (
+              <div className="flex items-center gap-2.5 mt-4 rounded-lg bg-white px-4 py-3">
+                <span className="flex items-center justify-center w-5 h-5 rounded-full bg-green-dark text-white text-xs">✓</span>
+                <span className="text-ink">{carrier.firstName} is bringing the set</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-bold mb-2">Hosted by</label>
+          <div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
+            {host ? (
+              <>
+                <Avatar
+                  size={36}
+                  initials={initials(host)}
+                  color={avatarColor(host.id)}
+                  src={`${API_BASE_URL}/api/users/${host.id}/picture`}
+                  blur={blurPlayers}
+                />
+                <span className="font-semibold text-ink">{host.firstName} {host.lastName}</span>
+                {/* Show the PRO badge only when the host is premium. NOTE: confirm
+                    the real field name in the GET /api/games response — `isPro` is
+                    a guess, so the badge stays hidden until the backend sends it. */}
+                {host.isPro && (
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">★ PRO</span>
+                )}
+              </>
+            ) : (
+              <span className="text-ink-muted">Unknown host</span>
+            )}
+          </div>
+        </div>
+
+        {/* The one and only interactive input. Wrapping it in the <label> makes
+            the text clickable too; accent-green-dark colors the tick. */}
+        <label className="flex items-center gap-2.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={shareNumber}
+            onChange={(e) => setShareNumber(e.target.checked)}
+            className="h-5 w-5 rounded accent-green-dark cursor-pointer"
+          />
+          <span className="text-ink">Share my phone number with other players in the same game</span>
+        </label>
+      </div>
+    </Modal>
+  )
+}
