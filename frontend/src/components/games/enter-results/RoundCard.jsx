@@ -46,17 +46,6 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           <span className="text-xs font-bold tracking-wide text-ink-muted">
             Round {roundNumber}
           </span>
-          {/* Show a badge when a round has been disputed so the host knows to correct it. */}
-          {status === 'Disputed' && (
-            <span className="bg-red-100 text-red-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
-              ⚠ Correct disputed results
-            </span>
-          )}
-          {status === 'Confirmed' && (
-            <span className="bg-green-100 text-green-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
-              Confirmed
-            </span>
-          )}
           {/* Non-host hint: the host re-entered scores after a dispute, so the
               player should look again. disputeCount > 0 means "corrected".
               Hide it once the player has reacted (myResponse === false), so it
@@ -74,7 +63,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             <span className="text-xs font-semibold text-green-700">✓ Confirmed</span>
           ) : status === 'Disputed' ? (
             <span className="text-xs font-semibold text-red-700">✗ Disputed</span>
-          ) : isDraft ? null : myResponse === false ? (
+          ) : isDraft !== false ? null : myResponse === false ? (
             <button
               onClick={onDecline}
               title="Tap to undo your dispute"

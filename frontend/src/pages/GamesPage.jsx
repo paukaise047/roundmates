@@ -183,7 +183,11 @@ export default function GamesPage() {
   }
 
   // Split the games into the groups the page shows.
-  const openGames = games.filter((game) => game.status === "Open");
+  // Both "Open" (still accepting players) and "Full" (all slots taken) games
+  // can be live or upcoming — include both here.
+  const openGames = games.filter(
+    (game) => game.status === "Open" || game.status === "Full",
+  );
   // Games whose results are submitted (still in their 24 h review window) or
   // were disputed get their own "In review" section — they are no longer live
   // or upcoming, but not finished either. Sorted newest game first.
