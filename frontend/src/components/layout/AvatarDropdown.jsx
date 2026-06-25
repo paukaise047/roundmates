@@ -35,7 +35,7 @@ export default function AvatarDropdown({ onClose }) {
       <div className="flex items-center justify-between gap-2.5 pl-3.5 pr-2 h-16">
         <div>
           <p className="text-sm font-bold text-[#101814]">
-            {user ? `${user.firstName} ${user.lastName}` : "…"}
+            {user ? `${user?.firstName} ${user?.lastName}` : "…"}
           </p>
           <p className="text-xs text-[#666]">{user ? user.email : "…"}</p>
         </div>

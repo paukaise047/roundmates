@@ -1,4 +1,4 @@
-import { useUser } from "../hooks/userHooks";
+import { useSubscription, useUser } from "../hooks/userHooks";
 import { useState, useEffect } from "react";
 import { Edit, Trash } from "lucide-react";
 import { BACKEND_URL } from "../config";
@@ -12,7 +12,8 @@ const premiumPlanNames = {
 
 export default function SettingsPage() {
   const user = useUser();
-  const premium = false;
+  const subscription = useSubscription();
+  const premium = subscription?.tier === "Premium";
 
   const navigate = useNavigate();
 
@@ -166,6 +167,27 @@ export default function SettingsPage() {
                   </Button>
                 </div>
               </div>
+            </div>
+          </>
+        )}
+
+        {premium && (
+          <>
+            <h1 className="text-2xl font-bold mt-10">Subscription</h1>
+            <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
+              <div className="flex flex-col">
+                <p className="text-ink-muted text-xs">Current Plan</p>
+                <p className="text-ink font-bold">Premium</p>
+              </div>
+              <p className="text-ink-muted text-xs">
+                {subscription.billingCycle} billing
+              </p>
+            </div>
+            <div className="mt-8">
+              <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
+                <Edit className="mr-2 w-4 h-4" />
+                Cancel Subscription
+              </button>
             </div>
           </>
         )}
