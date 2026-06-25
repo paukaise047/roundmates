@@ -110,10 +110,6 @@ export default function ProfilePage() {
     loadGames();
   }, []);
 
-  // If the user has a city, show "City · " in front of "Member since".
-  // If not, leave it empty so we don't print "undefined · ".
-  const cityPrefix = user?.city ? `${user.city} · ` : "";
-
   return (
     <main>
       <div className="h-32 bg-green-dark" />
@@ -127,12 +123,17 @@ export default function ProfilePage() {
             }
             size={96}
           />
-          <h1 className="text-xl font-bold text-ink mt-3">
+          <div className="flex items-center gap-2 mt-2">
+            <h1 className="text-xl font-bold text-ink">
             {user ? `${user.firstName} ${user.lastName}` : "…"}
-          </h1>
+            </h1>
+            {user?.isPro && (
+              <span className="text-xs font-semibold text-gold bg-yellow rounded-full px-1.5 py-1">★ Pro</span>
+            )}
+            </div>
           <p className="text-sm text-ink-muted mt-1">
             {user
-              ? `${cityPrefix}Member since ${new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`
+              ? `Member since ${new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`
               : "…"}
           </p>
         </div>
@@ -168,6 +169,7 @@ export default function ProfilePage() {
               }
               label="ELO this month"
               tag="Elo-based"
+              isPro={user?.isPro}
             />
             <StatCard
               value={
@@ -175,12 +177,17 @@ export default function ProfilePage() {
               }
               label="Global Rank"
               tag="Elo-based"
+              isPro={user?.isPro}
             />
             <StatCard
               value={winRate != null ? `${winRate}%` : "—"}
               label="Win rate"
+              isPro={user?.isPro}
             />
-            <StatCard value={winStreak ?? "—"} label="Win streak" />
+            <StatCard 
+            value={winStreak ?? "—"} 
+            label="Win streak" 
+            isPro={user?.isPro} />
           </div>
 
           {/* Overlay badge — only shown when user is not Pro */}
@@ -190,7 +197,7 @@ export default function ProfilePage() {
                 <span className="text-sm text-ink-muted">Pro stats locked</span>
                 <button
                   onClick={() => navigate("/choose-subscription")}
-                  className="flex items-center gap-1 text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 cursor-pointer"
+                  className="flex items-center gap-1 text-sm font-semibold text-gold bg-yellow border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 cursor-pointer"
                 >
                   ★ Go Pro
                 </button>
