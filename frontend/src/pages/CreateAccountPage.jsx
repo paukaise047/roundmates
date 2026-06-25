@@ -7,6 +7,7 @@ import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
 
 import { API_BASE_URL } from "../config";
+import { useRefreshUser } from "../hooks/loginHooks";
 
 export default function CreateAccountPage() {
   const max_file_size = 5 * 1024 * 1024;
@@ -28,6 +29,8 @@ export default function CreateAccountPage() {
   const [previewUrl, setPreviewUrl] = useState("");
 
   const navigate = useNavigate();
+
+  const refreshUser = useRefreshUser();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -53,6 +56,7 @@ export default function CreateAccountPage() {
         return;
       }
 
+      refreshUser;
       navigate("/choose-subscription", { replace: true });
       return;
     } catch (error) {

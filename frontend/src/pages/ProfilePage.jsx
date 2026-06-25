@@ -1,186 +1,227 @@
-import { useEffect, useState } from 'react';
-import { API_BASE_URL } from '../config';
-import StatCard from '../components/profile/StatCard';
-import Avatar from '../components/ui/Avatar';
-import RecentGameRow from '../components/profile/RecentGameRow';
-import { useUser } from '../hooks/useUser';
+import { useEffect, useState } from "react";
+import { API_BASE_URL } from "../config";
+import StatCard from "../components/profile/StatCard";
+import Avatar from "../components/ui/Avatar";
+import RecentGameRow from "../components/profile/RecentGameRow";
+import { useUser } from "../hooks/loginHooks";
 
 //This component still contains dummy data -> To be replaced
 
 export default function ProfilePage() {
-    // The logged-in user's master data comes from the shared UserContext.
-    // No need to fetch /api/users/me here — it's already loaded once at the top.
-    const user = useUser();
+  // The logged-in user's master data comes from the shared UserContext.
+  // No need to fetch /api/users/me here — it's already loaded once at the top.
+  const user = useUser();
 
-    // How many games the logged-in user has played, from /api/users/me/stats.
-    // Starts as null until the request comes back.
-    const [gamesPlayed, setGamesPlayed] = useState(null);
+  // How many games the logged-in user has played, from /api/users/me/stats.
+  // Starts as null until the request comes back.
+  const [gamesPlayed, setGamesPlayed] = useState(null);
 
-    // The user's busiest day: most games played in a single day, also from
-    // /api/users/me/stats. Starts as null until the request comes back.
-    const [mostGamesInOneDay, setMostGamesInOneDay] = useState(null);
+  // The user's busiest day: most games played in a single day, also from
+  // /api/users/me/stats. Starts as null until the request comes back.
+  const [mostGamesInOneDay, setMostGamesInOneDay] = useState(null);
 
-    // Win rate as a percentage (0–100), from /api/users/me/stats.
-    const [winRate, setWinRate] = useState(null);
+  // Win rate as a percentage (0–100), from /api/users/me/stats.
+  const [winRate, setWinRate] = useState(null);
 
-    // Current win streak (consecutive recent wins), from /api/users/me/stats.
-    const [winStreak, setWinStreak] = useState(null);
+  // Current win streak (consecutive recent wins), from /api/users/me/stats.
+  const [winStreak, setWinStreak] = useState(null);
 
-    // Net ELO change this month (can be positive or negative), from /api/users/me/stats.
-    const [eloThisMonth, setEloThisMonth] = useState(null);
+  // Net ELO change this month (can be positive or negative), from /api/users/me/stats.
+  const [eloThisMonth, setEloThisMonth] = useState(null);
 
-    // The user's global rank as a percentage ("Top X%"). This is a premium-only
-    // stat, loaded from /api/users/me/premium-stats further below.
-    const [globalRankPercent, setGlobalRankPercent] = useState(null);
+  // The user's global rank as a percentage ("Top X%"). This is a premium-only
+  // stat, loaded from /api/users/me/premium-stats further below.
+  const [globalRankPercent, setGlobalRankPercent] = useState(null);
 
-    // The user's games, from /api/games/mine. Starts as an empty list so we can
-    // map over it before the request comes back.
-    const [recentGames, setRecentGames] = useState([]);
+  // The user's games, from /api/games/mine. Starts as an empty list so we can
+  // map over it before the request comes back.
+  const [recentGames, setRecentGames] = useState([]);
 
-    // Load the stats once when the page first renders. credentials:'include'
-    // sends our login cookie, which the endpoint requires.
-    useEffect(() => {
-        async function loadStats() {
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/users/me/stats`, {
-                    credentials: 'include',
-                });
-                if (!response.ok) {
-                    throw new Error('Request failed');
-                }
-                const data = await response.json();
-                setGamesPlayed(data.gamesPlayed);
-                setMostGamesInOneDay(data.mostGamesInOneDay);
-                setWinRate(data.winRate);
-                setWinStreak(data.winStreak);
-                setEloThisMonth(data.eloThisMonth);
-            } catch {
-                // Leave gamesPlayed as null; we show "—" below in that case.
-            }
+  // Load the stats once when the page first renders. credentials:'include'
+  // sends our login cookie, which the endpoint requires.
+  useEffect(() => {
+    async function loadStats() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/users/me/stats`, {
+          credentials: "include",
+        });
+        if (!response.ok) {
+          throw new Error("Request failed");
         }
-        loadStats();
-    }, []);
+        const data = await response.json();
+        setGamesPlayed(data.gamesPlayed);
+        setMostGamesInOneDay(data.mostGamesInOneDay);
+        setWinRate(data.winRate);
+        setWinStreak(data.winStreak);
+        setEloThisMonth(data.eloThisMonth);
+      } catch {
+        // Leave gamesPlayed as null; we show "—" below in that case.
+      }
+    }
+    loadStats();
+  }, []);
 
-    // Load premium-only stats (e.g. global rank). For now we always load them
-    // so every stat shows up. Later we'll only call this when the user is premium.
-    useEffect(() => {
-        async function loadPremiumStats() {
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/users/me/premium-stats`, {
-                    credentials: 'include',
-                });
-                if (!response.ok) {
-                    throw new Error('Request failed');
-                }
-                const data = await response.json();
-                setGlobalRankPercent(data.globalRankPercent);
-            } catch {
-                // Leave globalRankPercent as null; we show "—" below in that case.
-            }
+  // Load premium-only stats (e.g. global rank). For now we always load them
+  // so every stat shows up. Later we'll only call this when the user is premium.
+  useEffect(() => {
+    async function loadPremiumStats() {
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/api/users/me/premium-stats`,
+          {
+            credentials: "include",
+          },
+        );
+        if (!response.ok) {
+          throw new Error("Request failed");
         }
-        loadPremiumStats();
-    }, []);
+        const data = await response.json();
+        setGlobalRankPercent(data.globalRankPercent);
+      } catch {
+        // Leave globalRankPercent as null; we show "—" below in that case.
+      }
+    }
+    loadPremiumStats();
+  }, []);
 
-    // Load the user's games once when the page first renders, newest first.
-    useEffect(() => {
-        async function loadGames() {
-            try {
-                const response = await fetch(`${API_BASE_URL}/api/games/mine`, {
-                    credentials: 'include',
-                });
-                if (!response.ok) {
-                    throw new Error('Request failed');
-                }
-                const data = await response.json();
-                // Sort by date, newest first, then keep only Finished games
-                // (disputed games that closed are also Finished), then take top 5.
-                const newestFirst = data
-                    .filter((game) => game.status === 'Finished')
-                    .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
-                setRecentGames(newestFirst.slice(0, 5));
-            } catch {
-                // Leave recentGames as an empty list; we show a message below.
-            }
+  // Load the user's games once when the page first renders, newest first.
+  useEffect(() => {
+    async function loadGames() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/games/mine`, {
+          credentials: "include",
+        });
+        if (!response.ok) {
+          throw new Error("Request failed");
         }
-        loadGames();
-    }, []);
+        const data = await response.json();
+        // Sort by date, newest first, then keep only Finished games
+        // (disputed games that closed are also Finished), then take top 5.
+        const newestFirst = data
+          .filter((game) => game.status === "Finished")
+          .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
+        setRecentGames(newestFirst.slice(0, 5));
+      } catch {
+        // Leave recentGames as an empty list; we show a message below.
+      }
+    }
+    loadGames();
+  }, []);
 
-    // If the user has a city, show "City · " in front of "Member since".
-    // If not, leave it empty so we don't print "undefined · ".
-    const cityPrefix = user?.city ? `${user.city} · ` : '';
+  // If the user has a city, show "City · " in front of "Member since".
+  // If not, leave it empty so we don't print "undefined · ".
+  const cityPrefix = user?.city ? `${user.city} · ` : "";
 
-    return (
-        <main>
-            <div className="h-32 bg-green-dark" />
+  return (
+    <main>
+      <div className="h-32 bg-green-dark" />
 
-            <div className="px-16">
-                <div className="-mt-12 mb-4">
-                    <Avatar
-                      initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ''}
-                      src={user ? `${API_BASE_URL}/api/users/${user.id}/picture` : undefined}
-                      size={96}
-                    />
-                    <h1 className="text-xl font-bold text-ink mt-3">
-                        {user ? `${user.firstName} ${user.lastName}` : '…'}
-                    </h1>
-                    <p className="text-sm text-ink-muted mt-1">
-                        {user
-                            ? `${cityPrefix}Member since ${new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
-                            : '…'}
-                    </p>
-                </div>
+      <div className="px-16">
+        <div className="-mt-12 mb-4">
+          <Avatar
+            initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ""}
+            src={
+              user ? `${API_BASE_URL}/api/users/${user.id}/picture` : undefined
+            }
+            size={96}
+          />
+          <h1 className="text-xl font-bold text-ink mt-3">
+            {user ? `${user.firstName} ${user.lastName}` : "…"}
+          </h1>
+          <p className="text-sm text-ink-muted mt-1">
+            {user
+              ? `${cityPrefix}Member since ${new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`
+              : "…"}
+          </p>
+        </div>
 
-                <div className="grid grid-cols-4 gap-3 mt-6">
-                    <StatCard value={user?.elo ?? '—'} label="ELO rating" tag="Elo-based" />
-                    <StatCard value={user?.peakElo ?? '—'} label="Peak ELO" tag="Elo-based" />
-                    <StatCard value={gamesPlayed ?? '—'} label="Games played" />
-                    <StatCard value={mostGamesInOneDay ?? '—'} label="Most games in one day" />
-                </div>
+        <div className="grid grid-cols-4 gap-3 mt-6">
+          <StatCard
+            value={user?.elo ?? "—"}
+            label="ELO rating"
+            tag="Elo-based"
+          />
+          <StatCard
+            value={user?.peakElo ?? "—"}
+            label="Peak ELO"
+            tag="Elo-based"
+          />
+          <StatCard value={gamesPlayed ?? "—"} label="Games played" />
+          <StatCard
+            value={mostGamesInOneDay ?? "—"}
+            label="Most games in one day"
+          />
+        </div>
 
-                <div className="relative mt-3">
-                    {/* Blurred stat cards — only visible for Pro users */}
-                    <div className="grid grid-cols-4 gap-3 blur-sm select-none pointer-events-none">
-                        <StatCard value={eloThisMonth != null ? `${eloThisMonth >= 0 ? '+' : ''}${eloThisMonth}` : '—'} label="ELO this month" tag="Elo-based" />
-                        <StatCard value={globalRankPercent != null ? `Top ${globalRankPercent}%` : '—'} label="Global Rank" tag="Elo-based" />
-                        <StatCard value={winRate != null ? `${winRate}%` : '—'} label="Win rate" />
-                        <StatCard value={winStreak ?? '—'} label="Win streak" />
-                    </div>
+        <div className="relative mt-3">
+          {/* Blurred stat cards — only visible for Pro users */}
+          <div className="grid grid-cols-4 gap-3 blur-sm select-none pointer-events-none">
+            <StatCard
+              value={
+                eloThisMonth != null
+                  ? `${eloThisMonth >= 0 ? "+" : ""}${eloThisMonth}`
+                  : "—"
+              }
+              label="ELO this month"
+              tag="Elo-based"
+            />
+            <StatCard
+              value={
+                globalRankPercent != null ? `Top ${globalRankPercent}%` : "—"
+              }
+              label="Global Rank"
+              tag="Elo-based"
+            />
+            <StatCard
+              value={winRate != null ? `${winRate}%` : "—"}
+              label="Win rate"
+            />
+            <StatCard value={winStreak ?? "—"} label="Win streak" />
+          </div>
 
-                    {/* Overlay badge centered on the blurred row */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="flex items-center gap-2 bg-white border border-border rounded-full px-4 py-2 shadow-sm">
-                            <span className="text-sm text-ink-muted">Pro stats locked</span>
-                            <button className="flex items-center gap-1 text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 cursor-pointer">
-                                ★ Go Pro
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <h2 className="text-lg font-semibold mt-10 mb-4">Recent Games</h2>
-
-                <div className="flex flex-col gap-3 mb-16 max-w-3xl">
-                    {recentGames.length === 0 ? (
-                        <p className="text-sm text-ink-muted">No games yet.</p>
-                    ) : (
-                        recentGames.map((game) => {
-                            // Build the date label like "Sat 10 May · 17:00".
-                            const playedAt = new Date(game.scheduledAt);
-                            const weekday = playedAt.toLocaleDateString('en-US', { weekday: 'short' });
-                            const dayMonth = playedAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-                            const time = playedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                            return (
-                                <RecentGameRow
-                                    key={game.id}
-                                    spot={game.spot?.name ?? 'Unknown spot'}
-                                    time={`${weekday} ${dayMonth} · ${time}`}
-                                    eloChange={game.eloChange}
-                                />
-                            );
-                        })
-                    )}
-                </div>
+          {/* Overlay badge centered on the blurred row */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex items-center gap-2 bg-white border border-border rounded-full px-4 py-2 shadow-sm">
+              <span className="text-sm text-ink-muted">Pro stats locked</span>
+              <button className="flex items-center gap-1 text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 cursor-pointer">
+                ★ Go Pro
+              </button>
             </div>
-        </main>
-    );
+          </div>
+        </div>
+
+        <h2 className="text-lg font-semibold mt-10 mb-4">Recent Games</h2>
+
+        <div className="flex flex-col gap-3 mb-16 max-w-3xl">
+          {recentGames.length === 0 ? (
+            <p className="text-sm text-ink-muted">No games yet.</p>
+          ) : (
+            recentGames.map((game) => {
+              // Build the date label like "Sat 10 May · 17:00".
+              const playedAt = new Date(game.scheduledAt);
+              const weekday = playedAt.toLocaleDateString("en-US", {
+                weekday: "short",
+              });
+              const dayMonth = playedAt.toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "short",
+              });
+              const time = playedAt.toLocaleTimeString("en-GB", {
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              return (
+                <RecentGameRow
+                  key={game.id}
+                  spot={game.spot?.name ?? "Unknown spot"}
+                  time={`${weekday} ${dayMonth} · ${time}`}
+                  eloChange={game.eloChange}
+                />
+              );
+            })
+          )}
+        </div>
+      </div>
+    </main>
+  );
 }

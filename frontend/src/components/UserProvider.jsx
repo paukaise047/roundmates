@@ -1,20 +1,18 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import { API_BASE_URL } from '../config';
-
-// Context that holds the logged-in user's data. Components that need the user
-// (AppNav, ProfilePage, etc.) call useUser() instead of fetching /me themselves.
-const UserContext = createContext(null);
+import { useState, useEffect } from "react";
+import { API_BASE_URL } from "../config";
+import { UserContext } from "../hooks/loginHooks";
 
 // Wrap this around the part of the app that needs user data.
 // It fetches /api/users/me once and shares the result with all children.
 export function UserProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     async function loadUser() {
       try {
         const response = await fetch(`${API_BASE_URL}/api/users/me`, {
-          credentials: 'include',
+          credentials: "include",
         });
         if (!response.ok) return;
         const data = await response.json();
@@ -24,16 +22,15 @@ export function UserProvider({ children }) {
       }
     }
     loadUser();
-  }, []);
+  }, [refresh]);
+
+  const refreshUser = () => {
+    setRefresh(refresh + 1);
+  };
 
   return (
-    <UserContext.Provider value={user}>
+    <UserContext.Provider value={{ user: user, refreshUser: refreshUser }}>
       {children}
     </UserContext.Provider>
   );
-}
-
-// Hook for components to read the user. Returns the user object or null.
-export function useUser() {
-  return useContext(UserContext);
 }

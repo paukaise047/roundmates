@@ -1,15 +1,15 @@
-import { useState, useEffect, useCallback } from 'react'
-import { API_BASE_URL } from '../config'
-import { useUser } from '../hooks/useUser'
-import { initials, avatarColor, formatDayTime } from '../lib/games'
-import FriendsToolbar from '../components/friends/FriendsToolbar'
-import FriendRow from '../components/friends/FriendRow'
-import FriendRequests from '../components/friends/FriendRequests'
-import FindPlayers from '../components/friends/FindPlayers'
-import ConfirmDialog from '../components/ui/ConfirmDialog'
+import { useState, useEffect, useCallback } from "react";
+import { API_BASE_URL } from "../config";
+import { useUser } from "../hooks/loginHooks";
+import { initials, avatarColor, formatDayTime } from "../lib/games";
+import FriendsToolbar from "../components/friends/FriendsToolbar";
+import FriendRow from "../components/friends/FriendRow";
+import FriendRequests from "../components/friends/FriendRequests";
+import FindPlayers from "../components/friends/FindPlayers";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 // How close two ELOs must be to count as "Same ELO" (used by the filter pill).
-const SAME_ELO_RANGE = 100
+const SAME_ELO_RANGE = 100;
 
 // Turn a backend user ({ id, firstName, lastName, elo }) into the display fields
 // the friend components expect (a single name, initials, avatar color + photo).
@@ -21,48 +21,54 @@ function toCard(user) {
     color: avatarColor(String(user.id)),
     src: `${API_BASE_URL}/api/users/${user.id}/picture`,
     elo: user.elo,
-  }
+  };
 }
 
 export default function FriendsPage() {
-  const me = useUser() // logged-in user (or null while loading); we read me.elo
+  const me = useUser(); // logged-in user (or null while loading); we read me.elo
 
   // Server data.
-  const [friends, setFriends] = useState([])
-  const [requests, setRequests] = useState({ incoming: [], sent: [] })
+  const [friends, setFriends] = useState([]);
+  const [requests, setRequests] = useState({ incoming: [], sent: [] });
 
   // Toolbar state. sort is sent to the backend (active|elo) or applied here (name).
-  const [sort, setSort] = useState('active')
-  const [filter, setFilter] = useState('all') // 'all' | 'sameElo'
-  const [search, setSearch] = useState('')
+  const [sort, setSort] = useState("active");
+  const [filter, setFilter] = useState("all"); // 'all' | 'sameElo'
+  const [search, setSearch] = useState("");
 
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // The friend the user is about to remove, or null when the confirm dialog is
   // closed. We keep the whole friend object so the dialog can show their name.
-  const [friendToRemove, setFriendToRemove] = useState(null)
+  const [friendToRemove, setFriendToRemove] = useState(null);
 
   // Load the friends list, then each friend's recent games to fill their row.
   // The list endpoint stays lightweight; the per-friend games come from a
   // separate endpoint, so we fetch them in parallel with Promise.all.
   const loadFriends = useCallback(async (sortValue) => {
     // The backend only sorts by active|elo; "name" is sorted on the client.
-    const sortParam = sortValue === 'name' ? 'active' : sortValue
-    const listRes = await fetch(`${API_BASE_URL}/api/friends?sort=${sortParam}`, {
-      credentials: 'include',
-    })
-    if (!listRes.ok) throw new Error('Request failed')
-    const list = await listRes.json()
+    const sortParam = sortValue === "name" ? "active" : sortValue;
+    const listRes = await fetch(
+      `${API_BASE_URL}/api/friends?sort=${sortParam}`,
+      {
+        credentials: "include",
+      },
+    );
+    if (!listRes.ok) throw new Error("Request failed");
+    const list = await listRes.json();
 
     const withGames = await Promise.all(
       list.map(async (friend) => {
-        const card = toCard(friend)
+        const card = toCard(friend);
         try {
-          const gamesRes = await fetch(`${API_BASE_URL}/api/friends/${friend.id}/games`, {
-            credentials: 'include',
-          })
-          const games = gamesRes.ok ? await gamesRes.json() : {}
+          const gamesRes = await fetch(
+            `${API_BASE_URL}/api/friends/${friend.id}/games`,
+            {
+              credentials: "include",
+            },
+          );
+          const games = gamesRes.ok ? await gamesRes.json() : {};
           return {
             ...card,
             eloDelta: friend.eloDelta,
@@ -72,113 +78,136 @@ export default function FriendsPage() {
             gamesTogether: games.gamesTogether ?? 0,
             winRate: games.winRate ?? 0,
             // Show a friendly "Today · 17:00" label, or a dash if never played.
-            lastGameWhen: games.lastGameWhen ? formatDayTime(games.lastGameWhen) : '—',
-            lastGamePlace: games.lastGamePlace ?? '',
-          }
+            lastGameWhen: games.lastGameWhen
+              ? formatDayTime(games.lastGameWhen)
+              : "—",
+            lastGamePlace: games.lastGamePlace ?? "",
+          };
         } catch {
-          return { ...card, eloDelta: friend.eloDelta, results: [], wins: 0, losses: 0, gamesTogether: 0, winRate: 0, lastGameWhen: '—', lastGamePlace: '' }
+          return {
+            ...card,
+            eloDelta: friend.eloDelta,
+            results: [],
+            wins: 0,
+            losses: 0,
+            gamesTogether: 0,
+            winRate: 0,
+            lastGameWhen: "—",
+            lastGamePlace: "",
+          };
         }
-      })
-    )
+      }),
+    );
 
     // Client-side name sort when the dropdown is on "Name".
-    if (sortValue === 'name') {
-      withGames.sort((a, b) => a.name.localeCompare(b.name))
+    if (sortValue === "name") {
+      withGames.sort((a, b) => a.name.localeCompare(b.name));
     }
-    setFriends(withGames)
-  }, [])
+    setFriends(withGames);
+  }, []);
 
   // Load incoming + sent friend requests, shaped for the FriendRequests card.
   const loadRequests = useCallback(async () => {
-    const res = await fetch(`${API_BASE_URL}/api/friends/requests`, { credentials: 'include' })
-    if (!res.ok) throw new Error('Request failed')
-    const data = await res.json()
+    const res = await fetch(`${API_BASE_URL}/api/friends/requests`, {
+      credentials: "include",
+    });
+    if (!res.ok) throw new Error("Request failed");
+    const data = await res.json();
     const shape = (entry) => ({
       requestId: entry.requestId,
       ...toCard(entry.user),
       subtitle: `ELO ${entry.user.elo}`,
-    })
+    });
     setRequests({
       incoming: data.incoming.map(shape),
       sent: data.sent.map(shape),
-    })
-  }, [])
+    });
+  }, []);
 
   // Initial load + reload whenever the sort changes (sort is server-driven).
   useEffect(() => {
     async function load() {
-      setLoading(true)
-      setError(null)
+      setLoading(true);
+      setError(null);
       try {
-        await Promise.all([loadFriends(sort), loadRequests()])
+        await Promise.all([loadFriends(sort), loadRequests()]);
       } catch {
-        setError('Could not load friends. Is the backend running?')
+        setError("Could not load friends. Is the backend running?");
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
     }
-    load()
-  }, [sort, loadFriends, loadRequests])
+    load();
+  }, [sort, loadFriends, loadRequests]);
 
   // --- Actions --------------------------------------------------------------
 
   async function acceptRequest(request) {
-    await fetch(`${API_BASE_URL}/api/friends/requests/${request.requestId}/accept`, {
-      method: 'POST',
-      credentials: 'include',
-    })
+    await fetch(
+      `${API_BASE_URL}/api/friends/requests/${request.requestId}/accept`,
+      {
+        method: "POST",
+        credentials: "include",
+      },
+    );
     // Refresh both lists: the request leaves, a new friend appears.
-    await Promise.all([loadFriends(sort), loadRequests()])
+    await Promise.all([loadFriends(sort), loadRequests()]);
   }
 
   async function declineRequest(request) {
     await fetch(`${API_BASE_URL}/api/friends/requests/${request.requestId}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    })
-    await loadRequests()
+      method: "DELETE",
+      credentials: "include",
+    });
+    await loadRequests();
   }
 
   // Actually remove the friend the user confirmed. Removing can't be undone from
   // the UI — the only way back is a fresh friend request — which is why we ask
   // first via the confirm dialog below.
   async function confirmRemoveFriend() {
-    const friend = friendToRemove
-    setFriendToRemove(null) // close the dialog right away
+    const friend = friendToRemove;
+    setFriendToRemove(null); // close the dialog right away
     await fetch(`${API_BASE_URL}/api/friends/${friend.id}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    })
+      method: "DELETE",
+      credentials: "include",
+    });
     // Reload the list so the removed friend disappears and the count updates.
-    await loadFriends(sort)
+    await loadFriends(sort);
   }
 
   // Send a friend request (from the Find players / recent opponents list).
   async function addFriend(userId) {
     await fetch(`${API_BASE_URL}/api/friends/requests`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId }),
-    })
-    await loadRequests()
+    });
+    await loadRequests();
   }
 
   // --- Derived (client-side) filtering + counts -----------------------------
 
-  const myElo = me?.elo ?? 0
-  const sameEloCount = friends.filter((f) => Math.abs(f.elo - myElo) <= SAME_ELO_RANGE).length
+  const myElo = me?.elo ?? 0;
+  const sameEloCount = friends.filter(
+    (f) => Math.abs(f.elo - myElo) <= SAME_ELO_RANGE,
+  ).length;
 
   // Apply the search box (by name) and the All / Same ELO pill.
   const visibleFriends = friends
     .filter((f) => f.name.toLowerCase().includes(search.toLowerCase()))
-    .filter((f) => (filter === 'sameElo' ? Math.abs(f.elo - myElo) <= SAME_ELO_RANGE : true))
+    .filter((f) =>
+      filter === "sameElo" ? Math.abs(f.elo - myElo) <= SAME_ELO_RANGE : true,
+    );
 
   return (
     <div className="max-w-content mx-auto px-6 py-8">
       <header className="flex items-start justify-between gap-6 mb-8">
         <div>
-          <h1 className="text-[34px] font-bold tracking-[-0.5px]">Your Friends</h1>
+          <h1 className="text-[34px] font-bold tracking-[-0.5px]">
+            Your Friends
+          </h1>
           <p className="text-ink-muted mt-1">
             See who's playing, who's free, and pull together your next round.
           </p>
@@ -214,7 +243,11 @@ export default function FriendsPage() {
             <p className="text-loss mt-6">{error}</p>
           ) : visibleFriends.length > 0 ? (
             visibleFriends.map((friend) => (
-              <FriendRow key={friend.id} friend={friend} onRemove={setFriendToRemove} />
+              <FriendRow
+                key={friend.id}
+                friend={friend}
+                onRemove={setFriendToRemove}
+              />
             ))
           ) : (
             <p className="text-ink-muted mt-6">No friends to show yet.</p>
@@ -236,12 +269,16 @@ export default function FriendsPage() {
       <ConfirmDialog
         open={friendToRemove !== null}
         title="Remove friend?"
-        message={friendToRemove ? `${friendToRemove.name} will be removed from your friends.` : ''}
+        message={
+          friendToRemove
+            ? `${friendToRemove.name} will be removed from your friends.`
+            : ""
+        }
         confirmLabel="Remove"
         destructive
         onConfirm={confirmRemoveFriend}
         onCancel={() => setFriendToRemove(null)}
       />
     </div>
-  )
+  );
 }

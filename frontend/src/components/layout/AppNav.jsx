@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import AvatarDropdown from './AvatarDropdown'
-import logo from '../../assets/logo.svg'
-import Avatar from '../ui/Avatar'
-import { useUser } from '../../hooks/useUser'
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import AvatarDropdown from "./AvatarDropdown";
+import logo from "../../assets/logo.svg";
+import Avatar from "../ui/Avatar";
+import { useUser } from "../../hooks/loginHooks";
 
 // Navigation bar shown on the logged-in app pages (everything except the landing
 // page). Same shell as LandingNav, but shows the user's Avatar instead of a
@@ -23,8 +23,8 @@ export default function AppNav() {
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   return (
@@ -33,21 +33,41 @@ export default function AppNav() {
       <div className="max-w-content h-full mx-auto px-6 flex items-center gap-8">
         <div className="flex items-center gap-2.5">
           <img src={logo} alt="Roundmates Logo" className="w-7.5 h-7.5" />
-          <span className="text-[19px] font-bold text-green-dark">roundmates</span>
+          <span className="text-[19px] font-bold text-green-dark">
+            roundmates
+          </span>
         </div>
 
         {/* mr-auto pushes the links to the left and the avatar to the far right. */}
         <nav className="flex gap-7 mr-auto">
-          <Link to="/discover" className="text-[15px] text-ink-muted hover:text-ink">Discover</Link>
-          <Link to="/games" className="text-[15px] text-ink-muted hover:text-ink">Games</Link>
-          <Link to="/friends" className="text-[15px] text-ink-muted hover:text-ink">Friends</Link>
+          <Link
+            to="/discover"
+            className="text-[15px] text-ink-muted hover:text-ink"
+          >
+            Discover
+          </Link>
+          <Link
+            to="/games"
+            className="text-[15px] text-ink-muted hover:text-ink"
+          >
+            Games
+          </Link>
+          <Link
+            to="/friends"
+            className="text-[15px] text-ink-muted hover:text-ink"
+          >
+            Friends
+          </Link>
         </nav>
 
         {/* Dropdown anchor: ref for outside-click detection, relative for absolute positioning */}
         <div className="relative -mr-2" ref={dropdownRef}>
-          <button onClick={() => setMenuOpen((prev) => !prev)} className="cursor-pointer">
+          <button
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="cursor-pointer"
+          >
             <Avatar
-              initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ''}
+              initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ""}
               src={user ? `/api/users/${user.id}/picture` : undefined}
               size={36}
             />

@@ -1,12 +1,13 @@
 import Avatar from "../ui/Avatar";
 import { Link, useNavigate } from "react-router-dom";
-import { useUser } from "../../hooks/useUser.jsx";
+import { useRefreshUser, useUser } from "../../hooks/loginHooks.jsx";
 import { BACKEND_URL } from "../../config.js";
 
 //This component still contains dummy data -> To be replaced
 
 export default function AvatarDropdown({ onClose }) {
   const navigate = useNavigate();
+  const refreshUser = useRefreshUser();
 
   const user = useUser();
   const handleLogout = () => {
@@ -22,6 +23,7 @@ export default function AvatarDropdown({ onClose }) {
         return;
       }
 
+      refreshUser();
       navigate("/", { replace: true });
     };
 

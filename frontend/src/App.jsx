@@ -4,6 +4,7 @@ import ProfilePage from "./pages/ProfilePage";
 import DiscoverPage from "./pages/DiscoverPage";
 import GamesPage from "./pages/GamesPage";
 import FriendsPage from "./pages/FriendsPage";
+import SettingsPage from "./pages/SettingsPage";
 import LandingLayout from "./layouts/LandingLayout";
 import MainLayout from "./layouts/MainLayout";
 import LoginPage from "./pages/LoginPage";
@@ -13,7 +14,7 @@ import TermsAndServicesPage from "./pages/TermsAndServicesPage";
 import SuccessfulSubscriptionPage from "./pages/SuccessfulSubscriptionPage";
 import SignUpLayout from "./layouts/SignUpLayout";
 import ScrollToTop from "./components/ScrollToTop";
-import { UserProvider } from "./hooks/useUser";
+import { UserProvider } from "./components/UserProvider";
 import { ToastProvider } from "./hooks/useToast";
 
 export default function App() {
@@ -22,30 +23,31 @@ export default function App() {
       <UserProvider>
         <ToastProvider>
           <ScrollToTop />
-        <Routes>
-          <Route element={<LandingLayout />}>
-            <Route path="/" element={<LandingPage />} />
-          </Route>
-          <Route element={<MainLayout />}>
-            <Route path="/discover" element={<DiscoverPage />} />
-            <Route path="/games" element={<GamesPage />} />
-            <Route path="/friends" element={<FriendsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-          </Route>
-          <Route element={<SignUpLayout />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/create-account" element={<CreateAccountPage />} />
+          <Routes>
+            <Route element={<LandingLayout />}>
+              <Route path="/" element={<LandingPage />} />
+            </Route>
+            <Route element={<MainLayout />}>
+              <Route path="/discover" element={<DiscoverPage />} />
+              <Route path="/games" element={<GamesPage />} />
+              <Route path="/friends" element={<FriendsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
+            <Route element={<SignUpLayout />}>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/create-account" element={<CreateAccountPage />} />
+              <Route
+                path="/choose-subscription"
+                element={<ChooseSubscriptionPage />}
+              />
+              <Route path="/terms" element={<TermsAndServicesPage />} />
+            </Route>
             <Route
-              path="/choose-subscription"
-              element={<ChooseSubscriptionPage />}
+              path="/successful-premium-subscription"
+              element={<SuccessfulSubscriptionPage />}
             />
-            <Route path="/terms" element={<TermsAndServicesPage />} />
-          </Route>
-          <Route
-            path="/successful-premium-subscription"
-            element={<SuccessfulSubscriptionPage />}
-          />
-        </Routes>
+          </Routes>
         </ToastProvider>
       </UserProvider>
     </BrowserRouter>

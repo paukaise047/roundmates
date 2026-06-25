@@ -4,9 +4,11 @@ import { API_BASE_URL } from "../config";
 import Card from "../components/ui/Card";
 import TextField from "../components/ui/TextField";
 import Button from "../components/ui/Button";
+import { useRefreshUser } from "../hooks/loginHooks";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const refreshUser = useRefreshUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -25,6 +27,7 @@ export default function LoginPage() {
         return;
       }
 
+      refreshUser();
       navigate("/discover", { replace: true });
     } catch (error) {
       console.log({ message: error });
