@@ -1,8 +1,14 @@
 import { useState } from 'react'
+// react-map-gl v8 splits its engines: the Mapbox map lives under /mapbox.
+// NavigationControl is the small +/− zoom button box.
+import Map, { NavigationControl } from 'react-map-gl/mapbox'
+// The map's own stylesheet — without it the tiles render broken.
+import 'mapbox-gl/dist/mapbox-gl.css'
 import { ChevronDown, ChevronUp, MapPin } from 'lucide-react'
 import PlayerSlot from './PlayerSlot'
 import PlayerContactRow from './PlayerContactRow'
 import { formatDistance } from '../../lib/location'
+import { MAPBOX_TOKEN } from '../../config'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
 const MAX_PLAYERS = 4
@@ -35,6 +41,11 @@ export default function MyGameCard({
   // Build a throwaway array like [0, 1, …] so we can render one dashed slot
   // per open seat with .map below.
   const emptySlots = Array.from({ length: openSlots }, (_, index) => index)
+
+  // Does the spot carry real coordinates? We guard so a malformed spot never
+  // centers the map on `undefined` and breaks it — same check JoinGameModal uses.
+  const hasCoords =
+    spot && typeof spot.latitude === 'number' && typeof spot.longitude === 'number'
 
   return (
     <article
@@ -158,14 +169,49 @@ export default function MyGameCard({
             >
               Spot location
             </p>
-            {/* Placeholder for the real map (to be wired later). */}
-            <div
-              className={`rounded-xl h-48 flex items-center justify-center ${
-                isLive ? 'bg-white/10' : 'bg-green-soft'
-              }`}
-            >
-              <MapPin size={32} className={isLive ? 'text-white/60' : 'text-green-dark'} />
-            </div>
+            {/* Map centered on the spot. The user can zoom with the buttons but
+                can't move it: panning, rotating, scroll-zoom and double-click-zoom
+                are all off, so zooming (which keeps the centre fixed) is the only
+                interaction, and the pin below stays over the spot. */}
+            {hasCoords ? (
+              <div className="relative h-48 overflow-hidden rounded-xl border border-border bg-green-soft">
+                <Map
+                  mapboxAccessToken={MAPBOX_TOKEN}
+                  initialViewState={{
+                    longitude: spot.longitude,
+                    latitude: spot.latitude,
+                    zoom: 13,
+                  }}
+                  dragPan={false}
+                  dragRotate={false}
+                  scrollZoom={false}
+                  doubleClickZoom={false}
+                  touchZoomRotate={false}
+                  mapStyle="mapbox://styles/mapbox/streets-v12"
+                  style={{ width: '100%', height: '100%' }}
+                >
+                  {/* The +/− zoom buttons, top-right. showCompass={false} hides the
+                      rotate compass since we don't allow rotating. */}
+                  <NavigationControl position="top-right" showCompass={false} />
+                </Map>
+                {/* Fixed centre pin marking the spot. pointer-events-none so it
+                    never steals clicks; -translate-y-full puts the tip on the
+                    centre point. */}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full pointer-events-none">
+                  <MapPin size={40} fill="currentColor" stroke="none" className="text-green-dark drop-shadow-md" />
+                  <span className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-white" />
+                </div>
+              </div>
+            ) : (
+              // No coordinates: keep the simple placeholder so the card never breaks.
+              <div
+                className={`rounded-xl h-48 flex items-center justify-center ${
+                  isLive ? 'bg-white/10' : 'bg-green-soft'
+                }`}
+              >
+                <MapPin size={32} className={isLive ? 'text-white/60' : 'text-green-dark'} />
+              </div>
+            )}
             <p className={`text-base font-semibold mt-3 ${isLive ? 'text-white' : 'text-ink'}`}>
               {spot.name}
             </p>
