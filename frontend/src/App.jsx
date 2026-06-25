@@ -13,6 +13,7 @@ import ChooseSubscriptionPage from "./pages/ChooseSubscriptionPage";
 import TermsAndServicesPage from "./pages/TermsAndServicesPage";
 import SuccessfulSubscriptionPage from "./pages/SuccessfulSubscriptionPage";
 import SignUpLayout from "./layouts/SignUpLayout";
+import SubscriptionLayout from "./layouts/SubscriptionLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import { UserProvider } from "./components/UserProvider";
 import { ToastProvider } from "./hooks/useToast";
@@ -39,14 +40,16 @@ export default function App() {
               <Route path="/create-account" element={<CreateAccountPage />} />
               <Route path="/terms" element={<TermsAndServicesPage />} />
             </Route>
-            <Route
-              path="/choose-subscription"
-              element={<ChooseSubscriptionPage />}
-            />
-            <Route
-              path="/successful-premium-subscription"
-              element={<SuccessfulSubscriptionPage />}
-            />
+            <Route element={<SubscriptionLayout />}>
+              <Route
+                path="/choose-subscription"
+                element={<ChooseSubscriptionPage />}
+              />
+              <Route
+                path="/successful-premium-subscription"
+                element={<SuccessfulSubscriptionPage />}
+              />
+            </Route>
           </Routes>
         </ToastProvider>
       </UserProvider>
