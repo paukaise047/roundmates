@@ -37,12 +37,12 @@ export default function App() {
             <Route element={<SignUpLayout />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/create-account" element={<CreateAccountPage />} />
-              <Route
-                path="/choose-subscription"
-                element={<ChooseSubscriptionPage />}
-              />
               <Route path="/terms" element={<TermsAndServicesPage />} />
             </Route>
+            <Route
+              path="/choose-subscription"
+              element={<ChooseSubscriptionPage />}
+            />
             <Route
               path="/successful-premium-subscription"
               element={<SuccessfulSubscriptionPage />}

@@ -1,57 +1,174 @@
-import { useEffect, useState } from "react";
+import { useUser } from "../hooks/loginHooks";
+import { useState, useEffect } from "react";
+import { Edit, Trash } from "lucide-react";
 import { BACKEND_URL } from "../config";
+import Button from "../components/ui/Button";
+import { useNavigate } from "react-router-dom";
+
+const premiumPlanNames = {
+  monthly: "Premium Monthly Plan",
+  yearly: "Premium Yearly Plan",
+};
 
 export default function SettingsPage() {
-  const [firstName, setFirstName] = useState();
-  const [lastName, setLastName] = useState();
-  const [email, setEmail] = useState();
-  const [phone, setPhone] = useState();
+  const user = useUser();
+  const premium = false;
+
+  const navigate = useNavigate();
+
+  const [plans, setPlans] = useState(null);
+  const [error, setError] = useState(false);
+
+  const handleUpgrade = () => {
+    navigate("/choose-subscription");
+  };
 
   useEffect(() => {
-    const loadProfile = async () => {
-      const res = await fetch(`${BACKEND_URL}/users/me`, {
-        method: "GET",
-        credentials: "include",
-      });
+    const fetchPlans = async () => {
+      try {
+        const [monthlyRes, yearlyRes] = await Promise.all([
+          fetch(
+            `${BACKEND_URL}/plans/getPlanByName?name=${encodeURIComponent(premiumPlanNames.monthly)}`,
+            { credentials: "include" },
+          ),
+          fetch(
+            `${BACKEND_URL}/plans/getPlanByName?name=${encodeURIComponent(premiumPlanNames.yearly)}`,
+            { credentials: "include" },
+          ),
+        ]);
 
-      if (!res.ok) {
-        const body = await res.json();
-        console.log({ message: body });
-        return;
+        if (!monthlyRes.ok)
+          throw new Error(`Server returned ${monthlyRes.status}`);
+        if (!yearlyRes.ok)
+          throw new Error(`Server returned ${yearlyRes.status}`);
+
+        setPlans({
+          monthly: await monthlyRes.json(),
+          yearly: await yearlyRes.json(),
+        });
+      } catch (err) {
+        console.error("Failed to fetch plans:", err);
+        setError(true);
       }
-
-      const profile = await res.json();
-      console.log(profile);
-      setFirstName(profile.firstName);
-      setLastName(profile.lastName);
-      setEmail(profile.email);
-      setPhone(profile.phoneNr);
     };
-    loadProfile();
+    fetchPlans();
   }, []);
+
   return (
     <div className="flex justify-center">
-      <div className="flex flex-col items-start max-w-100">
+      <div className="flex flex-col items-start max-w-300">
         <h1 className="text-2xl font-bold mt-8">Account Settings</h1>
         <p className="text-sm text-ink-muted mt-4">
           Manage your personal info and how others see you.
         </p>
         <div className="flex text-sm mt-8 w-full">
           <p className="flex-1 text-ink-muted">First Name</p>
-          <p className="flex-[1.5]">{firstName}</p>
+          <p className="flex-[1.5]">{user?.firstName}</p>
         </div>
         <div className="flex text-sm mt-4 w-full">
           <p className="flex-1 text-ink-muted">Last Name</p>
-          <p className="flex-[1.5]">{lastName}</p>
+          <p className="flex-[1.5]">{user?.lastName}</p>
         </div>
         <div className="flex text-sm mt-4 w-full">
           <p className="flex-1 text-ink-muted">Email</p>
-          <p className="flex-[1.5]">{email}</p>
+          <p className="flex-[1.5]">{user?.email}</p>
         </div>
         <div className="flex text-sm mt-4 w-full">
           <p className="flex-1 text-ink-muted">Phone</p>
-          <p className="flex-[1.5]">{phone}</p>
+          <p className="flex-[1.5]">{user?.phoneNr}</p>
         </div>
+        <div className="flex mt-8 gap-4 w-full">
+          <button className="flex items-center text-ink-muted text-sm border-ink-muted border-2 rounded-2xl px-3 py-2">
+            <Edit className="mr-2 w-4 h-4" />
+            Edit
+          </button>
+          <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
+            <Trash className="mr-2 w-4 h-4" />
+            Delete Account
+          </button>
+        </div>
+
+        {!premium && (
+          <>
+            <h1 className="text-2xl font-bold mt-10">Subscription</h1>
+            <p className="text-sm text-ink-muted mt-4">
+              Upgrade anytime: monthly, cancel whenever, no minimum term.
+            </p>
+            <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
+              <div className="flex flex-col">
+                <p className="text-ink-muted text-xs">Current Plan</p>
+                <p className="text-ink font-bold">Free</p>
+              </div>
+              <p className="text-ink-muted text-xs">No billing on File</p>
+            </div>
+
+            <div className="flex gap-4">
+              <div className="border-2 rounded-xl flex flex-col gap-4 px-4 py-6 mt-4">
+                <div className="flex pt-2 justify-between gap-30 items-center">
+                  <h2 className="text-left font-bold text-2xl">Free</h2>
+                  <div className="bg-[#f0f0f0] rounded-full px-2 py-1">
+                    <p className="text-ink-muted text-xs font-medium">
+                      current
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="font-bold text-lg">
+                    0 EUR
+                    <span className="text-ink-muted font-medium text-sm">
+                      {" / "}forever
+                    </span>
+                  </p>
+                </div>
+
+                <ul className="list-disc pl-5 space-y-1 text-ink text-sm">
+                  <li>Everything from free</li>
+                  <li>Create unlimited games</li>
+                  <li>Premium-players-only filter</li>
+                  <li>Advanced statistics</li>
+                  <li>Priority in player feed</li>
+                </ul>
+              </div>
+
+              <div className="border-2 rounded-xl flex flex-col gap-4 px-4 py-6 mt-4">
+                <div className="flex pt-2 justify-between gap-8 items-center">
+                  <h2 className="text-left font-bold text-2xl">Premium</h2>
+                  <div className="bg-green-dark rounded-full px-2 py-1">
+                    <p className="text-white text-xs font-medium">
+                      Recommended
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="font-bold text-lg">
+                    {plans?.monthly?.price} {plans?.monthly?.currency}
+                    <span className="text-ink-muted font-medium text-sm">
+                      {" / "}Month
+                    </span>
+                  </p>
+                  <p className="text-ink-muted text font-medium text-sm">
+                    or {plans?.yearly?.price} {plans?.yearly?.currency} / Year
+                  </p>
+                </div>
+
+                <ul className="list-disc pl-5 space-y-1 text-ink text-sm">
+                  <li>Everything from free</li>
+                  <li>Create unlimited games</li>
+                  <li>Premium-players-only filter</li>
+                  <li>Advanced statistics</li>
+                  <li>Priority in player feed</li>
+                </ul>
+                <div className="w-4/5 self-center">
+                  <Button size="wide" onClick={handleUpgrade}>
+                    Upgrade now
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
