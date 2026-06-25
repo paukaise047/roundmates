@@ -43,3 +43,37 @@ export async function getLastActive(userId) {
   // is empty; we turn that into null for a clean "never played" value.
   return rounds[0]?.confirmedAt ?? null;
 }
+
+// Returns the user's overall win rate as a whole-number percentage (0-100), or
+// null if they have never played a confirmed round. This is the same win/loss
+// logic used on the profile stats page, but for any user id (not just me).
+export async function getOverallWinRate(userId) {
+  // Same traversal as getRecentRounds, but with no limit (we need every round to
+  // get a true overall rate) and we only need each player's id to find the user.
+  const teamIds = await Team.find({ players: userId }).distinct('_id');
+  const rounds = await Round.find({ teams: { $in: teamIds }, status: 'Confirmed' })
+    .populate({ path: 'teams', select: 'side players' });
+
+  let wins = 0;
+  let losses = 0;
+  for (const round of rounds) {
+    // Find the two sides. side 'A' and 'B' tell us which score belongs to whom.
+    const teamA = round.teams.find((t) => t.side === 'A');
+    const teamB = round.teams.find((t) => t.side === 'B');
+    if (!teamA || !teamB) continue;
+
+    // Which side was the user on? .some() checks if any player id matches. We
+    // compare as strings because MongoDB ids are objects, not plain values.
+    const onA = teamA.players.some((p) => String(p) === String(userId));
+    const won = onA
+      ? round.scoreTeamA > round.scoreTeamB
+      : round.scoreTeamB > round.scoreTeamA;
+
+    if (won) wins += 1;
+    else losses += 1;
+  }
+
+  const total = wins + losses;
+  // null (not 0) means "never played", so the UI can show a dash instead of 0%.
+  return total > 0 ? Math.round((wins / total) * 100) : null;
+}

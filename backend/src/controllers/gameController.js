@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import GameParticipation from "../models/GameParticipation.js";
 import Round from "../models/Round.js";
 import GameSession from "../models/GameSession.js";
@@ -314,6 +315,64 @@ export async function createGame(req, res) {
     res
       .status(500)
       .json({ message: "Failed to create game", error: error.message });
+  }
+}
+
+// POST /api/games/:id/join
+// Adds the logged-in user to an existing game as a normal player (not the host).
+// The joining user comes from the session token (req.userId), like createGame.
+//
+// Expected request body:
+//   bringsSet          boolean — is this player bringing a set
+//   sharesPhoneNumber  boolean — may the other players see this player's phone number
+export async function joinGame(req, res) {
+  try {
+    const gameId = req.params.id;
+    const { bringsSet, sharesPhoneNumber } = req.body;
+
+    // 404 if the id isn't a valid ObjectId or no game has it. We check the id
+    // shape first because GameSession.findById(<garbage>) would otherwise throw a
+    // CastError and end up as a 500. isValid is a Mongoose helper for exactly this.
+    if (!mongoose.Types.ObjectId.isValid(gameId)) {
+      return res.status(404).json({ message: "Game not found." });
+    }
+    const session = await GameSession.findById(gameId);
+    if (!session) {
+      return res.status(404).json({ message: "Game not found." });
+    }
+
+    // 400 if the user is already in this game. findOne returns null when there is
+    // no match. This also covers the host, who already has a participation row.
+    const existing = await GameParticipation.findOne({ gameSession: gameId, user: req.userId });
+    if (existing) {
+      return res.status(400).json({ message: "You are already in this game." });
+    }
+
+    // 400 if the game is full. A game holds 4 players.
+    const count = await GameParticipation.countDocuments({ gameSession: gameId });
+    if (count >= 4) {
+      return res.status(400).json({ message: "This game is already full." });
+    }
+
+    // Add the player. Booleans are coerced with === true so a missing flag becomes
+    // false (same approach as createGame). A joining player is never the host.
+    await GameParticipation.create({
+      user: req.userId,
+      gameSession: gameId,
+      isHost: false,
+      bringsSet: bringsSet === true,
+      sharesPhoneNumber: sharesPhoneNumber === true,
+      joinedAt: new Date(),
+    });
+
+    // If this was the 4th player, the game is now full.
+    if (count + 1 === 4) {
+      await GameSession.findByIdAndUpdate(gameId, { status: "Full" });
+    }
+
+    res.status(201).json({ message: "You joined the game." });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to join the game", error: error.message });
   }
 }
 
