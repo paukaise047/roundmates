@@ -9,7 +9,7 @@ const gameSessionSchema = new mongoose.Schema({
   // "Full" = all slots taken, "Finished" = it has been played.
   status: {
     type: String,
-    enum: ['Open', 'Full', 'Finished'],
+    enum: ['Open', 'Full', 'Finished', 'NoResultsSubmitted'],
     default: 'Open',
   },
 
