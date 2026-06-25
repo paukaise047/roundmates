@@ -244,6 +244,18 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
           </div>
         </div>
 
+        {/* Red warning when you'd take the last slot and nobody brings a set:
+            the game can't start without one, so it falls to you. mustBringSet is
+            already derived above (isLastSlot && !someoneBringsSet). */}
+        {mustBringSet && (
+          <div className="flex items-center gap-2.5 rounded-lg bg-red-50 px-4 py-3">
+            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-loss text-white text-xs shrink-0">!</span>
+            <span className="font-semibold text-loss">
+              Set is still missing. You’re the last to join, so you need to bring it.
+            </span>
+          </div>
+        )}
+
         {/* "I'm bringing a set" switch. Hidden when an existing player already
             brings one (the note above covers that case). When shown and we'd take
             the last slot, this must be on to join — see `mustBringSet` above. */}

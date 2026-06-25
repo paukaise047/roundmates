@@ -61,9 +61,15 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
           </span>
         </div>
 
-        {bringing && (
+        {/* Either someone brings the set (green) or it's still needed (yellow).
+            Same size classes either way so the card height doesn't shift. */}
+        {bringing ? (
           <span className="inline-block mt-4 text-xs text-green-dark bg-green-soft py-1.25 px-2.5 rounded-md">
             ✓ {bringing}
+          </span>
+        ) : (
+          <span className="inline-block mt-4 text-xs text-amber-700 bg-amber-100 py-1.25 px-2.5 rounded-md">
+            ✗ Set is still needed
           </span>
         )}
       </div>
