@@ -15,6 +15,8 @@
   --color-ink: #1a201d;         /* default body / heading text */
   --color-ink-muted: #5b6b64;   /* meta text, sub-lines */
   --color-border: #e2e8e4;
+  --color-gold: #7A5A00;
+  --color-yellow: #FBEFC8;
 
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 

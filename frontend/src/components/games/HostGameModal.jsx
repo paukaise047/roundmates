@@ -225,7 +225,7 @@ export default function HostGameModal({ open, onClose, onCreated }) {
           <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3.5">
             <span className="flex items-center gap-2 font-semibold text-ink">
               Premium profiles only
-              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">
+              <span className="rounded-full bg-yellow px-2 py-0.5 text-xs font-bold text-gold">
                 ★ PRO
               </span>
             </span>
