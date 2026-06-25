@@ -2,6 +2,7 @@ import Friendship from '../models/Friendship.js';
 import User from '../models/User.js';
 import EloHistory from '../models/EloHistory.js';
 import { getRecentRounds, getLastActive, getOverallWinRate } from '../services/playerHistory.js';
+import { sendFriendRequestNotification } from '../services/emailService.js';
 
 // ---------------------------------------------------------------------------
 // Small helpers used by several endpoints below.
@@ -191,6 +192,19 @@ export async function sendRequest(req, res) {
     }
 
     const created = await Friendship.create({ requester: myId, recipient: userId, status: 'pending' });
+
+    // Email the recipient that they got a request. We need the requester's name
+    // for the email, which is not loaded yet (we only have myId), so look it up.
+    const requester = await User.findById(myId).select('firstName lastName');
+
+    // Wrapped in its own try/catch so a mail problem (e.g. Gmail down) never
+    // fails the friend request itself — the request was already saved above.
+    try {
+      await sendFriendRequestNotification(target, requester);
+    } catch (mailError) {
+      console.error('Friend request email failed:', mailError.message);
+    }
+
     res.status(201).json({ requestId: created._id, status: created.status });
   } catch (error) {
     res.status(500).json({ message: 'Failed to send request', error: error.message });
