@@ -14,11 +14,11 @@ export default function SettingsPage() {
   const user = useUser();
   const subscription = useSubscription();
   const premium = subscription?.tier === "Premium";
+  const subscriptionCancelled = subscription?.cancelAtPeriodEnd;
 
   const navigate = useNavigate();
 
   const [plans, setPlans] = useState(null);
-  const [error, setError] = useState(false);
 
   const handleUpgrade = () => {
     navigate("/choose-subscription");
@@ -49,7 +49,6 @@ export default function SettingsPage() {
         });
       } catch (err) {
         console.error("Failed to fetch plans:", err);
-        setError(true);
       }
     };
     fetchPlans();
@@ -173,22 +172,51 @@ export default function SettingsPage() {
 
         {premium && (
           <>
-            <h1 className="text-2xl font-bold mt-10">Subscription</h1>
-            <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
-              <div className="flex flex-col">
-                <p className="text-ink-muted text-xs">Current Plan</p>
-                <p className="text-ink font-bold">Premium</p>
-              </div>
-              <p className="text-ink-muted text-xs">
-                {subscription.billingCycle} billing
-              </p>
-            </div>
-            <div className="mt-8">
-              <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
-                <Edit className="mr-2 w-4 h-4" />
-                Cancel Subscription
-              </button>
-            </div>
+            {!subscriptionCancelled && (
+              <>
+                <h1 className="text-2xl font-bold mt-10">Subscription</h1>
+                <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
+                  <div className="flex flex-col">
+                    <p className="text-ink-muted text-xs">Current Plan</p>
+                    <p className="text-ink font-bold">Premium</p>
+                  </div>
+                  <p className="text-ink-muted text-xs">
+                    {subscription.billingCycle} billing
+                  </p>
+                </div>
+                <div className="mt-8">
+                  <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
+                    <Edit className="mr-2 w-4 h-4" />
+                    Cancel Subscription
+                  </button>
+                </div>
+              </>
+            )}
+            {subscriptionCancelled && (
+              <>
+                <div className="flex w-full justify-between items-center  mt-10">
+                  <h1 className="text-2xl font-bold">Subscription</h1>
+                  <button className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 text px-3 py-2">
+                    Resume
+                  </button>
+                </div>
+                <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
+                  <div className="flex flex-col">
+                    <p className="text-ink-muted text-xs">Current Plan</p>
+                    <p className="text-ink font-bold">Premium</p>
+                  </div>
+                  <p className="text-xs bg-loss text-white font-bold rounded-full px-2 py-1">
+                    Cancelled
+                  </p>
+                </div>
+                <div className="mt-8 rounded-2xl text-sm text-loss border-loss border-2 text px-3 py-2">
+                  The current subscription expires on the{" "}
+                  {new Date(subscription?.currentPeriodEnd).toLocaleDateString(
+                    "en-Gb",
+                  )}
+                </div>
+              </>
+            )}
           </>
         )}
       </div>
