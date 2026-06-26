@@ -242,7 +242,7 @@ export async function sendCorrectionNotification(recipients, host, game) {
         text:
           `Hi ${recipient.firstName},\n\n` +
           `${host.firstName} ${host.lastName} corrected the results for your game on ${startTime}.` +
-          ` You have 24 hours to review and dispute again if something is still wrong.\n\nroundmates`,
+          ` You have 24 hours to review and dispute if something is still wrong.\n\nroundmates`,
         html,
       });
     })
