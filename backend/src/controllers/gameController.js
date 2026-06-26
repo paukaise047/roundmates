@@ -5,6 +5,7 @@ import GameSession from "../models/GameSession.js";
 import User from "../models/User.js";
 import { autoConfirmExpiredRounds, markNoResultsGames } from "../services/gameProgress.js";
 import EloHistory from "../models/EloHistory.js";
+import { sendDropoutNotification } from "../services/emailService.js";
 
 // Spot is used directly in createGame (Spot.create) and is also referenced by
 // name inside .populate() below. Importing it registers the model with Mongoose,
@@ -413,10 +414,10 @@ export async function leaveGame(req, res) {
       return res.status(400).json({ message: "You cannot leave a finished game." });
     }
 
-    // Count BEFORE deleting. count === 1 means the caller is the only player left.
-    const count = await GameParticipation.countDocuments({ gameSession: gameId });
+    // Count BEFORE deleting. gameParticipations.length === 1 means the caller is the only player left.
+    const gameParticipations = await GameParticipation.find({ gameSession: gameId });
 
-    if (count === 1) {
+    if (gameParticipations.length === 1) {
       // Last player leaves: tear the whole game down. We delete children before the
       // parent (participation -> session -> spot). Deleting the Spot is safe because
       // createGame makes a fresh Spot per game and only the GameSession references it.
@@ -439,7 +440,13 @@ export async function leaveGame(req, res) {
         }
       }
 
+      const remainingPlayers = gameParticipations.filter((p) => p.user.toString() !== req.userId);
+      const dropoutUser = await User.findById(req.userId).select('firstName lastName');
+      const recipientIds = remainingPlayers.map((p) => p.user);
+      const recipients = await User.find({ _id: { $in: recipientIds } }).select('firstName email');
+      sendDropoutNotification(session, dropoutUser, recipients, mine.bringsSet).catch(() => {});
       await GameParticipation.deleteOne({ _id: mine._id });
+
 
       // A slot just opened. If the game was Full, make it joinable again. We only touch
       // "Full" so an already-"Open" game is left as-is (and "Finished" was blocked above).
