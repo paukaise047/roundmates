@@ -42,10 +42,14 @@ function mapApiRound(r) {
 export default function EnterResultsModal({ open, onClose, players, subtitle, isHost, gameId }) {
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()])
+  // True while the initial fetch is in flight. Prevents banners from flashing
+  // the wrong state before the real rounds arrive from the API.
+  const [loadingRounds, setLoadingRounds] = useState(true)
 
   // When the modal opens, load any rounds the host already saved.
   // If there are none yet (empty array), keep the default empty round.
   useEffect(() => {
+    setLoadingRounds(true)
     async function loadRounds() {
       try {
         const res = await fetch(`${API_BASE_URL}/api/games/${gameId}/rounds`, { credentials: 'include' })
@@ -56,6 +60,8 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
         }
       } catch {
         // If loading fails, just show the empty round — no crash.
+      } finally {
+        setLoadingRounds(false)
       }
     }
     loadRounds()
@@ -143,6 +149,12 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
     (r) => !r.isDraft && r.status === 'Pending'
   )
 
+  // Non-host sees this banner while the host hasn't submitted yet:
+  // either no rounds from the API exist yet (!r.id = default empty round)
+  // or the host only saved a draft (r.isDraft = true).
+  // loadingRounds guards against the flash: don't show it while fetching.
+  const hostIsEditing = !isHost && !loadingRounds && rounds.every((r) => !r.id || r.isDraft)
+
   // Host footer: save draft or submit all rounds.
   const footer = (
     <div className="flex justify-end gap-3">
@@ -176,7 +188,12 @@ export default function EnterResultsModal({ open, onClose, players, subtitle, is
             Your results have been submitted. Players have 24 h to dispute. Anything not disputed is confirmed automatically.
           </div>
         )}
-
+        {/*Host: editing results */}
+        {hostIsEditing && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2 text-sm text-blue-700">
+            The host is entering the results.
+          </div>
+        )}
         {/* Host only: if any round was disputed, show a warning and only the
             disputed rounds so the host can focus on correcting them. */}
         {hasDisputed && (
