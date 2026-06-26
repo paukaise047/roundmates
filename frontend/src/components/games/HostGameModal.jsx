@@ -1,4 +1,10 @@
 import { useState } from "react";
+// react-datepicker draws its own calendar/time popup, so it looks and behaves
+// the same in every browser (Chrome, Safari, Firefox) — unlike the native
+// <input type="date/time">, whose popup Safari wouldn't reliably open.
+import DatePicker from "react-datepicker";
+// The picker's own stylesheet — without it the calendar renders unstyled.
+import "react-datepicker/dist/react-datepicker.css";
 import { API_BASE_URL } from "../../config";
 import { useUser } from "../../hooks/userHooks";
 import { useToast } from "../../hooks/useToast";
@@ -21,10 +27,11 @@ export default function HostGameModal({ open, onClose, onCreated }) {
   const showToast = useToast();
 
   // Form state for the fields in the popup.
-  // "When" is two inputs but one moment in time, so we keep the date and the
-  // time as separate strings and combine them only when we submit.
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  // "When" is two pickers but one moment in time, so we keep the date and the
+  // time as separate Date objects (null until picked) and combine them only
+  // when we submit. react-datepicker hands us a Date from each picker.
+  const [date, setDate] = useState(null);
+  const [time, setTime] = useState(null);
   const [spot, setSpot] = useState(null);
   const [gameType, setGameType] = useState("Casual");
   const [bringingSet, setBringingSet] = useState(false);
@@ -34,7 +41,7 @@ export default function HostGameModal({ open, onClose, onCreated }) {
   // The three required fields. Game type, the toggles, and share-number all have
   // sensible defaults, so only these gate submission. We use this one flag for
   // BOTH the disabled Create button and the Enter-key guard below, so the two
-  // paths can never disagree. Boolean(...) collapses "" / null to true/false.
+  // paths can never disagree. Boolean(...) collapses null to true/false.
   const canSubmit = Boolean(date && time && spot);
 
   // Handles the form submission. async so we can await the network request.
@@ -42,15 +49,29 @@ export default function HostGameModal({ open, onClose, onCreated }) {
     e.preventDefault(); // stop the browser's default page reload
 
     // Block the Enter-key submit path when the form isn't ready — same condition
-    // as the disabled button. This also avoids `new Date('T')` ("Invalid Date")
-    // making toISOString() throw below.
+    // as the disabled button. This also guarantees `date` and `time` are real
+    // Dates below, so reading .getHours() on them can't blow up on null.
     if (!canSubmit) return;
 
-    // The date input gives "2026-06-28" and the time input gives "17:00".
-    // Joining them with "T" makes "2026-06-28T17:00", which the browser reads
-    // as LOCAL (Munich) time; toISOString() converts it to the UTC string the
-    // backend stores.
-    const scheduledAt = new Date(`${date}T${time}`).toISOString();
+    // `date` holds the chosen day (its clock time is midnight); `time` holds the
+    // chosen hour/minute (we ignore its day part). Start from the day, then
+    // stamp the hour/minute onto it — setHours(h, m, s, ms) — so we end up with
+    // one Date at the right day AND time, with seconds/ms zeroed.
+    const when = new Date(date);
+    when.setHours(time.getHours(), time.getMinutes(), 0, 0);
+
+    // Safety net for an odd click order: the date and time pickers are
+    // independent, so picking a time first (all slots open) and only then
+    // picking today can leave a now-past moment selected. The pickers can't
+    // catch that across each other, so we reject it here before any request.
+    if (when < new Date()) {
+      showToast("Please pick a time in the future.", false);
+      return;
+    }
+
+    // That moment is LOCAL (Munich) time; toISOString() converts it to the UTC
+    // string the backend stores.
+    const scheduledAt = when.toISOString();
 
     // Map our form state to the field names the endpoint expects. `spot`
     // already carries { name, address, latitude, longitude } from LocationPicker.
@@ -92,12 +113,24 @@ export default function HostGameModal({ open, onClose, onCreated }) {
   // Shared class strings so the inputs stay visually consistent.
   const inputClasses =
     "w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink placeholder:text-ink-muted focus:outline-none focus:border-green";
-  const iconClasses = "absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted";
+  // pointer-events-none so a click on the icon passes through to the picker
+  // input behind it and still opens the calendar/time popup.
+  const iconClasses =
+    "absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none z-10";
 
   // ELO band shown for ELO games: the user's rating ± 100. (Assumption — swap
   // in the real range once the backend defines it.)
   const userElo = user?.elo;
   const eloBand = userElo ? `${userElo - 100}–${userElo + 100}` : "—";
+
+  // "Now", read fresh on each render so the checks below stay current.
+  const now = new Date();
+
+  // Is the chosen day today? toDateString() drops the clock part, so this is a
+  // simple same-calendar-day check (date is null until the user picks one). We
+  // use it to block past TIMES only when the game is today — on a future day
+  // every time of day is still valid.
+  const isToday = date && date.toDateString() === now.toDateString();
 
   return (
     <Modal
@@ -149,22 +182,44 @@ export default function HostGameModal({ open, onClose, onCreated }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="relative">
               <Calendar className={iconClasses} size={20} />
-              <input
-                type="date"
-                value={date}
-                onClick={(e) => e.currentTarget.showPicker?.()}
-                onChange={(e) => setDate(e.target.value)}
+              {/* Date-only picker. selected/onChange bind it to our `date` state;
+                  dateFormat is how the chosen day shows in the field (DD/MM/YYYY,
+                  matching the rest of the app). popperProps strategy:"fixed" lets
+                  the calendar pop out over the modal's scrollable body instead of
+                  being clipped by it. */}
+              <DatePicker
+                selected={date}
+                onChange={setDate}
+                minDate={now}
+                dateFormat="dd/MM/yyyy"
+                placeholderText="Select date"
+                wrapperClassName="block w-full"
                 className={`${inputClasses} cursor-pointer`}
+                popperProps={{ strategy: "fixed" }}
               />
             </div>
             <div className="relative">
               <Clock className={iconClasses} size={20} />
-              <input
-                type="time"
-                value={time}
-                onClick={(e) => e.currentTarget.showPicker?.()}
-                onChange={(e) => setTime(e.target.value)}
+              {/* Time-only picker: showTimeSelect turns the time list on,
+                  showTimeSelectOnly hides the calendar so it's a pure time field.
+                  Times are offered in 15-minute steps (timeIntervals), shown and
+                  formatted as 24-hour HH:mm to match the app. */}
+              <DatePicker
+                selected={time}
+                onChange={setTime}
+                showTimeSelect
+                showTimeSelectOnly
+                timeIntervals={15}
+                timeCaption="Time"
+                // Grey out past slots, but only when the game is today; on a
+                // future day keep every slot. t is each 15-min option as a Date.
+                filterTime={(t) => !isToday || t >= now}
+                dateFormat="HH:mm"
+                timeFormat="HH:mm"
+                placeholderText="Select time"
+                wrapperClassName="block w-full"
                 className={`${inputClasses} cursor-pointer`}
+                popperProps={{ strategy: "fixed" }}
               />
             </div>
           </div>

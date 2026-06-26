@@ -102,7 +102,7 @@ export default function LocationPicker({ onChange }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleSearch}
-          placeholder="Search a place in Munich"
+          placeholder="Search a street in Munich"
           className="w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink placeholder:text-ink-muted focus:outline-none focus:border-green"
         />
       </div>
