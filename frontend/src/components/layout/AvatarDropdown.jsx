@@ -1,4 +1,3 @@
-import Avatar from "../ui/Avatar";
 import { Link, useNavigate } from "react-router-dom";
 import { useRefreshUser, useUser } from "../../hooks/userHooks.jsx";
 import { BACKEND_URL } from "../../config.js";
@@ -31,19 +30,12 @@ export default function AvatarDropdown({ onClose }) {
   };
 
   return (
-    <div className="absolute right-0 top-0 w-60 bg-white border border-[#e6e6e6] rounded-xl shadow-lg py-2 z-50">
-      <div className="flex items-center justify-between gap-2.5 pl-3.5 pr-2 h-16">
-        <div>
-          <p className="text-sm font-bold text-[#101814]">
-            {user ? `${user?.firstName} ${user?.lastName}` : "…"}
-          </p>
-          <p className="text-xs text-[#666]">{user ? user.email : "…"}</p>
-        </div>
-        <Avatar
-          initials={`${user.firstName[0]}${user.lastName[0]}`}
-          src={user ? `/api/users/${user.id}/picture` : undefined}
-          size={36}
-        />
+    <div className="fixed right-4 top-16 w-60 bg-white border border-[#e6e6e6] rounded-xl shadow-lg py-2 z-50">
+      <div className="px-3.5 py-3">
+        <p className="text-sm font-bold text-[#101814]">
+          {user ? `${user?.firstName} ${user?.lastName}` : "…"}
+        </p>
+        <p className="text-xs text-[#666]">{user ? user.email : "…"}</p>
       </div>
 
       <div className="h-px bg-[#e6e6e6] my-1" />
