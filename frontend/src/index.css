@@ -52,11 +52,14 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Remove the browser's built-in date/time picker icon so only our own
-     lucide icon shows. Clicking the field opens the picker via showPicker(). */
-  input[type="date"]::-webkit-calendar-picker-indicator,
-  input[type="time"]::-webkit-calendar-picker-indicator {
-    display: none;
+  /* react-datepicker wraps its <input> in two spans that default to
+     inline-block, which would shrink the field to its content. Make them
+     block + full width so the picker input fills its column like the other
+     inputs in the Host-a-game form. */
+  .react-datepicker-wrapper,
+  .react-datepicker__input-container {
+    display: block;
+    width: 100%;
   }
 }
 
