@@ -56,7 +56,7 @@ export default function CreateAccountPage() {
         return;
       }
 
-      refreshUser;
+      refreshUser();
       navigate("/choose-subscription", { replace: true });
       return;
     } catch (error) {

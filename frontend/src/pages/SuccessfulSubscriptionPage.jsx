@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Card from "../components/ui/Card.jsx";
 import { BACKEND_URL } from "../config.js";
+import { useRefreshUser } from "../hooks/userHooks.jsx";
 
 const REDIRECT_DELAY_MS = 5000;
 
 export default function SuccessfulSubscriptionPage() {
   const [status, setStatus] = useState("loading"); // "loading" | "success" | "error"
   const navigate = useNavigate();
+  const refreshUser = useRefreshUser();
 
   //Confirm the subscription with the backend (runs once on mount).
   useEffect(() => {
@@ -31,6 +33,7 @@ export default function SuccessfulSubscriptionPage() {
           throw new Error(`Server returned ${res.status}`);
         }
         setStatus("success");
+        refreshUser();
       } catch (error) {
         console.error(error.message);
         setStatus("error");

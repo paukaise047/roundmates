@@ -46,6 +46,7 @@ export function UserProvider({ children }) {
         user: user,
         subscription: subscription,
         refreshUser: refreshUser,
+        updateSubscription: setSubscription,
         loading: loading,
       }}
     >

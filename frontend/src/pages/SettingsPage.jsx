@@ -1,10 +1,17 @@
-import { useSubscription, useUser, useUserLoading } from "../hooks/userHooks";
+import {
+  useSubscription,
+  useUpdateSubscription,
+  useUser,
+  useUserLoading,
+} from "../hooks/userHooks";
 import { useState, useEffect } from "react";
 import { Edit, Trash } from "lucide-react";
 import { BACKEND_URL } from "../config";
 import Button from "../components/ui/Button";
 import { useNavigate } from "react-router-dom";
-
+import EditProfileModal from "../components/settingsComponents/EditProfileModal";
+import CancelSubscriptionModal from "../components/settingsComponents/CancelSubscriptionModal";
+import DeleteAccountModal from "../components/settingsComponents/DeleteAccountModal";
 const premiumPlanNames = {
   monthly: "Premium Monthly Plan",
   yearly: "Premium Yearly Plan",
@@ -13,16 +20,49 @@ const premiumPlanNames = {
 export default function SettingsPage() {
   const user = useUser();
   const subscription = useSubscription();
+  const updateSubscription = useUpdateSubscription();
+  const loadingUser = useUserLoading();
+
   const premium = subscription?.tier === "Premium";
   const subscriptionCancelled = subscription?.cancelAtPeriodEnd;
-  const loadingUser = useUserLoading();
 
   const navigate = useNavigate();
 
   const [plans, setPlans] = useState(null);
 
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
+  const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
+
   const handleUpgrade = () => {
     navigate("/choose-subscription");
+  };
+
+  const handleResume = () => {
+    // Remember the current subscription so we can undo if the server says no.
+    const previous = subscription;
+
+    // Optimistic update: flip the button to "active" right away so the UI
+    // feels instant. The spread (...) copies the old subscription and only
+    // overwrites cancelAtPeriodEnd, which is what drives the two views.
+    updateSubscription({ ...subscription, cancelAtPeriodEnd: false });
+
+    const resumeSub = async () => {
+      const res = await fetch(
+        `${BACKEND_URL}/subscriptions/resumeSubscription`,
+        {
+          method: "POST",
+          credentials: "include",
+        },
+      );
+
+      if (!res.ok) {
+        console.log(res.status);
+        updateSubscription(previous); // roll back to the cancelled state
+      }
+    };
+
+    resumeSub();
   };
 
   useEffect(() => {
@@ -59,11 +99,11 @@ export default function SettingsPage() {
     <div className="flex justify-center">
       <div className="flex flex-col items-start max-w-300">
         <h1 className="text-2xl font-bold mt-8">Account Settings</h1>
-        <p className="text-sm text-ink-muted mt-4">
+        <p className="text-sm text-ink-muted mt-2">
           Manage your personal info and how others see you.
         </p>
         {!loadingUser && (
-        <>
+          <>
             <div className="flex text-sm mt-8 w-full">
               <p className="flex-1 text-ink-muted">First Name</p>
               <p className="flex-[1.5]">{user?.firstName}</p>
@@ -81,11 +121,17 @@ export default function SettingsPage() {
               <p className="flex-[1.5]">{user?.phoneNr}</p>
             </div>
             <div className="flex mt-8 gap-4 w-full">
-              <button className="flex items-center text-ink-muted text-sm border-ink-muted border-2 rounded-2xl px-3 py-2">
+              <button
+                className="flex items-center text-ink-muted text-sm border-ink-muted border-2 rounded-2xl px-3 py-2"
+                onClick={() => setEditModalOpen(true)}
+              >
                 <Edit className="mr-2 w-4 h-4" />
                 Edit
               </button>
-              <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
+              <button
+                className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2"
+                onClick={() => setDeleteAccountModalOpen(true)}
+              >
                 <Trash className="mr-2 w-4 h-4" />
                 Delete Account
               </button>
@@ -126,11 +172,9 @@ export default function SettingsPage() {
                     </div>
 
                     <ul className="list-disc pl-5 space-y-1 text-ink text-sm">
-                      <li>Everything from free</li>
-                      <li>Create unlimited games</li>
-                      <li>Premium-players-only filter</li>
-                      <li>Advanced statistics</li>
-                      <li>Priority in player feed</li>
+                      <li>Join unlimited games</li>
+                      <li>Use the ranking system</li>
+                      <li>Host up to 3 games per month</li>
                     </ul>
                   </div>
 
@@ -189,7 +233,10 @@ export default function SettingsPage() {
                       </p>
                     </div>
                     <div className="mt-8">
-                      <button className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2">
+                      <button
+                        className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2"
+                        onClick={() => setSubscriptionModalOpen(true)}
+                      >
                         <Edit className="mr-2 w-4 h-4" />
                         Cancel Subscription
                       </button>
@@ -200,7 +247,10 @@ export default function SettingsPage() {
                   <>
                     <div className="flex w-full justify-between items-center  mt-10">
                       <h1 className="text-2xl font-bold">Subscription</h1>
-                      <button className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 text px-3 py-2">
+                      <button
+                        className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 text px-3 py-2"
+                        onClick={handleResume}
+                      >
                         Resume
                       </button>
                     </div>
@@ -223,9 +273,23 @@ export default function SettingsPage() {
                 )}
               </>
             )}
-        </>
-      )}
-       </div>
+          </>
+        )}
+      </div>
+      <EditProfileModal
+        open={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        user={user}
+      />
+      <CancelSubscriptionModal
+        open={subscriptionModalOpen}
+        onClose={() => setSubscriptionModalOpen(false)}
+        subscription={subscription}
+      ></CancelSubscriptionModal>
+      <DeleteAccountModal
+        open={deleteAccountModalOpen}
+        onClose={() => setDeleteAccountModalOpen(false)}
+      ></DeleteAccountModal>
     </div>
   );
 }
