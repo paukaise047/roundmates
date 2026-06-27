@@ -42,6 +42,30 @@ export async function cancelSubscription(req, res) {
   }
 }
 
+export async function resumeSubscription(req, res) {
+  try {
+    const currentSubscription = await getActiveSubscription(req.userId);
+    if (!currentSubscription) {
+      return res
+        .status(404)
+        .json({ message: "No active Subscription was found" });
+    }
+
+    if (currentSubscription.tier === "Free") {
+      return res
+        .status(400)
+        .json({ message: "Free Subscription cannot be resumed" });
+    }
+
+    const updatedSubscription =
+      await setSubscriptionResumed(currentSubscription);
+
+    return res.status(200).json(updatedSubscription);
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message });
+  }
+}
+
 export async function upgradeSubscription(req, res) {
   try {
     const session = await stripe.checkout.sessions.retrieve(
@@ -169,6 +193,19 @@ async function setSubscriptionCancelled(subscription) {
 
   subscription.cancelAtPeriodEnd = true;
   subscription.cancelledAt = new Date();
+
+  return await subscription.save();
+}
+
+async function setSubscriptionResumed(subscription) {
+  if (subscription.cancelAtPeriodEnd !== true) {
+    const error = new Error("Subscription is not cancelled.");
+    error.status = 400;
+    throw error;
+  }
+
+  subscription.cancelAtPeriodEnd = false;
+  subscription.cancelledAt = null;
 
   return await subscription.save();
 }

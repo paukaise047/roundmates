@@ -1,5 +1,7 @@
 import User from "../models/User.js";
 import Friendship from "../models/Friendship.js";
+import Subscription from "../models/Payment/Subscription.js";
+import { serialize } from "cookie";
 
 // GET /api/users/me
 // Returns the logged-in user's profile fields (no password). The id is not in
@@ -17,6 +19,7 @@ export async function getMe(req, res) {
       firstName: userdata.firstName,
       lastName: userdata.lastName,
       email: userdata.email,
+      phoneNr: userdata.phoneNr,
       elo: userdata.elo,
       peakElo: userdata.peakElo,
       city: userdata.city,
@@ -26,6 +29,41 @@ export async function getMe(req, res) {
     res
       .status(500)
       .json({ message: "Failed to load user", error: error.message });
+  }
+}
+
+export async function deleteMe(req, res) {
+  try {
+    const user = await User.findByIdAndDelete(req.userId);
+
+    if (!user) {
+      return res.status(404).json({ message: "User was not found" });
+    }
+
+    //Delete directly adjecent data
+    await Subscription.deleteMany({ user: req.userId });
+    await Friendship.deleteMany({
+      $or: [{ requester: req.userId }, { recipient: req.userId }],
+    });
+
+    //TODO
+    //Leave all games the player was acitve in
+
+    const expiredCookie = serialize("sessionToken", "", {
+      httpOnly: true,
+      // Currently only http and not all browsers acknowledge localhost as secure. There false for now
+      secure: false,
+      sameSite: "strict",
+      maxAge: 0,
+      path: "/",
+    });
+
+    res.setHeader("Set-Cookie", expiredCookie);
+    res.status(200).json({ message: "Account was successfully deleted" });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Failed to delete account", error: error.message });
   }
 }
 

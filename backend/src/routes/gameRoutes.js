@@ -1,6 +1,12 @@
-import express from 'express';
-import { getMyGames, getOpenGames, getLiveGames, createGame, joinGame } from '../controllers/gameController.js';
-import requireAuth from '../middleware/authMiddleware.js';
+import express from "express";
+import {
+  getMyGames,
+  getOpenGames,
+  getLiveGames,
+  createGame,
+  joinGame,
+} from "../controllers/gameController.js";
+import requireAuth from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -20,7 +26,7 @@ const router = express.Router();
  *       500:
  *         description: Something went wrong while loading the games.
  */
-router.get('/', requireAuth, getOpenGames);
+router.get("/", requireAuth, getOpenGames);
 
 /**
  * @openapi
@@ -63,7 +69,7 @@ router.get('/', requireAuth, getOpenGames);
  *       500:
  *         description: Something went wrong while creating the game.
  */
-router.post('/', requireAuth, createGame);
+router.post("/", requireAuth, createGame);
 
 /**
  * @openapi
@@ -102,7 +108,7 @@ router.post('/', requireAuth, createGame);
  *       500:
  *         description: Something went wrong while joining the game.
  */
-router.post('/:id/join', requireAuth, joinGame);
+router.post("/:id/join", requireAuth, joinGame);
 
 /**
  * @openapi
@@ -122,7 +128,7 @@ router.post('/:id/join', requireAuth, joinGame);
  *       500:
  *         description: Something went wrong while loading the games.
  */
-router.get('/mine', requireAuth, getMyGames);
+router.get("/mine", requireAuth, getMyGames);
 
 /**
  * @openapi
@@ -147,6 +153,6 @@ router.get('/mine', requireAuth, getMyGames);
  *       500:
  *         description: Something went wrong while loading the games.
  */
-router.get('/live', getLiveGames);
+router.get("/live", getLiveGames);
 
 export default router;

@@ -1,6 +1,11 @@
-import express from 'express';
-import { getMe, getProfilePicture, searchUsers } from '../controllers/userController.js';
-import requireAuth from '../middleware/authMiddleware.js';
+import express from "express";
+import {
+  getMe,
+  deleteMe,
+  getProfilePicture,
+  searchUsers,
+} from "../controllers/userController.js";
+import requireAuth from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -24,7 +29,9 @@ const router = express.Router();
  *       500:
  *         description: Something went wrong while loading the user.
  */
-router.get('/me', requireAuth, getMe);
+router.get("/me", requireAuth, getMe);
+
+router.delete("/me", requireAuth, deleteMe);
 
 /**
  * @openapi
@@ -61,7 +68,7 @@ router.get('/me', requireAuth, getMe);
  *         description: Something went wrong while searching.
  */
 // Must be declared before "/:id/picture", otherwise "search" is read as an id.
-router.get('/search', requireAuth, searchUsers);
+router.get("/search", requireAuth, searchUsers);
 
 /**
  * @openapi
@@ -85,6 +92,6 @@ router.get('/search', requireAuth, searchUsers);
  *       404:
  *         description: No user or no picture stored.
  */
-router.get('/:id/picture', getProfilePicture);
+router.get("/:id/picture", getProfilePicture);
 
 export default router;

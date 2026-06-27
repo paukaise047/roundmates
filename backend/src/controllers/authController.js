@@ -6,6 +6,12 @@ import User from "../models/User.js";
 import Plan from "../models/Payment/Plan.js";
 import { JWT_SECRET, TOKEN_EXPIRES_IN } from "../config.js";
 import Subscription from "../models/Payment/Subscription.js";
+import {
+  validateName,
+  validateEmail,
+  validatePhoneNr,
+  validatePassword,
+} from "../utils/validators.js";
 
 export async function login(req, res) {
   try {
@@ -57,6 +63,18 @@ export async function register(req, res) {
       return res
         .status(400)
         .json({ message: "Provided user information is incomplete." });
+    }
+
+    // Reuse the same validators the settings endpoints use, so a name, email
+    // or phone number that is rejected later cannot get in here either.
+    const inputError =
+      validateName(firstName) ||
+      validateName(lastName) ||
+      validateEmail(email) ||
+      validatePhoneNr(phoneNr) ||
+      validatePassword(password);
+    if (inputError) {
+      return res.status(400).json({ message: inputError });
     }
 
     const existingUser = await User.findOne({ email: email });

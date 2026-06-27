@@ -3,6 +3,7 @@ import requireAuth from "../middleware/authMiddleware.js";
 import {
   cancelSubscription,
   getMySubscription,
+  resumeSubscription,
   upgradeSubscription,
 } from "../controllers/subscriptionController.js";
 
@@ -104,6 +105,30 @@ router.get("/me", requireAuth, getMySubscription);
  *                  description: An unexpected error occured during database access.
  */
 router.post("/cancelSubscription", requireAuth, cancelSubscription);
+
+/**
+ *  @openapi
+ *  /api/subscriptions/resumeSubscription:
+ *      post:
+ *          summary: Resume the current user's cancelled subscription.
+ *          description: Undoes a pending cancellation on the logged-in user's active subscription, so it will no longer be cancelled at the end of the current billing period. Requires a valid session cookie.
+ *          responses:
+ *              200:
+ *                  description: The cancellation was undone and the subscription returned.
+ *                  content:
+ *                      application/json:
+ *                          schema:
+ *                              $ref: '#/components/schemas/Subscription'
+ *              400:
+ *                  description: The active subscription is a Free subscription (which cannot be resumed), or it is not cancelled, so there is nothing to resume.
+ *              401:
+ *                  description: The user is not logged in (missing or invalid session cookie).
+ *              404:
+ *                  description: No active subscription was found.
+ *              500:
+ *                  description: An unexpected error occured during database access.
+ */
+router.post("/resumeSubscription", requireAuth, resumeSubscription);
 
 /**
  *  @openapi
