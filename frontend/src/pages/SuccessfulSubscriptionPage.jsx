@@ -40,7 +40,7 @@ export default function SuccessfulSubscriptionPage() {
       }
     };
     confirmSubscription();
-  }, []);
+  }, [refreshUser]);
 
   // Once we're successful, auto-forward to /discover after a short wait.
   useEffect(() => {
