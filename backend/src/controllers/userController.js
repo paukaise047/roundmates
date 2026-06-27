@@ -2,6 +2,8 @@ import User from "../models/User.js";
 import Friendship from "../models/Friendship.js";
 import Subscription from "../models/Payment/Subscription.js";
 import { serialize } from "cookie";
+import GameParticipation from "../models/GameParticipation.js";
+import leaveGameById from "../services/leaveGame.js";
 
 // GET /api/users/me
 // Returns the logged-in user's profile fields (no password). The id is not in
@@ -34,20 +36,29 @@ export async function getMe(req, res) {
 
 export async function deleteMe(req, res) {
   try {
-    const user = await User.findByIdAndDelete(req.userId);
-
+    const user = await User.findById(req.userId);
     if (!user) {
       return res.status(404).json({ message: "User was not found" });
     }
 
-    //Delete directly adjecent data
+    const participations = await GameParticipation.find({
+      user: req.userId,
+    });
+
+    for (const p of participations) {
+      try {
+        await leaveGameById(p.gameSession, req.userId);
+      } catch {
+        //skip games that can't be left
+      }
+    }
+
     await Subscription.deleteMany({ user: req.userId });
     await Friendship.deleteMany({
       $or: [{ requester: req.userId }, { recipient: req.userId }],
     });
 
-    //TODO
-    //Leave all games the player was acitve in
+    await User.findByIdAndDelete(req.userId);
 
     const expiredCookie = serialize("sessionToken", "", {
       httpOnly: true,

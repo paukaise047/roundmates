@@ -4,6 +4,7 @@ import {
   getOpenGames,
   getLiveGames,
   createGame,
+  leaveGame,
   joinGame,
 } from "../controllers/gameController.js";
 import requireAuth from "../middleware/authMiddleware.js";
