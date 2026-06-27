@@ -4,6 +4,35 @@ import GameParticipation from '../models/GameParticipation.js';
 import RoundConfirmation from '../models/RoundConfirmation.js';
 import { applyEloForRound } from './eloService.js';
 
+const NO_RESULTS_DEADLINE_MS = 24 * 60 * 60 * 1000;
+
+// Mark Full games as NoResultsSubmitted when the host hasn't submitted any
+// rounds within the deadline after the scheduled start time.
+export async function markNoResultsGames() {
+  const cutoff = new Date(Date.now() - NO_RESULTS_DEADLINE_MS);
+
+  // Find every game that is still Full and whose scheduled time is past the deadline.
+  const overdueSessions = await GameSession.find({
+    status: 'Full',
+    scheduledAt: { $lte: cutoff },
+  });
+
+  for (const session of overdueSessions) {
+    // Check whether the host submitted at least one non-draft round.
+    const submittedRound = await Round.findOne({
+      gameSession: session._id,
+      isDraft: false,
+    });
+
+    // No submission found → mark the game accordingly.
+    if (!submittedRound) {
+      await GameSession.findByIdAndUpdate(session._id, {
+        status: 'NoResultsSubmitted',
+      });
+    }
+  }
+}
+
 // A round's result is final ("terminal") when it is Confirmed, or when it has
 // been Disputed twice. After the FIRST dispute the round is NOT terminal yet —
 // the game stays open so the host can correct it. Only the second dispute

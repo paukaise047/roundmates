@@ -3,8 +3,9 @@ import GameParticipation from "../models/GameParticipation.js";
 import Round from "../models/Round.js";
 import GameSession from "../models/GameSession.js";
 import User from "../models/User.js";
-import { autoConfirmExpiredRounds } from "../services/gameProgress.js";
+import { autoConfirmExpiredRounds, markNoResultsGames } from "../services/gameProgress.js";
 import EloHistory from "../models/EloHistory.js";
+import { sendDropoutNotification } from "../services/emailService.js";
 
 // Spot is used directly in createGame (Spot.create) and is also referenced by
 // name inside .populate() below. Importing it registers the model with Mongoose,
@@ -48,6 +49,8 @@ export async function getMyGames(req, res) {
   try {
     // Lazily auto-confirm any rounds older than 24h before loading games.
     await autoConfirmExpiredRounds();
+    // Mark Full games where the host missed the results deadline.
+    await markNoResultsGames();
 
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
@@ -373,6 +376,88 @@ export async function joinGame(req, res) {
     res.status(201).json({ message: "You joined the game." });
   } catch (error) {
     res.status(500).json({ message: "Failed to join the game", error: error.message });
+  }
+}
+
+// POST /api/games/:id/leave
+// Removes the logged-in user from a game. Three cases beyond a plain delete:
+//   - if the leaver is the host, the host role moves to the earliest remaining joiner,
+//   - if the leaver is the last player, the whole game is torn down (session + spot),
+//   - if the game was "Full", it goes back to "Open" so the freed slot is joinable.
+// The leaving user comes from the session token (req.userId), like joinGame.
+export async function leaveGame(req, res) {
+  try {
+    const gameId = req.params.id;
+
+    // 404 if the id isn't a valid ObjectId or no game has it. We check the id shape
+    // first because GameSession.findById(<garbage>) would otherwise throw a CastError
+    // and end up as a 500 (same reasoning as joinGame).
+    if (!mongoose.Types.ObjectId.isValid(gameId)) {
+      return res.status(404).json({ message: "Game not found." });
+    }
+    const session = await GameSession.findById(gameId);
+    if (!session) {
+      return res.status(404).json({ message: "Game not found." });
+    }
+
+    // 400 if the user isn't in this game. findOne returns null when there is no
+    // match. This is the mirror of joinGame's "already in" check and covers the host.
+    const mine = await GameParticipation.findOne({ gameSession: gameId, user: req.userId });
+    if (!mine) {
+      return res.status(400).json({ message: "You are not in this game." });
+    }
+
+    // 400 if the game has already been played. Leaving a finished game would destroy
+    // its history (results, ELO), so we block it. This also guarantees the teardown
+    // below never has any rounds to orphan.
+    if (session.status === "Finished") {
+      return res.status(400).json({ message: "You cannot leave a finished game." });
+    }
+
+    // Count BEFORE deleting. gameParticipations.length === 1 means the caller is the only player left.
+    const gameParticipations = await GameParticipation.find({ gameSession: gameId });
+
+    if (gameParticipations.length === 1) {
+      // Last player leaves: tear the whole game down. We delete children before the
+      // parent (participation -> session -> spot). Deleting the Spot is safe because
+      // createGame makes a fresh Spot per game and only the GameSession references it.
+      // No DB transaction (same stance as createGame); deleteMany is defensive insurance.
+      await GameParticipation.deleteMany({ gameSession: gameId });
+      await GameSession.findByIdAndDelete(gameId);
+      await Spot.findByIdAndDelete(session.spot);
+    } else {
+      // Others remain. If the leaver is the host, hand the host role to the player who
+      // joined earliest among the rest. $ne excludes the leaver; sort joinedAt ascending
+      // picks the longest-standing player, and _id is a stable tie-break if two joinedAt
+      // timestamps are equal. We promote before deleting so the game always has a host.
+      if (mine.isHost) {
+        const nextHost = await GameParticipation.findOne({
+          gameSession: gameId,
+          user: { $ne: req.userId },
+        }).sort({ joinedAt: 1, _id: 1 });
+        if (nextHost) {
+          await GameParticipation.findByIdAndUpdate(nextHost._id, { isHost: true });
+        }
+      }
+
+      const remainingPlayers = gameParticipations.filter((p) => p.user.toString() !== req.userId);
+      const dropoutUser = await User.findById(req.userId).select('firstName lastName');
+      const recipientIds = remainingPlayers.map((p) => p.user);
+      const recipients = await User.find({ _id: { $in: recipientIds } }).select('firstName email');
+      sendDropoutNotification(session, dropoutUser, recipients, mine.bringsSet).catch(() => {});
+      await GameParticipation.deleteOne({ _id: mine._id });
+
+
+      // A slot just opened. If the game was Full, make it joinable again. We only touch
+      // "Full" so an already-"Open" game is left as-is (and "Finished" was blocked above).
+      if (session.status === "Full") {
+        await GameSession.findByIdAndUpdate(gameId, { status: "Open" });
+      }
+    }
+
+    res.status(200).json({ message: "You left the game." });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to leave the game", error: error.message });
   }
 }
 

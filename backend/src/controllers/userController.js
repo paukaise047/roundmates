@@ -75,7 +75,9 @@ export async function getProfilePicture(req, res) {
     const user = await User.findById(req.params.id);
 
     if (!user || !user.profilePicture || !user.profilePicture.data) {
-      return res.status(404).json({ message: "No profile picture" });
+      // 204 No Content: kein Bild vorhanden. Der Browser feuert trotzdem onError
+      // im <img>-Tag, aber loggt keinen roten 404-Fehler in der Konsole.
+      return res.status(204).end();
     }
 
     // Tells the browser what kind of file is coming (e.g. image/jpeg).

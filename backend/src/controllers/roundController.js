@@ -3,7 +3,9 @@ import Team from '../models/Team.js';
 import GameParticipation from '../models/GameParticipation.js';
 import RoundConfirmation from '../models/RoundConfirmation.js';
 import GameSession from '../models/GameSession.js';
+import User from '../models/User.js';
 import { finishGameIfDone } from '../services/gameProgress.js';
+import { sendDisputeNotification, sendCorrectionNotification } from '../services/emailService.js';
 
 // POST /api/games/:gameId/rounds
 // The host saves all rounds for a game at once. Passing isDraft=true means
@@ -105,6 +107,18 @@ export async function saveRounds(req, res) {
       await finishGameIfDone(gameId);
     }
 
+    // If the host is correcting disputed rounds (not a first-time submit, not a
+    // draft), notify all non-host players that a new 24 h review window started.
+    const isCorrection = !isDraft && existingRounds.some((r) => r.status === 'Disputed');
+    if (isCorrection) {
+      const nonHostParticipations = await GameParticipation.find({ gameSession: gameId, isHost: false });
+      const [host, nonHostUsers] = await Promise.all([
+        User.findById(req.userId).select('firstName lastName'),
+        User.find({ _id: { $in: nonHostParticipations.map((p) => p.user) } }).select('firstName email'),
+      ]);
+      sendCorrectionNotification(nonHostUsers, host, game).catch(() => {});
+    }
+
     res.status(201).json(saved);
   } catch (error) {
     res.status(500).json({ message: 'Failed to save rounds', error: error.message });
@@ -115,10 +129,6 @@ export async function confirmRound(req, res) {
   try {
     const { roundId } = req.params;
     const { isConfirmed } = req.body;
-
-    if (typeof isConfirmed !== 'boolean') {
-      return res.status(400).json({ message: 'isConfirmed must be true or false' });
-    }
 
     // Non-hosts can only confirm once the host has finalized the round (isDraft: false).
     const round = await Round.findById(roundId);
@@ -142,6 +152,17 @@ export async function confirmRound(req, res) {
       { isConfirmed, respondedAt: new Date() },
       { upsert: true, new: true }
     );
+
+    // If this is a dispute, notify the host so they know to correct the scores.
+    if (!isConfirmed) {
+      const game = await GameSession.findById(round.gameSession);
+      const hostParticipation = await GameParticipation.findOne({ gameSession: round.gameSession, isHost: true });
+      const [host, disputant] = await Promise.all([
+        User.findById(hostParticipation.user).select('firstName email'),
+        User.findById(req.userId).select('firstName lastName'),
+      ]);
+      sendDisputeNotification(host, disputant, game).catch(() => {});
+    }
 
     res.status(201).json(confirmation);
   } catch (error) {
