@@ -76,12 +76,13 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
 
       <div className="border-t border-border py-3.25 px-4.5 flex items-center justify-between">
         <div className="flex items-center gap-2.25">
-          <Avatar initials={host.initials} size={30} color="var(--color-green-dark)" />
+          <Avatar initials={host.initials} size={30} color="var(--color-green-dark)" src={host.src} blur={blurPlayers} />
           <span className="text-[13px] text-ink-muted">{host.name}</span>
         </div>
         {/* When the page passes an onJoin handler (e.g. Discover opens the Join
-            modal), this is a real button. Without one (e.g. the public landing
-            page) it stays the original link. */}
+            modal), this is a real button. Without one (e.g. the landing-page
+            preview card) it's a non-clickable span that just looks like the
+            button, so the preview is purely visual. */}
         {onJoin ? (
           <button
             type="button"
@@ -91,12 +92,9 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
             Join game
           </button>
         ) : (
-          <a
-            href="#"
-            className="text-sm font-medium text-white bg-green-dark py-2 px-4 rounded-lg hover:bg-green"
-          >
+          <span className="text-sm font-medium text-white bg-green-dark py-2 px-4 rounded-lg">
             Join game
-          </a>
+          </span>
         )}
       </div>
     </article>

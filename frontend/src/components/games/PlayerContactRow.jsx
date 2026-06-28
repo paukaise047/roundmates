@@ -1,5 +1,5 @@
 import Avatar from '../ui/Avatar'
-import { initials, avatarColor } from '../../lib/games'
+import { initials, avatarColor, pictureUrl } from '../../lib/games'
 
 // One player row in the expanded card's "Players & Contact" list.
 // Left side: avatar + name (+ a "Host" badge) + ELO. Right side: email + phone.
@@ -22,7 +22,7 @@ export default function PlayerContactRow({ player, variant }) {
     <div className="flex items-start justify-between gap-4 py-3">
       {/* Left: avatar + name/badge + ELO */}
       <div className="flex items-center gap-3">
-        <Avatar initials={initials(player)} size={44} color={avatarColor(player.id)} />
+        <Avatar initials={initials(player)} size={44} color={avatarColor(player.id)} src={pictureUrl(player.id)} />
         <div>
           <div className="flex items-center gap-2">
             <p className={`text-base font-semibold ${isLive ? 'text-white' : 'text-ink'}`}>

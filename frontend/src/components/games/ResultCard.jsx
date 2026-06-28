@@ -57,6 +57,7 @@ export default function ResultCard({ place, datetime, scoreA, scoreB, result, op
                 initials={opponent.initials}
                 size={28}
                 color={opponent.color}
+                src={opponent.src}
               />
             ))}
           </div>

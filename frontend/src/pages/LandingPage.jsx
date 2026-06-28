@@ -8,6 +8,13 @@ import FriendRequests from '../components/friends/FriendRequests'
 import HowItWorks from '../components/landing/HowItWorks'
 import CtaSection from '../components/landing/CtaSection'
 
+// Dummy profile photos for the showcase mocks. These are free placeholder
+// portraits from randomuser.me (just image URLs, not an npm package). The Avatar
+// component falls back to the coloured initials circle if any of them fail to
+// load, so the showcases still look fine offline. `mia` is reused below because
+// the same person (Mia R.) is both a player and the host of the demo game.
+const mia = 'https://randomuser.me/api/portraits/women/68.jpg'
+
 // Data for the mock game card shown in the Matchmaking feature section.
 // 3 players out of 4 total → the card shows "1 slot open".
 const matchmakingGame = {
@@ -16,12 +23,12 @@ const matchmakingGame = {
   eloRange: '950–1250',
   total: 4,
   players: [
-    { initials: 'MR', color: '#3d8c73' },
-    { initials: 'TS', color: '#c47f3d' },
-    { initials: 'JB', color: '#4a90c4' },
+    { initials: 'MR', color: '#3d8c73', src: mia },
+    { initials: 'TS', color: '#c47f3d', src: 'https://randomuser.me/api/portraits/men/41.jpg' },
+    { initials: 'JB', color: '#4a90c4', src: 'https://randomuser.me/api/portraits/men/75.jpg' },
   ],
   bringing: 'Mia is bringing the set',
-  host: { initials: 'MR', name: 'Mia R.' },
+  host: { initials: 'MR', name: 'Mia R.', src: mia },
 }
 
 // Two past matches for the "Track your progress" section: one win, one loss.
@@ -32,8 +39,8 @@ const wonMatch = {
   scoreB: 14,
   result: 'win',
   opponents: [
-    { initials: 'TK', color: '#3d8c73' },
-    { initials: 'BK', color: '#c47f3d' },
+    { initials: 'TK', color: '#3d8c73', src: 'https://randomuser.me/api/portraits/men/32.jpg' },
+    { initials: 'BK', color: '#c47f3d', src: 'https://randomuser.me/api/portraits/men/54.jpg' },
   ],
   names: 'Tim K., Ben K.',
   eloDelta: '+18 ELO',
@@ -46,8 +53,8 @@ const lostMatch = {
   scoreB: 21,
   result: 'loss',
   opponents: [
-    { initials: 'LR', color: '#4a90c4' },
-    { initials: 'CJ', color: '#8a5cc4' },
+    { initials: 'LR', color: '#4a90c4', src: 'https://randomuser.me/api/portraits/women/12.jpg' },
+    { initials: 'CJ', color: '#8a5cc4', src: 'https://randomuser.me/api/portraits/women/28.jpg' },
   ],
   names: 'Lea R., Clara J.',
   eloDelta: '−12 ELO',

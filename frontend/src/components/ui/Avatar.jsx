@@ -12,9 +12,10 @@ export default function Avatar({ initials, src, size = 36, color = 'var(--color-
     fontSize: size * 0.4,
   }
 
-  // When blur is on, add Tailwind's blur-sm so the avatar is hidden (used on the
-  // public landing page). Empty string otherwise, so nothing changes.
-  const blurClass = blur ? ' blur-sm' : ''
+  // When blur is on, soften the avatar (used on the public landing page).
+  // blur-[2px] is a light blur — enough to obscure the face without hiding it.
+  // Empty string otherwise, so nothing changes.
+  const blurClass = blur ? ' blur-[2px]' : ''
 
   // Show the real photo if a src was given and it hasn't errored out.
   if (src && !imgFailed) {

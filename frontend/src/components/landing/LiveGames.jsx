@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { API_BASE_URL } from '../../config'
-import { formatDayTime, initials, avatarColor } from '../../lib/games'
+import { formatDayTime, initials, avatarColor, pictureUrl } from '../../lib/games'
 import { getCurrentLocation } from '../../lib/location'
 import { reverseGeocode, forwardGeocode, searchCities } from '../../lib/geocode'
 import { setPendingAction } from '../../lib/pendingAction'
@@ -40,7 +40,7 @@ function toCardProps(game) {
     // Every game has a host, but guard with a fallback just in case.
     // Landing page shows only the host's first name (privacy / cleaner cards).
     host: host
-      ? { initials: initials(host), name: host.firstName }
+      ? { initials: initials(host), name: host.firstName, src: pictureUrl(host.id) }
       : { initials: '?', name: 'Unknown host' },
   }
 }
@@ -73,6 +73,10 @@ function LiveGames() {
   const [editing, setEditing] = useState(false)
   const [cityInput, setCityInput] = useState('')
   const [suggestions, setSuggestions] = useState([])
+
+  // A handle to the editor box (input + suggestions). We use it to tell whether
+  // a click landed inside the editor or outside of it.
+  const editorRef = useRef(null)
 
   // On first render, ask the browser for the visitor's location. If they allow
   // it, turn the coordinates into a city name and search around there. If they
@@ -135,6 +139,23 @@ function LiveGames() {
     return () => clearTimeout(timeoutId)
   }, [cityInput, editing])
 
+  // While the editor is open, close it when the visitor clicks anywhere outside
+  // it. Because we never change `location` until they apply a city, closing the
+  // editor simply leaves the previously-set city in place. We listen on the whole
+  // document and check whether the click was inside editorRef; the cleanup
+  // removes the listener when the editor closes so it doesn't keep running.
+  useEffect(() => {
+    if (!editing) return
+    function handleClickOutside(event) {
+      if (editorRef.current && !editorRef.current.contains(event.target)) {
+        setEditing(false)
+        setSuggestions([])
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [editing])
+
   // Open the city editor with an empty box (placeholder guides what to type).
   function startEditing() {
     setCityInput('')
@@ -196,7 +217,7 @@ function LiveGames() {
                   to edit. autoFocus puts the cursor straight into the input. */}
               {editing ? (
                 // relative wrapper so the suggestions dropdown can sit right below.
-                <div className="relative">
+                <div className="relative" ref={editorRef}>
                   <input
                     type="text"
                     autoFocus

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { API_BASE_URL } from '../config'
 import { useHostEligibility } from '../hooks/useHostEligibility'
-import { formatDayTime, initials, avatarColor } from '../lib/games'
+import { formatDayTime, initials, avatarColor, pictureUrl } from '../lib/games'
 import { getCurrentLocation, distanceInKm } from '../lib/location'
 import { takePendingAction } from '../lib/pendingAction'
 import FilterBar from '../components/discover/FilterBar'
@@ -27,13 +27,16 @@ function toCardProps(game) {
     eloRange: game.gameType === 'Elo' ? `${game.minElo}–${game.maxElo}` : null,
     total: MAX_PLAYERS,
     players: game.players.map((player) => ({
+      id: player.id,
       initials: initials(player),
       color: avatarColor(player.id),
+      // Real profile photo; Avatar falls back to the initials circle if missing.
+      src: pictureUrl(player.id),
     })),
     bringing: carrier ? `${carrier.firstName} is bringing the set` : null,
     // Every game has a host, but guard with a fallback just in case.
     host: host
-      ? { initials: initials(host), name: `${host.firstName} ${host.lastName}` }
+      ? { initials: initials(host), name: `${host.firstName} ${host.lastName}`, src: pictureUrl(host.id) }
       : { initials: '?', name: 'Unknown host' },
   }
 }
