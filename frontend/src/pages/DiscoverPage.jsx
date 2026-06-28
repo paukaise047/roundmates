@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
 import { formatDayTime, initials, avatarColor } from '../lib/games'
 import { getCurrentLocation, distanceInKm } from '../lib/location'
+import { takePendingAction } from '../lib/pendingAction'
 import FilterBar from '../components/discover/FilterBar'
 import GameCard from '../components/landing/GameCard'
 import HostGameModal from '../components/games/HostGameModal'
@@ -61,8 +62,16 @@ function localDateKey(date) {
 export default function DiscoverPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
 
-  // Whether the "Host a game" popup is open.
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  // What a logged-out visitor wanted to do before they signed in: join a
+  // specific game, host one, or nothing. We read it once (take = read-and-clear)
+  // here with a lazy initializer, so it runs a single time on mount. "Host" is
+  // handled right below (it opens the popup immediately); "join" is handled in
+  // the effect further down, once the games have loaded.
+  const [pending, setPending] = useState(() => takePendingAction())
+
+  // Whether the "Host a game" popup is open. It starts open when the visitor
+  // arrived here wanting to host — so they land straight on the host form.
+  const [isModalOpen, setIsModalOpen] = useState(() => pending?.type === 'host')
 
   // The game whose "Join this game" popup is open, or null when none is. We keep
   // the whole game object (not just its id) because the Join modal needs all of
@@ -84,9 +93,10 @@ export default function DiscoverPage() {
   // you joined (now full) drops off the list.
   const [refreshKey, setRefreshKey] = useState(0)
 
-  // Fetch the open games when the page first renders, and again each time
-  // refreshKey changes. The effect only re-runs when refreshKey changes, so it
-  // never loops.
+  // Fetch the open games when the page first renders, again each time
+  // refreshKey changes, and once more right after we consume a pending "join"
+  // (when `pending` flips to null) — that extra fetch is harmless, the popup is
+  // already open by then. It never loops because `pending` only changes once.
   useEffect(() => {
     async function loadGames() {
       try {
@@ -96,6 +106,15 @@ export default function DiscoverPage() {
         }
         const data = await response.json()
         setGames(data)
+        // If the visitor came from the Landing page wanting to join a specific
+        // game, open that game's Join popup now that we have its full details.
+        // We clear `pending` either way: if the game isn't in the list anymore
+        // (gone or full) there's nothing to open, so we just stop trying.
+        if (pending?.type === 'join') {
+          const game = data.find((item) => item.id === pending.gameId)
+          if (game) setSelectedGame(game)
+          setPending(null)
+        }
       } catch {
         setError('Could not load games. Is the backend running?')
       } finally {
@@ -103,7 +122,7 @@ export default function DiscoverPage() {
       }
     }
     loadGames()
-  }, [refreshKey])
+  }, [refreshKey, pending])
 
   // Ask the browser where the user is, once, so we can show how far each game's
   // spot is. If the user blocks the prompt (or the browser can't provide it) we

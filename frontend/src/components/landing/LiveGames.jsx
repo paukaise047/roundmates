@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { API_BASE_URL } from '../../config'
 import { formatDayTime, initials, avatarColor } from '../../lib/games'
 import { getCurrentLocation } from '../../lib/location'
 import { reverseGeocode, forwardGeocode, searchCities } from '../../lib/geocode'
+import { setPendingAction } from '../../lib/pendingAction'
 import GameCard from './GameCard'
 
 // Where the section starts before (or without) the visitor's location: Munich.
@@ -273,13 +274,19 @@ function LiveGames() {
             <p className="text-[15px] text-ink-muted">
               No games here yet — be the first one to start one.
             </p>
-            {/* Hosting needs an account, so this sends visitors to sign up. */}
-            <Link
-              to="/create-account"
-              className="inline-block mt-4 bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90"
+            {/* Hosting needs an account, so this sends visitors to sign up.
+                We remember the "host" intent first so that, after they finish
+                signing up, Discover opens the Host popup for them. */}
+            <button
+              type="button"
+              onClick={() => {
+                setPendingAction({ type: 'host' })
+                navigate('/create-account')
+              }}
+              className="inline-block mt-4 bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer"
             >
               + Host a game
-            </Link>
+            </button>
           </div>
         ) : (
           // Horizontal carousel: `overflow-x-auto` lets the row scroll sideways,
@@ -296,7 +303,16 @@ function LiveGames() {
                 // cards show at once — the half-card hints there's more to scroll.
                 // min-w stops them getting too narrow on small screens.
                 <div key={card.id} className="snap-start shrink-0 w-[calc(40%-1rem)] min-w-[300px]">
-                  <GameCard {...card} blurPlayers={true} onJoin={() => navigate('/login')} />
+                  <GameCard
+                    {...card}
+                    blurPlayers={true}
+                    onJoin={() => {
+                      // Remember which game they wanted, then send them to log
+                      // in. After login, Discover opens this game's Join popup.
+                      setPendingAction({ type: 'join', gameId: card.id })
+                      navigate('/login')
+                    }}
+                  />
                 </div>
               )
             })}

@@ -8,17 +8,11 @@ function LandingNav() {
     <header className="h-16 border-b border-border bg-page">
       {/* Centered content row with the shared max width. */}
       <div className="max-w-content h-full mx-auto px-6 flex items-center gap-8">
-        <div className="flex items-center gap-2.5">
+        {/* mr-auto pushes the logo to the left and the login button to the far right. */}
+        <div className="flex items-center gap-2.5 mr-auto">
           <img src={logo} alt="Roundmates Logo" className="w-7.5 h-7.5" />
           <span className="text-[19px] font-bold text-green-dark">roundmates</span>
         </div>
-
-        {/* mr-auto pushes the links to the left and the login button to the far right. */}
-        <nav className="flex gap-7 mr-auto">
-          <Link to="/discover" className="text-[15px] text-ink-muted hover:text-ink">Discover</Link>
-          <Link to="/games" className="text-[15px] text-ink-muted hover:text-ink">Games</Link>
-          <Link to="/friends" className="text-[15px] text-ink-muted hover:text-ink">Friends</Link>
-        </nav>
 
         <Link
           to="/login"
