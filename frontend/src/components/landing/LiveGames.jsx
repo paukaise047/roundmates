@@ -40,7 +40,11 @@ function toCardProps(game) {
     // Every game has a host, but guard with a fallback just in case.
     // Landing page shows only the host's first name (privacy / cleaner cards).
     host: host
-      ? { initials: initials(host), name: host.firstName }
+      ? {
+          initials: initials(host),
+          name: host.firstName,
+          src: `${API_BASE_URL}/api/users/${host.id}/picture`,
+        }
       : { initials: '?', name: 'Unknown host' },
   }
 }

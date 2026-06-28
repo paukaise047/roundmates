@@ -227,7 +227,7 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
               {emptySlots.map((index) => (
                 <span
                   key={index}
-                  className="w-10 h-10 rounded-full border-2 border-dashed border-ink-muted bg-white/40 text-ink-muted inline-flex items-center justify-center"
+                  className="w-10 h-10 rounded-full border-2 border-dashed border-border bg-page text-ink-muted inline-flex items-center justify-center text-base"
                 >
                   +
                 </span>
