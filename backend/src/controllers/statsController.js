@@ -43,78 +43,7 @@ export async function getMyStats(req, res) {
       }
     }
 
-    // ── Win rate & win streak ──
-    // Load all confirmed rounds where the user played, together with teams
-    // and their players, so we can figure out which side the user was on.
-    const confirmedRounds = await Round.find({ status: "Confirmed" }).populate({
-      path: "teams",
-      populate: { path: "players", select: "_id" },
-    });
-
-    // Filter to only rounds this user actually participated in, and determine
-    // win/loss for each one. We walk through them newest-first for the streak.
-    let wins = 0;
-    let losses = 0;
-    let winStreak = 0;
-    let streakCounting = true; // stops counting once we hit a non-win
-
-    // Sort confirmed rounds newest-first by confirmedAt so we can count the
-    // current streak from the most recent round backwards.
-    const sorted = confirmedRounds.sort(
-      (a, b) => new Date(b.confirmedAt) - new Date(a.confirmedAt),
-    );
-
-    for (const round of sorted) {
-      const teamA = round.teams.find((t) => t.side === "A");
-      const teamB = round.teams.find((t) => t.side === "B");
-      if (!teamA || !teamB) continue;
-
-      // Check if the user was on team A or B. .some() returns true if any
-      // player in that team's array has the same id as our logged-in user.
-      const userId = req.userId.toString();
-      const onA = teamA.players.some((p) => p._id.toString() === userId);
-      const onB = teamB.players.some((p) => p._id.toString() === userId);
-      if (!onA && !onB) continue; // user not in this round
-
-      const won = onA
-        ? round.scoreTeamA > round.scoreTeamB
-        : round.scoreTeamB > round.scoreTeamA;
-
-      if (won) {
-        wins++;
-        if (streakCounting) winStreak++;
-      } else {
-        losses++;
-        streakCounting = false; // stop counting the streak
-      }
-    }
-
-    const totalRounds = wins + losses;
-    const winRate =
-      totalRounds > 0 ? Math.round((wins / totalRounds) * 100) : null;
-
-    // ── ELO this month ──
-    // Sum all eloChange entries from EloHistory created in the current month.
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const eloEntries = await EloHistory.find({
-      user: req.userId,
-      createdAt: { $gte: startOfMonth },
-    });
-    const eloThisMonth = eloEntries.reduce(
-      (sum, entry) => sum + entry.eloChange,
-      0,
-    );
-
-    res
-      .status(200)
-      .json({
-        gamesPlayed,
-        mostGamesInOneDay,
-        winRate,
-        winStreak,
-        eloThisMonth,
-      });
+    res.status(200).json({ gamesPlayed, mostGamesInOneDay });
   } catch (error) {
     res
       .status(500)
@@ -131,8 +60,6 @@ export async function getMyPremiumStats(req, res) {
     // "Global Rank" = where this user stands among all players, by ELO.
     // Load our own ELO, then count how many players rank higher.
     // My rank = playersAbove + 1, expressed as "Top X%".
-    // Note: countDocuments scans the users without an index on `elo`. With many
-    // users you could add `userSchema.index({ elo: -1 })` in User.js for speed.
     const me = await User.findById(req.userId).select("elo");
     const totalPlayers = await User.countDocuments();
     const playersAbove = await User.countDocuments({ elo: { $gt: me.elo } });
@@ -140,7 +67,63 @@ export async function getMyPremiumStats(req, res) {
       ((playersAbove + 1) / totalPlayers) * 100,
     );
 
-    res.status(200).json({ globalRankPercent });
+    // ── Win rate & win streak ──
+    // Load all confirmed rounds where the user played, together with teams
+    // and their players, so we can figure out which side the user was on.
+    const confirmedRounds = await Round.find({ status: "Confirmed" }).populate({
+      path: "teams",
+      populate: { path: "players", select: "_id" },
+    });
+
+    let wins = 0;
+    let losses = 0;
+    let winStreak = 0;
+    let streakCounting = true;
+
+    const sorted = confirmedRounds.sort(
+      (a, b) => new Date(b.confirmedAt) - new Date(a.confirmedAt),
+    );
+
+    for (const round of sorted) {
+      const teamA = round.teams.find((t) => t.side === "A");
+      const teamB = round.teams.find((t) => t.side === "B");
+      if (!teamA || !teamB) continue;
+
+      const userId = req.userId.toString();
+      const onA = teamA.players.some((p) => p._id.toString() === userId);
+      const onB = teamB.players.some((p) => p._id.toString() === userId);
+      if (!onA && !onB) continue;
+
+      const won = onA
+        ? round.scoreTeamA > round.scoreTeamB
+        : round.scoreTeamB > round.scoreTeamA;
+
+      if (won) {
+        wins++;
+        if (streakCounting) winStreak++;
+      } else {
+        losses++;
+        streakCounting = false;
+      }
+    }
+
+    const totalRounds = wins + losses;
+    const winRate =
+      totalRounds > 0 ? Math.round((wins / totalRounds) * 100) : null;
+
+    // ── ELO this month ──
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const eloEntries = await EloHistory.find({
+      user: req.userId,
+      createdAt: { $gte: startOfMonth },
+    });
+    const eloThisMonth = eloEntries.reduce(
+      (sum, entry) => sum + entry.eloChange,
+      0,
+    );
+
+    res.status(200).json({ globalRankPercent, winRate, winStreak, eloThisMonth });
   } catch (error) {
     res
       .status(500)
