@@ -315,6 +315,18 @@ export async function createGame(req, res) {
       });
     }
 
+    // --- Pro-only games require a Premium host ---
+    // A Pro-only game is a Premium feature. The UI already hides it for free
+    // users, but we must enforce it here too so the rule can't be bypassed by
+    // calling the API directly. We reuse eligibility.isPremium from the check
+    // above, so this costs no extra query.
+    if (proOnly === true && !eligibility.isPremium) {
+      return res.status(403).json({
+        message:
+          "Only Premium members can create Pro-only games. Upgrade to Premium to use this option.",
+      });
+    }
+
     // --- ELO band (only for Elo games) ---
     // Casual games have no ELO restriction, so minElo/maxElo stay undefined and
     // Mongoose simply omits them. For Elo games we centre a ±100 band on the
