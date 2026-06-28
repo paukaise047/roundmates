@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { API_BASE_URL } from "../config";
 import { useUser } from "../hooks/userHooks";
+import { useToast } from "../hooks/useToast";
 import { initials, avatarColor, formatDayTime } from "../lib/games";
 import FriendsToolbar from "../components/friends/FriendsToolbar";
 import FriendRow from "../components/friends/FriendRow";
@@ -26,6 +27,7 @@ function toCard(user) {
 
 export default function FriendsPage() {
   const me = useUser(); // logged-in user (or null while loading); we read me.elo
+  const showToast = useToast(); // small "X removed from friends" message
 
   // Server data.
   const [friends, setFriends] = useState([]);
@@ -172,22 +174,48 @@ export default function FriendsPage() {
   async function confirmRemoveFriend() {
     const friend = friendToRemove;
     setFriendToRemove(null); // close the dialog right away
-    await fetch(`${API_BASE_URL}/api/friends/${friend.id}`, {
-      method: "DELETE",
-      credentials: "include",
-    });
-    // Reload the list so the removed friend disappears and the count updates.
-    await loadFriends(sort);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/friends/${friend.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Request failed");
+      // Reload the list so the removed friend disappears and the count updates.
+      await loadFriends(sort);
+      showToast(`${friend.name} removed from friends`, 'neutral');
+    } catch {
+      showToast("Could not remove friend. Please try again.", false);
+    }
   }
 
   // Send a friend request (from the Find players / recent opponents list).
+  // Returns the new request's id so the list can cancel it later, and throws on
+  // failure so the list can undo its optimistic "Sent" state.
   async function addFriend(userId) {
-    await fetch(`${API_BASE_URL}/api/friends/requests`, {
+    const res = await fetch(`${API_BASE_URL}/api/friends/requests`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId }),
     });
+    if (!res.ok) throw new Error("Request failed");
+    const data = await res.json(); // { requestId, status }
+    await loadRequests();
+    return data.requestId;
+  }
+
+  // Revoke a request we sent. The list passes the request id when it has it (just
+  // sent); otherwise we look it up in our sent list by the target user's id (for
+  // requests sent in an earlier session). Throws on failure so the list can undo.
+  async function cancelRequest(userId, requestId) {
+    const id =
+      requestId ?? requests.sent.find((r) => r.id === userId)?.requestId;
+    if (!id) return;
+    const res = await fetch(`${API_BASE_URL}/api/friends/requests/${id}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    if (!res.ok) throw new Error("Request failed");
     await loadRequests();
   }
 
@@ -264,7 +292,7 @@ export default function FriendsPage() {
             onAccept={acceptRequest}
             onDecline={declineRequest}
           />
-          <FindPlayers onAdd={addFriend} />
+          <FindPlayers onAdd={addFriend} onCancel={cancelRequest} />
         </aside>
       </div>
 

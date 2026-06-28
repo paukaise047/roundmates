@@ -19,7 +19,8 @@ export function ToastProvider({ children }) {
   // even if the previous toast is still on screen.
   const idRef = useRef(0)
 
-  // Show a toast and auto-hide it after 5s. `ok` picks the color (green/red).
+  // Show a toast and auto-hide it after 5s. `ok` picks the look: true = green
+  // success, false = red error, 'neutral' = plain grey confirmation.
   function showToast(message, ok) {
     // Cancel any previous auto-hide so a new toast gets its full 5 seconds and
     // the old timer can't clear it early.
