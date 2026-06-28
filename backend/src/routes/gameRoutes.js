@@ -146,7 +146,7 @@ router.post("/:id/leave", requireAuth, leaveGame);
  * /api/games/mine:
  *   get:
  *     summary: Get all games the logged-in user takes part in
- *     description: Returns the user's games with their spot and player list. Used by the "My Games" page. Requires a valid session token cookie.
+ *     description: Returns the user's games with their spot, player list, and rounds (each round's score and the two teams with their players). Used by the "My Games" page. Requires a valid session token cookie.
  *     tags:
  *       - Games/Rounds
  *     security:
