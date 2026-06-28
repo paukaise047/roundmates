@@ -76,7 +76,13 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
 
       <div className="border-t border-border py-3.25 px-4.5 flex items-center justify-between">
         <div className="flex items-center gap-2.25">
-          <Avatar initials={host.initials} size={30} color="var(--color-green-dark)" />
+          <Avatar
+            initials={host.initials}
+            size={30}
+            color="var(--color-green-dark)"
+            src={host.src}
+            blur={blurPlayers}
+          />
           <span className="text-[13px] text-ink-muted">{host.name}</span>
         </div>
         {/* When the page passes an onJoin handler (e.g. Discover opens the Join

@@ -25,13 +25,20 @@ function toCardProps(game) {
     eloRange: game.gameType === 'Elo' ? `${game.minElo}–${game.maxElo}` : null,
     total: MAX_PLAYERS,
     players: game.players.map((player) => ({
+      id: player.id,
       initials: initials(player),
       color: avatarColor(player.id),
+      // The picture endpoint is public; Avatar falls back to initials on a 404.
+      src: `${API_BASE_URL}/api/users/${player.id}/picture`,
     })),
     bringing: carrier ? `${carrier.firstName} is bringing the set` : null,
     // Every game has a host, but guard with a fallback just in case.
     host: host
-      ? { initials: initials(host), name: `${host.firstName} ${host.lastName}` }
+      ? {
+          initials: initials(host),
+          name: `${host.firstName} ${host.lastName}`,
+          src: `${API_BASE_URL}/api/users/${host.id}/picture`,
+        }
       : { initials: '?', name: 'Unknown host' },
   }
 }
