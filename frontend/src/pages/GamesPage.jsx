@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../config";
 import { useUser } from "../hooks/userHooks";
+import { useHostEligibility } from "../hooks/useHostEligibility";
 import { formatDayTime, initials, avatarColor } from "../lib/games";
 import { getCurrentLocation, distanceInKm } from "../lib/location";
 import MyGameCard from "../components/games/MyGameCard";
@@ -73,6 +75,10 @@ export default function GamesPage() {
   // We only need their id to tell which player in each game is "you".
   const user = useUser();
   const userId = user?._id;
+
+  // Whether the user can still host this month (free users have a monthly cap).
+  // `refetch` is called after a game is created so the remaining count updates.
+  const { eligibility, refetch: refetchEligibility } = useHostEligibility();
 
   // State: the fetched games, a loading flag, and an error message (or null) as well as modal state.
   const [games, setGames] = useState([]);
@@ -216,15 +222,35 @@ export default function GamesPage() {
             Your upcoming and past roundnet games
           </p>
         </div>
-        {/* Placeholder action for now — will open the "Host a game" Modal later. */}
-        <button
-          onClick={() => {
-            setIsModalOpen(true);
-          }}
-          className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer"
-        >
-          + Host a game
-        </button>
+        {/* Host button + a limit line right under it. We show the limit as
+            visible text (not a hover title) because a disabled button never
+            fires hover events, so a tooltip would be unreachable. */}
+        <div className="flex flex-col items-end gap-1">
+          <button
+            onClick={() => setIsModalOpen(true)}
+            disabled={!eligibility?.canHost}
+            className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            + Host a game
+          </button>
+          {/* Only free users (isPremium false) see a limit line; premium users
+              host unlimited, so nothing shows for them. */}
+          {eligibility && !eligibility.isPremium && (
+            eligibility.canHost ? (
+              <p className="text-xs text-ink-muted">
+                {eligibility.remaining} of {eligibility.limit} free games left this month
+              </p>
+            ) : (
+              <p className="text-xs text-loss">
+                {/* {" "} is a literal space so there's a gap before the link. */}
+                You’ve used all {eligibility.limit} free games this month.{" "}
+                <Link to="/choose-subscription" className="font-semibold underline">
+                  Upgrade to Premium
+                </Link>
+              </p>
+            )
+          )}
+        </div>
       </div>
 
       {/* Live game(s) — dark green card(s). Hidden if there are none. */}
@@ -330,7 +356,10 @@ export default function GamesPage() {
       <HostGameModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onCreated={loadGames}
+        onCreated={() => {
+          loadGames();
+          refetchEligibility();
+        }}
       />
       {/* Enter/Confirm results modal — shown when a live game's button is clicked. */}
       {activeGame && (
