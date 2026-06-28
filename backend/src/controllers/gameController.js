@@ -15,6 +15,10 @@ import leaveGameById from "../services/leaveGame.js";
 // otherwise populate throws "Schema hasn't been registered for model ...".
 import Spot from "../models/Spot.js";
 
+// Team is referenced by name in getMyGames' rounds populate below. Importing it
+// registers the model with Mongoose (same reason as the Spot import above).
+import Team from "../models/Team.js";
+
 // Center of Munich. We only show landing-page games whose spot is close to here.
 const MUNICH_CENTER = { latitude: 48.137, longitude: 11.575 };
 // How far (in km) a spot may be from the center to still count as "in Munich".
@@ -76,7 +80,14 @@ export async function getMyGames(req, res) {
 
           // Load all rounds once and derive the three status flags in JS.
           // .some() returns true as soon as one round matches the condition.
-          const rounds = await Round.find({ gameSession: session._id });
+          // We also pull in each round's teams and the players on them, so the
+          // same rounds array can be shaped into the response below.
+          const rounds = await Round.find({ gameSession: session._id })
+            .populate({
+              path: "teams",
+              populate: { path: "players", select: "firstName lastName" },
+            })
+            .sort({ roundNumber: 1 });
           const hasDisputedRounds = rounds.some((r) => r.status === "Disputed");
           const resultsPending = rounds.some(
             (r) => !r.isDraft && r.status === "Pending",
@@ -129,6 +140,31 @@ export async function getMyGames(req, res) {
                 email: p.user.email,
                 ...(p.sharesPhoneNumber && { phoneNr: p.user.phoneNr }),
               })),
+            // The game's rounds with score and both teams. Shaped like the
+            // GET /api/games/:gameId/rounds endpoint so the frontend sees the
+            // same fields. .find(...side === 'A') picks the side-A team; the ?.
+            // guards a round that has no team yet (e.g. a draft).
+            rounds: rounds.map((round) => ({
+              id: round._id,
+              roundNumber: round.roundNumber,
+              scoreTeamA: round.scoreTeamA,
+              scoreTeamB: round.scoreTeamB,
+              status: round.status,
+              teamA: round.teams
+                .find((t) => t.side === "A")
+                ?.players.map((player) => ({
+                  id: player._id,
+                  firstName: player.firstName,
+                  lastName: player.lastName,
+                })),
+              teamB: round.teams
+                .find((t) => t.side === "B")
+                ?.players.map((player) => ({
+                  id: player._id,
+                  firstName: player.firstName,
+                  lastName: player.lastName,
+                })),
+            })),
           };
         }),
     );
