@@ -189,12 +189,12 @@ export default function ProfilePage() {
             />
             <StatCard
               value={winRate != null ? `${winRate}%` : "—"}
-              label="Win rate"
+              label="Win rate (confirmed rounds)"
               isPro={isPro}
             />
             <StatCard 
             value={winStreak ?? "—"} 
-            label="Win streak" 
+            label="Win streak (confirmed rounds)" 
             isPro={isPro} />
           </div>
 
