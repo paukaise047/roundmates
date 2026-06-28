@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
-import { formatDayTime, initials, avatarColor } from '../lib/games'
+import { formatDayTime, initials, avatarColor, pictureUrl } from '../lib/games'
 import { getCurrentLocation, distanceInKm } from '../lib/location'
 import { takePendingAction } from '../lib/pendingAction'
 import FilterBar from '../components/discover/FilterBar'
@@ -28,17 +28,13 @@ function toCardProps(game) {
       id: player.id,
       initials: initials(player),
       color: avatarColor(player.id),
-      // The picture endpoint is public; Avatar falls back to initials on a 404.
-      src: `${API_BASE_URL}/api/users/${player.id}/picture`,
+      // Real profile photo; Avatar falls back to the initials circle if missing.
+      src: pictureUrl(player.id),
     })),
     bringing: carrier ? `${carrier.firstName} is bringing the set` : null,
     // Every game has a host, but guard with a fallback just in case.
     host: host
-      ? {
-          initials: initials(host),
-          name: `${host.firstName} ${host.lastName}`,
-          src: `${API_BASE_URL}/api/users/${host.id}/picture`,
-        }
+      ? { initials: initials(host), name: `${host.firstName} ${host.lastName}`, src: pictureUrl(host.id) }
       : { initials: '?', name: 'Unknown host' },
   }
 }

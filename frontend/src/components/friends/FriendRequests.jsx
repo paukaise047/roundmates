@@ -2,9 +2,9 @@ import Avatar from '../ui/Avatar'
 
 // Static demo data, used when no `requests` prop is passed (e.g. the landing page).
 const demoRequests = [
-  { initials: 'AB', name: 'Anna Brenner', mutual: 2, color: '#1a201d' },
-  { initials: 'MS', name: 'Manish Shander', mutual: 0, color: '#c47f3d' },
-  { initials: 'CM', name: 'Clara Mendel', mutual: 5, color: '#4a90c4' },
+  { initials: 'AB', name: 'Anna Brenner', mutual: 2, color: '#1a201d', src: 'https://randomuser.me/api/portraits/women/90.jpg' },
+  { initials: 'MS', name: 'Manish Shander', mutual: 0, color: '#c47f3d', src: 'https://randomuser.me/api/portraits/men/45.jpg' },
+  { initials: 'CM', name: 'Clara Mendel', mutual: 5, color: '#4a90c4', src: 'https://randomuser.me/api/portraits/women/33.jpg' },
 ]
 
 // The "Friend requests" card. On the landing page it shows the demo data above as a
@@ -13,6 +13,11 @@ const demoRequests = [
 // page the handlers are undefined, so optional chaining (?.) makes the clicks no-ops.
 // Each request is { requestId?, id?, name, initials, color, src?, subtitle? | mutual? }.
 export default function FriendRequests({ requests = demoRequests, onAccept, onDecline }) {
+  // On the Friends page real handlers are passed, so the buttons act. On the
+  // landing-page preview there are none, so we make the buttons purely visual:
+  // `pointer-events-none` stops clicks, the cursor change, and the hover effect.
+  const interactive = Boolean(onAccept || onDecline)
+
   return (
     <article className="w-full max-w-sm bg-card border border-border rounded-card shadow-card p-5">
       <div className="flex items-center gap-2 mb-4">
@@ -43,14 +48,18 @@ export default function FriendRequests({ requests = demoRequests, onAccept, onDe
                 <button
                   type="button"
                   onClick={() => onAccept?.(request)}
-                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-green-dark text-white hover:bg-green"
+                  className={`w-9 h-9 inline-flex items-center justify-center rounded-lg bg-green-dark text-white ${
+                    interactive ? 'hover:bg-green cursor-pointer' : 'pointer-events-none'
+                  }`}
                 >
                   ✓
                 </button>
                 <button
                   type="button"
                   onClick={() => onDecline?.(request)}
-                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-border text-ink-muted hover:bg-green-soft"
+                  className={`w-9 h-9 inline-flex items-center justify-center rounded-lg border border-border text-ink-muted ${
+                    interactive ? 'hover:bg-green-soft cursor-pointer' : 'pointer-events-none'
+                  }`}
                 >
                   ✕
                 </button>

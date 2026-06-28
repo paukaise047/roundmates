@@ -1,5 +1,15 @@
+import { API_BASE_URL } from '../config'
+
 // Small pure helpers for the Games page. "Pure" = same input always gives the
 // same output with no side effects, which makes them easy to read and reuse.
+
+// The public endpoint that serves a user's profile photo. We build the URL the
+// same way everywhere (player slots, contact rows, game cards) so the picture is
+// consistent. The Avatar component falls back to the initials circle if the user
+// has no photo (the endpoint 404s) or it fails to load.
+export function pictureUrl(id) {
+  return `${API_BASE_URL}/api/users/${id}/picture`
+}
 
 // Turn an ISO timestamp into a short label like "Today · 17:00",
 // "Tomorrow · 17:00", or "Mon, 6 May · 18:30".
