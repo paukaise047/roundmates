@@ -363,6 +363,27 @@ export async function joinGame(req, res) {
       return res.status(400).json({ message: "This game is already full." });
     }
 
+    // Elo games are limited to a band (set when the game was created). A user
+    // whose Elo falls outside it can't join — block it here and tell them which
+    // way they missed, so they can browse a fitting game or host their own.
+    // Casual games have no band, so this only applies to Elo games.
+    if (session.gameType === "Elo") {
+      const user = await User.findById(req.userId).select("elo");
+      if (!user) {
+        return res.status(404).json({ message: "User not found." });
+      }
+      if (user.elo < session.minElo) {
+        return res.status(400).json({
+          message: `Your Elo (${user.elo}) is below this game's range (${session.minElo}–${session.maxElo}). Browse another game or host your own.`,
+        });
+      }
+      if (user.elo > session.maxElo) {
+        return res.status(400).json({
+          message: `Your Elo (${user.elo}) is above this game's range (${session.minElo}–${session.maxElo}). Browse another game or host your own.`,
+        });
+      }
+    }
+
     // Add the player. Booleans are coerced with === true so a missing flag becomes
     // false (same approach as createGame). A joining player is never the host.
     await GameParticipation.create({
