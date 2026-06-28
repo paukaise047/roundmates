@@ -5,7 +5,7 @@ import StatCard from "../components/profile/StatCard";
 import Avatar from "../components/ui/Avatar";
 import RecentGameRow from "../components/profile/RecentGameRow";
 import { useUser } from "../hooks/userHooks";
-import { useSubscription } from "../hooks/userHooks";
+import { useSubscription, useRefreshUser } from "../hooks/userHooks";
 
 //This component still contains dummy data -> To be replaced
 
@@ -14,6 +14,10 @@ export default function ProfilePage() {
   // No need to fetch /api/users/me here — it's already loaded once at the top.
   const user = useUser();
   const subscription = useSubscription();
+  const refreshUser = useRefreshUser();
+
+  // Refresh the cached user on every visit so ELO and other fields are current.
+  useEffect(() => { refreshUser(); }, []);
   // A user is Pro when they have an active Premium subscription.
   const isPro = subscription?.tier === "Premium" && subscription?.status === "active";
   const navigate = useNavigate();
@@ -57,9 +61,6 @@ export default function ProfilePage() {
         const data = await response.json();
         setGamesPlayed(data.gamesPlayed);
         setMostGamesInOneDay(data.mostGamesInOneDay);
-        setWinRate(data.winRate);
-        setWinStreak(data.winStreak);
-        setEloThisMonth(data.eloThisMonth);
       } catch {
         // Leave gamesPlayed as null; we show "—" below in that case.
       }
@@ -83,6 +84,9 @@ export default function ProfilePage() {
         }
         const data = await response.json();
         setGlobalRankPercent(data.globalRankPercent);
+        setWinRate(data.winRate);
+        setWinStreak(data.winStreak);
+        setEloThisMonth(data.eloThisMonth);
       } catch {
         // Leave globalRankPercent as null; we show "—" below in that case.
       }
