@@ -1,4 +1,7 @@
 import { useState } from "react";
+// useNavigate gives us the function that changes the route (e.g. to the
+// subscription page when a free user clicks the PRO badge to upgrade).
+import { useNavigate } from "react-router-dom";
 // react-datepicker draws its own calendar/time popup, so it looks and behaves
 // the same in every browser (Chrome, Safari, Firefox) — unlike the native
 // <input type="date/time">, whose popup Safari wouldn't reliably open.
@@ -6,7 +9,7 @@ import DatePicker from "react-datepicker";
 // The picker's own stylesheet — without it the calendar renders unstyled.
 import "react-datepicker/dist/react-datepicker.css";
 import { API_BASE_URL } from "../../config";
-import { useUser } from "../../hooks/userHooks";
+import { useUser, useSubscription } from "../../hooks/userHooks";
 import { useToast } from "../../hooks/useToast";
 import Modal from "../ui/Modal";
 import LocationPicker from "./LocationPicker";
@@ -23,6 +26,14 @@ export default function HostGameModal({ open, onClose, onCreated }) {
   // The logged-in user from the shared context (null until /me resolves).
   // We only read their ELO to show the automatic range for ELO games.
   const user = useUser();
+  // The user's subscription, used to gate the "Premium profiles only" option.
+  // A user is Pro when they have an active Premium subscription — same check the
+  // Profile page uses (?. guards while the subscription is still loading/null).
+  const subscription = useSubscription();
+  const isPro =
+    subscription?.tier === "Premium" && subscription?.status === "active";
+  // Lets us send a free user to the subscription page when they click ★ PRO.
+  const navigate = useNavigate();
   // The shared toast popup, so we can confirm success or show an error.
   const showToast = useToast();
 
@@ -278,13 +289,35 @@ export default function HostGameModal({ open, onClose, onCreated }) {
             <Toggle checked={bringingSet} onChange={setBringingSet} />
           </div>
           <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3.5">
-            <span className="flex items-center gap-2 font-semibold text-ink">
+            {/* Label dims for free users so the row reads as locked; the ★ PRO
+                badge stays bright because it's the upgrade call-to-action. */}
+            <span
+              className={`flex items-center gap-2 font-semibold ${isPro ? "text-ink" : "text-ink-muted"}`}
+            >
               Premium profiles only
-              <span className="rounded-full bg-yellow px-2 py-0.5 text-xs font-bold text-gold">
-                ★ PRO
-              </span>
+              {/* Pro users see a plain badge; free users get a clickable badge
+                  that takes them to the subscription page to upgrade.
+                  type="button" so it doesn't submit the surrounding form. */}
+              {isPro ? (
+                <span className="rounded-full bg-yellow px-2 py-0.5 text-xs font-bold text-gold">
+                  ★ PRO
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate("/choose-subscription")}
+                  className="rounded-full bg-yellow px-2 py-0.5 text-xs font-bold text-gold cursor-pointer hover:opacity-90"
+                >
+                  ★ PRO
+                </button>
+              )}
             </span>
-            <Toggle checked={premiumOnly} onChange={setPremiumOnly} />
+            {/* Disabled for free users, so only Pro users can switch it on. */}
+            <Toggle
+              checked={premiumOnly}
+              onChange={setPremiumOnly}
+              disabled={!isPro}
+            />
           </div>
         </div>
 

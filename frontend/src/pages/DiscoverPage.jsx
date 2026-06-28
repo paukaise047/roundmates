@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { API_BASE_URL } from '../config'
+import { useHostEligibility } from '../hooks/useHostEligibility'
 import { formatDayTime, initials, avatarColor, pictureUrl } from '../lib/games'
 import { getCurrentLocation, distanceInKm } from '../lib/location'
 import { takePendingAction } from '../lib/pendingAction'
@@ -95,6 +97,10 @@ export default function DiscoverPage() {
   // is how the Join modal asks us to reload after a successful join, so the game
   // you joined (now full) drops off the list.
   const [refreshKey, setRefreshKey] = useState(0)
+
+  // Whether the user can still host this month (free users have a monthly cap).
+  // `refetch` runs after a game is created so the remaining count updates.
+  const { eligibility, refetch: refetchEligibility } = useHostEligibility()
 
   // Fetch the open games when the page first renders, again each time
   // refreshKey changes, and once more right after we consume a pending "join"
@@ -259,15 +265,42 @@ export default function DiscoverPage() {
           <h1 className="text-3xl font-bold">Open games in Munich</h1>
           <p className="text-ink-muted mt-1">{visibleGames.length} games found near you</p>
         </div>
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer">
-          + Host a game
-        </button>
+        {/* Host button + a limit line right under it. We show the limit as
+            visible text (not a hover title) because a disabled button never
+            fires hover events, so a tooltip would be unreachable. */}
+        <div className="flex flex-col items-end gap-1">
+          <button
+            onClick={() => setIsModalOpen(true)}
+            disabled={!eligibility?.canHost}
+            className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            + Host a game
+          </button>
+          {/* Only free users (isPremium false) see a limit line; premium users
+              host unlimited, so nothing shows for them. */}
+          {eligibility && !eligibility.isPremium && (
+            eligibility.canHost ? (
+              <p className="text-xs text-ink-muted">
+                {eligibility.remaining} of {eligibility.limit} free games left this month
+              </p>
+            ) : (
+              <p className="text-xs text-loss">
+                {/* {" "} is a literal space so there's a gap before the link. */}
+                You’ve used all {eligibility.limit} free games this month.{" "}
+                <Link to="/choose-subscription" className="font-semibold underline">
+                  Upgrade to Pro
+                </Link>
+              </p>
+            )
+          )}
+        </div>
       </div>
 
       {/* The same "Host a game" popup the Games page uses. */}
-      <HostGameModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <HostGameModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onCreated={refetchEligibility}
+      />
 
       {/* The "Join this game" popup. blurPlayers is left off (defaults to false)
           because Discover is for logged-in users, so we show real photos here.
