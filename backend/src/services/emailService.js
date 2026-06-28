@@ -1,11 +1,11 @@
-import nodemailer from 'nodemailer';
-import { GMAIL_USER, GMAIL_APP_PASSWORD, FRONTEND_URL } from '../config.js';
+import nodemailer from "nodemailer";
+import { GMAIL_USER, GMAIL_APP_PASSWORD, FRONTEND_URL } from "../config.js";
 
 // nodemailer.createTransport() sets up the connection to Gmail's SMTP server.
 // 'service: gmail' is a shorthand — nodemailer knows Gmail's host and port.
 // 'auth' uses the Gmail address and the App Password (not the normal Gmail password).
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  service: "gmail",
   auth: {
     user: GMAIL_USER,
     pass: GMAIL_APP_PASSWORD,
@@ -19,14 +19,19 @@ const transporter = nodemailer.createTransport({
 // dropoutUser — the User document of the person who left (needs .firstName, .lastName)
 // recipients  — array of User documents for everyone still in the game (needs .email, .firstName)
 // bringsSet   — true if the dropout was responsible for bringing the roundnet set
-export async function sendDropoutNotification(game, dropoutUser, recipients, bringsSet) {
+export async function sendDropoutNotification(
+  game,
+  dropoutUser,
+  recipients,
+  bringsSet,
+) {
   // Format the start time in a readable English format: "Jun 24, 2026, 6:00 PM"
-  const startTime = new Date(game.scheduledAt).toLocaleString('en-GB', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+  const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
   // Send one email per recipient. Promise.all() fires all sends in parallel
@@ -42,7 +47,7 @@ export async function sendDropoutNotification(game, dropoutUser, recipients, bri
 
             <!-- Header -->
             <div style="background-color:#1d4436;padding:24px 32px;">
-              <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;letter-spacing:-0.2px;">RoundMates</p>
+              <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;letter-spacing:-0.2px;">roundmates</p>
             </div>
 
             <!-- Body -->
@@ -54,13 +59,17 @@ export async function sendDropoutNotification(game, dropoutUser, recipients, bri
                 The game at <strong>${startTime}</strong> now has an open spot.
               </p>
 
-              ${bringsSet ? `
+              ${
+                bringsSet
+                  ? `
               <!-- Shown only when the dropout was bringing the set -->
               <div style="background-color:#e8f2ee;border-left:3px solid #d14343;border-radius:6px;padding:14px 18px;margin:20px 0;">
                 <p style="margin:0;font-size:14px;color:#1a201d;">
                   Nobody is bringing the net anymore. Maybe someone who joins will have one. Otherwise invite a friend with a net to join the game on roundmates while it's still open.
                 </p>
-              </div>` : ''}
+              </div>`
+                  : ""
+              }
 
               <p style="margin:16px 0 0;font-size:15px;color:#5b6b64;line-height:1.6;">
                 See if anyone from your crew can fill in.
@@ -79,18 +88,20 @@ export async function sendDropoutNotification(game, dropoutUser, recipients, bri
       const mailOptions = {
         from: `roundmates <${GMAIL_USER}>`,
         to: recipient.email,
-        subject: `Someone dropped out – ${startTime}`,  
+        subject: `Someone dropped out – ${startTime}`,
         // 'text' is the plain-text fallback for email clients that block HTML.
         text:
           `Hi ${recipient.firstName},\n\n` +
           `${dropoutUser.firstName} ${dropoutUser.lastName} just dropped out. The game at ${startTime} now has an open spot.\n\n` +
-          (bringsSet ? `Nobody is bringing the net anymore. Maybe someone who joins will have one — otherwise invite a friend with a net to join the game on roundmates while it's still open.\n\n` : '') +
+          (bringsSet
+            ? `Nobody is bringing the net anymore. Maybe someone who joins will have one — otherwise invite a friend with a net to join the game on roundmates while it's still open.\n\n`
+            : "") +
           `roundmates`,
         html,
       };
 
       return transporter.sendMail(mailOptions);
-    })
+    }),
   );
 }
 
@@ -111,7 +122,7 @@ export async function sendFriendRequestNotification(recipient, requester) {
 
         <!-- Header -->
         <div style="background-color:#1d4436;padding:24px 32px;">
-          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;letter-spacing:-0.2px;">RoundMates</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;letter-spacing:-0.2px;">roundmates</p>
         </div>
 
         <!-- Body -->
@@ -119,7 +130,7 @@ export async function sendFriendRequestNotification(recipient, requester) {
           <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${recipient.firstName},</p>
 
           <p style="margin:0 0 24px;font-size:15px;color:#1a201d;line-height:1.6;">
-            <strong>${requester.firstName} ${requester.lastName}</strong> sent you a friend request on RoundMates.
+            <strong>${requester.firstName} ${requester.lastName}</strong> sent you a friend request on roundmates.
           </p>
 
           <!-- Call-to-action button. We style an <a> as a button because many
@@ -149,7 +160,7 @@ export async function sendFriendRequestNotification(recipient, requester) {
     // Plain-text fallback for clients that block HTML.
     text:
       `Hi ${recipient.firstName},\n\n` +
-      `${requester.firstName} ${requester.lastName} sent you a friend request on RoundMates.\n\n` +
+      `${requester.firstName} ${requester.lastName} sent you a friend request on roundmates.\n\n` +
       `View it here: ${friendsUrl}\n\n` +
       `roundmates`,
     html,
@@ -164,22 +175,25 @@ export async function sendFriendRequestNotification(recipient, requester) {
 // disputant — User document of the player who disputed (needs .firstName, .lastName)
 // game     — GameSession document (needs .scheduledAt)
 export async function sendDisputeNotification(host, disputant, game) {
-  const startTime = new Date(game.scheduledAt).toLocaleString('en-GB', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
+  const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
   const html = `
     <div style="background-color:#F8FAF9;padding:40px 16px;font-family:'Inter',Arial,sans-serif;">
       <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 6px 16px rgba(0,0,0,0.06);">
         <div style="background-color:#1d4436;padding:24px 32px;">
-          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">RoundMates</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">roundmates</p>
         </div>
         <div style="padding:28px 32px;">
           <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${host.firstName},</p>
           <p style="margin:0 0 16px;font-size:15px;color:#1a201d;line-height:1.6;">
             <strong>${disputant.firstName} ${disputant.lastName}</strong> disputed a round from your game on <strong>${startTime}</strong>.
-            Open RoundMates to review and correct the scores.
+            Open roundmates to review and correct the scores.
           </p>
         </div>
         <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
@@ -208,9 +222,12 @@ export async function sendDisputeNotification(host, disputant, game) {
 // host       — User document of the host (needs .firstName, .lastName)
 // game       — GameSession document (needs .scheduledAt)
 export async function sendCorrectionNotification(recipients, host, game) {
-  const startTime = new Date(game.scheduledAt).toLocaleString('en-GB', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
+  const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
   await Promise.all(
@@ -219,7 +236,7 @@ export async function sendCorrectionNotification(recipients, host, game) {
         <div style="background-color:#F8FAF9;padding:40px 16px;font-family:'Inter',Arial,sans-serif;">
           <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 6px 16px rgba(0,0,0,0.06);">
             <div style="background-color:#1d4436;padding:24px 32px;">
-              <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">RoundMates</p>
+              <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">roundmates</p>
             </div>
             <div style="padding:28px 32px;">
               <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${recipient.firstName},</p>
@@ -245,6 +262,6 @@ export async function sendCorrectionNotification(recipients, host, game) {
           ` You have 24 hours to review and dispute if something is still wrong.\n\nroundmates`,
         html,
       });
-    })
+    }),
   );
 }
