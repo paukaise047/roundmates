@@ -6,6 +6,7 @@ import {
   createGame,
   leaveGame,
   joinGame,
+  getHostEligibility,
 } from "../controllers/gameController.js";
 import requireAuth from "../middleware/authMiddleware.js";
 
@@ -160,6 +161,26 @@ router.post("/:id/leave", requireAuth, leaveGame);
  *         description: Something went wrong while loading the games.
  */
 router.get("/mine", requireAuth, getMyGames);
+
+/**
+ * @openapi
+ * /api/games/host-eligibility:
+ *   get:
+ *     summary: Whether the logged-in user may host another game
+ *     description: Returns whether the user can host a new game right now. Free users may host up to 3 games per calendar month; Premium users are unlimited. Used to block the "Host a game" button before the user tries. Requires a valid session token cookie.
+ *     tags:
+ *       - Games/Rounds
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: The user's host eligibility (isPremium, canHost, limit, hostedThisMonth, remaining).
+ *       401:
+ *         description: No session token was sent, or the token is invalid or expired.
+ *       500:
+ *         description: Something went wrong while loading host eligibility.
+ */
+router.get("/host-eligibility", requireAuth, getHostEligibility);
 
 /**
  * @openapi
