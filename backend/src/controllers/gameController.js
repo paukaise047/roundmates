@@ -9,6 +9,7 @@ import {
 } from "../services/gameProgress.js";
 import EloHistory from "../models/EloHistory.js";
 import leaveGameById from "../services/leaveGame.js";
+import { getHostEligibility as computeHostEligibility } from "../services/hostLimit.js";
 
 // Spot is used directly in createGame (Spot.create) and is also referenced by
 // name inside .populate() below. Importing it registers the model with Mongoose,
@@ -303,6 +304,29 @@ export async function createGame(req, res) {
       });
     }
 
+    // --- Freemium limit: free users may host up to 3 games per month ---
+    // The rule lives in the hostLimit service so this guard and the
+    // /host-eligibility endpoint stay in sync. Premium users always pass.
+    const eligibility = await computeHostEligibility(req.userId);
+    if (!eligibility.canHost) {
+      return res.status(403).json({
+        message:
+          "Free players can host up to 3 games per month. Upgrade to Premium to host unlimited games.",
+      });
+    }
+
+    // --- Pro-only games require a Premium host ---
+    // A Pro-only game is a Premium feature. The UI already hides it for free
+    // users, but we must enforce it here too so the rule can't be bypassed by
+    // calling the API directly. We reuse eligibility.isPremium from the check
+    // above, so this costs no extra query.
+    if (proOnly === true && !eligibility.isPremium) {
+      return res.status(403).json({
+        message:
+          "Only Premium members can create Pro-only games. Upgrade to Premium to use this option.",
+      });
+    }
+
     // --- ELO band (only for Elo games) ---
     // Casual games have no ELO restriction, so minElo/maxElo stay undefined and
     // Mongoose simply omits them. For Elo games we centre a ±100 band on the
@@ -355,6 +379,22 @@ export async function createGame(req, res) {
     res
       .status(500)
       .json({ message: "Failed to create game", error: error.message });
+  }
+}
+
+// GET /api/games/host-eligibility
+// Tells the frontend whether the logged-in user may host another game, so the
+// "Host a game" button can be blocked before the user tries. Same rule as the
+// guard in createGame (both call the hostLimit service).
+export async function getHostEligibility(req, res) {
+  try {
+    const eligibility = await computeHostEligibility(req.userId);
+    res.status(200).json(eligibility);
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to load host eligibility",
+      error: error.message,
+    });
   }
 }
 
