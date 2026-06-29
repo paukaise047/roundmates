@@ -1,60 +1,60 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
-import FilterGroup from './FilterGroup'
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import FilterGroup from "./FilterGroup";
 
 // The available choices for each filter. Kept here next to the bar since this is
 // the only place they're used. (Distance is a slider, so it has a min/max instead
 // of a list of options.)
-const MIN_DISTANCE = 1
-const MAX_DISTANCE = 20
-const DATE_OPTIONS = ['Any', 'Today', 'Tomorrow', 'This week']
+const MIN_DISTANCE = 1;
+const MAX_DISTANCE = 20;
+const DATE_OPTIONS = ["Any", "Today", "Tomorrow", "This week"];
 // The label shown on each slot pill differs from the value we store ("2+ open"
 // is clearer for users, but the filter logic still works with "2").
 const SLOT_OPTIONS = [
-  { label: '1+ open', value: '1' },
-  { label: '2+ open', value: '2' },
-  { label: '3+ open', value: '3' },
-  { label: 'Any', value: 'Any' },
-]
-const GAME_TYPE_OPTIONS = ['Any', 'Casual', 'ELO']
-const EQUIPMENT_OPTIONS = ['Any', 'Set confirmed']
+  { label: "1+ open", value: "1" },
+  { label: "2+ open", value: "2" },
+  { label: "3 open", value: "3" },
+  { label: "Any", value: "Any" },
+];
+const GAME_TYPE_OPTIONS = ["Any", "Casual", "ELO"];
+const EQUIPMENT_OPTIONS = ["Any", "Set confirmed"];
 
 // A date the user typed into the picker looks like "2026-06-20". The preset pills
 // ("Today", "This week", …) are words, so this tells the two apart.
 function isExactDate(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value)
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
 // --- Helpers that turn the current selection into a short pill label. ---
 
 function dateLabel(value) {
-  if (value === 'Any') {
-    return 'Any date'
+  if (value === "Any") {
+    return "Any date";
   }
   if (isExactDate(value)) {
-    return new Date(value).toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    })
+    return new Date(value).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   }
-  return value // a preset word: "Today" / "Tomorrow" / "This week"
+  return value; // a preset word: "Today" / "Tomorrow" / "This week"
 }
 
 function slotsLabel(value) {
-  return value === 'Any' ? 'Any slots' : `${value}+ open`
+  return value === "Any" ? "Any slots" : `${value}+ open`;
 }
 
 function typeGearLabel(gameType, equipment) {
   // Show only the parts that are actually narrowing the results.
-  const parts = []
-  if (gameType !== 'Any') {
-    parts.push(gameType)
+  const parts = [];
+  if (gameType !== "Any") {
+    parts.push(gameType);
   }
-  if (equipment === 'Set confirmed') {
-    parts.push('Set confirmed')
+  if (equipment === "Set confirmed") {
+    parts.push("Set confirmed");
   }
-  return parts.length > 0 ? parts.join(' · ') : 'Type & gear'
+  return parts.length > 0 ? parts.join(" · ") : "Type & gear";
 }
 
 // One pill in the bar plus the dropdown it opens. `active` highlights the pill
@@ -67,8 +67,8 @@ function FilterPill({ label, active, isOpen, onToggle, children }) {
         onClick={onToggle}
         className={`inline-flex items-center gap-1.5 text-sm font-medium py-2 px-4 rounded-full border cursor-pointer ${
           active || isOpen
-            ? 'bg-green-soft text-green-dark border-green'
-            : 'border-border text-ink hover:bg-surface'
+            ? "bg-green-soft text-green-dark border-green"
+            : "border-border text-ink hover:bg-surface"
         }`}
       >
         {label}
@@ -82,7 +82,7 @@ function FilterPill({ label, active, isOpen, onToggle, children }) {
         </div>
       )}
     </div>
-  )
+  );
 }
 
 // The horizontal filter bar above the results. It doesn't own the filter state —
@@ -97,10 +97,10 @@ function FilterPill({ label, active, isOpen, onToggle, children }) {
 export default function FilterBar({ filters, onChange, onReset, showReset }) {
   // Which dropdown is open right now ('distance' | 'date' | 'slots' | 'type'),
   // or null when none is open. Only one can be open at a time.
-  const [openKey, setOpenKey] = useState(null)
+  const [openKey, setOpenKey] = useState(null);
 
   // A reference to the whole bar so we can tell "inside" clicks from "outside".
-  const barRef = useRef(null)
+  const barRef = useRef(null);
 
   // Close the open dropdown when the user clicks anywhere outside the bar. We
   // listen on the document for the duration this component is mounted, and remove
@@ -108,16 +108,16 @@ export default function FilterBar({ filters, onChange, onReset, showReset }) {
   useEffect(() => {
     function handleClickOutside(event) {
       if (openKey && barRef.current && !barRef.current.contains(event.target)) {
-        setOpenKey(null)
+        setOpenKey(null);
       }
     }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [openKey])
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [openKey]);
 
   // Open the clicked pill, or close it if it was already open.
   function toggle(key) {
-    setOpenKey((current) => (current === key ? null : key))
+    setOpenKey((current) => (current === key ? null : key));
   }
 
   return (
@@ -126,8 +126,8 @@ export default function FilterBar({ filters, onChange, onReset, showReset }) {
       <FilterPill
         label={`Within ${filters.distance} km`}
         active={filters.distance !== MAX_DISTANCE}
-        isOpen={openKey === 'distance'}
-        onToggle={() => toggle('distance')}
+        isOpen={openKey === "distance"}
+        onToggle={() => toggle("distance")}
       >
         <p className="text-sm font-semibold text-ink mb-2 flex justify-between">
           <span>Distance</span>
@@ -141,7 +141,7 @@ export default function FilterBar({ filters, onChange, onReset, showReset }) {
           max={MAX_DISTANCE}
           step="1"
           value={filters.distance}
-          onChange={(event) => onChange('distance', Number(event.target.value))}
+          onChange={(event) => onChange("distance", Number(event.target.value))}
           className="w-full accent-green-dark cursor-pointer"
         />
         <div className="flex justify-between text-xs text-ink-muted mt-1">
@@ -153,23 +153,23 @@ export default function FilterBar({ filters, onChange, onReset, showReset }) {
       {/* Date — preset pills, plus an exact-day picker below them. */}
       <FilterPill
         label={dateLabel(filters.date)}
-        active={filters.date !== 'Any'}
-        isOpen={openKey === 'date'}
-        onToggle={() => toggle('date')}
+        active={filters.date !== "Any"}
+        isOpen={openKey === "date"}
+        onToggle={() => toggle("date")}
       >
         <FilterGroup
           label="Date"
           options={DATE_OPTIONS}
           value={filters.date}
-          onChange={(value) => onChange('date', value)}
+          onChange={(value) => onChange("date", value)}
         />
         {/* Pick an exact day. Setting a date overrides the pills above; clearing
             it (empty value) falls back to "Any". A date input's value is always a
             "YYYY-MM-DD" string, which is exactly what our date filter expects. */}
         <input
           type="date"
-          value={isExactDate(filters.date) ? filters.date : ''}
-          onChange={(event) => onChange('date', event.target.value || 'Any')}
+          value={isExactDate(filters.date) ? filters.date : ""}
+          onChange={(event) => onChange("date", event.target.value || "Any")}
           className="mt-3 w-full text-sm border border-border rounded-lg py-1.5 px-3 text-ink cursor-pointer"
         />
       </FilterPill>
@@ -177,37 +177,37 @@ export default function FilterBar({ filters, onChange, onReset, showReset }) {
       {/* Open Slots. */}
       <FilterPill
         label={slotsLabel(filters.slots)}
-        active={filters.slots !== 'Any'}
-        isOpen={openKey === 'slots'}
-        onToggle={() => toggle('slots')}
+        active={filters.slots !== "Any"}
+        isOpen={openKey === "slots"}
+        onToggle={() => toggle("slots")}
       >
         <FilterGroup
           label="Open Slots"
           options={SLOT_OPTIONS}
           value={filters.slots}
-          onChange={(value) => onChange('slots', value)}
+          onChange={(value) => onChange("slots", value)}
         />
       </FilterPill>
 
       {/* Game type & equipment — related, so they share one dropdown. */}
       <FilterPill
         label={typeGearLabel(filters.gameType, filters.equipment)}
-        active={filters.gameType !== 'Any' || filters.equipment !== 'Any'}
-        isOpen={openKey === 'type'}
-        onToggle={() => toggle('type')}
+        active={filters.gameType !== "Any" || filters.equipment !== "Any"}
+        isOpen={openKey === "type"}
+        onToggle={() => toggle("type")}
       >
         <div className="flex flex-col gap-4">
           <FilterGroup
             label="Game Type"
             options={GAME_TYPE_OPTIONS}
             value={filters.gameType}
-            onChange={(value) => onChange('gameType', value)}
+            onChange={(value) => onChange("gameType", value)}
           />
           <FilterGroup
             label="Equipment"
             options={EQUIPMENT_OPTIONS}
             value={filters.equipment}
-            onChange={(value) => onChange('equipment', value)}
+            onChange={(value) => onChange("equipment", value)}
           />
         </div>
       </FilterPill>
@@ -223,5 +223,5 @@ export default function FilterBar({ filters, onChange, onReset, showReset }) {
         </button>
       )}
     </div>
-  )
+  );
 }
