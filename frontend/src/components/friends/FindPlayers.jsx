@@ -10,10 +10,10 @@ import { useToast } from '../../hooks/useToast'
 // — they take everything they need as arguments and never touch React state, so
 // the effects below can call them without listing them as dependencies.
 
-// Recent opponents I am not yet connected to. Returns [] on any error.
-async function fetchOpponents() {
+// Players from my recent games I am not yet connected to. Returns [] on any error.
+async function fetchRecentlyPlayedWith() {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/friends/recent-opponents`, {
+    const res = await fetch(`${API_BASE_URL}/api/friends/recently-played-with`, {
       credentials: 'include',
     })
     if (!res.ok) throw new Error('Request failed')
@@ -38,14 +38,14 @@ async function fetchSearch(term) {
 }
 
 // Sidebar card for finding new players. It manages its own search box and the
-// "recent opponents" list. When the search box is empty we show recent
-// opponents; once you type, we show search matches. `onAdd(userId)` is called
+// "recently played with" list. When the search box is empty we show players from
+// recent games; once you type, we show search matches. `onAdd(userId)` is called
 // when Add is pressed; the parent sends the request and we reload our lists.
 export default function FindPlayers({ onAdd, onCancel }) {
   const showToast = useToast() // pops the small "Friend request sent" message
 
   const [query, setQuery] = useState('')
-  const [opponents, setOpponents] = useState([])
+  const [recentPlayers, setRecentPlayers] = useState([])
   const [results, setResults] = useState([])
 
   // Local, instant button state so the UI updates the moment you click, without
@@ -60,17 +60,17 @@ export default function FindPlayers({ onAdd, onCancel }) {
   const [revokeUserId, setRevokeUserId] = useState(null)
 
   // The relationship to show for a player: our optimistic override wins, then the
-  // value the search sent us, then 'none' (recent opponents have no relationship).
+  // value the search sent us, then 'none' (recently-played-with have no relationship).
   const relationshipOf = (player) =>
     overrides[player.id] ?? player.relationship ?? 'none'
 
-  // Load recent opponents once. The `active` flag stops us setting state if the
-  // component unmounts before the fetch finishes.
+  // Load the recently-played-with list once. The `active` flag stops us setting
+  // state if the component unmounts before the fetch finishes.
   useEffect(() => {
     let active = true
     async function load() {
-      const data = await fetchOpponents()
-      if (active) setOpponents(data)
+      const data = await fetchRecentlyPlayedWith()
+      if (active) setRecentPlayers(data)
     }
     load()
     return () => {
@@ -79,8 +79,8 @@ export default function FindPlayers({ onAdd, onCancel }) {
   }, [])
 
   // Re-run the search whenever the query changes. We skip fetching while it is
-  // empty (recent opponents are shown instead), so there is no state update on
-  // that path. The `active` flag also drops out-of-order responses.
+  // empty (the recently-played-with list is shown instead), so there is no state
+  // update on that path. The `active` flag also drops out-of-order responses.
   useEffect(() => {
     const term = query.trim()
     if (term === '') return
@@ -170,7 +170,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
     )
   }
 
-  // Whether we are showing search results or the recent-opponents list.
+  // Whether we are showing search results or the recently-played-with list.
   const searching = query.trim() !== ''
 
   return (
@@ -195,7 +195,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
       </div>
 
       <p className="bg-green-soft text-[11px] font-semibold tracking-wide text-ink-muted uppercase px-5 py-2">
-        {searching ? 'Search results' : 'Recent opponents'}
+        {searching ? 'Search results' : 'Recently played with'}
       </p>
 
       {searching ? (
@@ -229,10 +229,10 @@ export default function FindPlayers({ onAdd, onCancel }) {
         </ul>
       ) : (
         <ul>
-          {opponents.length === 0 ? (
-            <li className="px-5 py-3 text-sm text-ink-muted">No recent opponents.</li>
+          {recentPlayers.length === 0 ? (
+            <li className="px-5 py-3 text-sm text-ink-muted">No one to show yet.</li>
           ) : (
-            opponents.map((player) => (
+            recentPlayers.map((player) => (
               <li
                 key={player.id}
                 className="flex items-center justify-between gap-3 px-5 py-3 border-t border-border first:border-t-0"
