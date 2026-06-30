@@ -4,20 +4,20 @@ import Avatar from '../ui/Avatar'
 // in four columns: who they are, their ELO, their last game, and a last-5-games summary.
 // onRemove(friend) is called when the user clicks the remove (✕) button.
 export default function FriendRow({ friend, onRemove }) {
-  // eloDelta drives the little arrow next to the ELO: up = green, down = red, 0 = flat/grey.
+  // eloThisMonth drives the little arrow under the ELO: up = green, down = red, 0 = flat/grey.
   // We pick the symbol and color once here so the JSX below stays readable.
   let deltaSymbol = '—'
   let deltaColor = 'text-ink-muted'
   let deltaValue = 0
-  if (friend.eloDelta > 0) {
+  if (friend.eloThisMonth > 0) {
     deltaSymbol = '▲'
     deltaColor = 'text-green'
-    deltaValue = friend.eloDelta
-  } else if (friend.eloDelta < 0) {
+    deltaValue = friend.eloThisMonth
+  } else if (friend.eloThisMonth < 0) {
     deltaSymbol = '▼'
     deltaColor = 'text-loss'
     // Math.abs() drops the minus sign so we show "12", not "-12", next to the ▼.
-    deltaValue = Math.abs(friend.eloDelta)
+    deltaValue = Math.abs(friend.eloThisMonth)
   }
 
   return (
@@ -28,14 +28,16 @@ export default function FriendRow({ friend, onRemove }) {
         <p className="font-semibold text-[17px] truncate">{friend.name}</p>
       </div>
 
-      {/* Column 2: ELO with the trend arrow */}
+      {/* Column 2: ELO, with the trend arrow on its own line below. The
+          arrow/number is the friend's net ELO change this month. */}
       <div className="w-28 shrink-0">
         <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase mb-1">ELO</p>
-        <p className="font-bold text-[17px]">
-          {friend.elo}{' '}
-          <span className={`text-sm font-semibold ${deltaColor}`}>
+        <p className="font-bold text-[17px]">{friend.elo}</p>
+        <p className="text-sm mt-1">
+          <span className={`font-semibold ${deltaColor}`}>
             {deltaSymbol} {deltaValue}
-          </span>
+          </span>{' '}
+          <span className="text-ink-muted">this month</span>
         </p>
       </div>
 
@@ -66,7 +68,7 @@ export default function FriendRow({ friend, onRemove }) {
           </span>
         </div>
         <p className="text-sm text-ink-muted mt-1">
-          {friend.gamesTogether} games together · {friend.winRate}% win rate
+          Overall Winrate: {friend.winRate}%
         </p>
       </div>
 

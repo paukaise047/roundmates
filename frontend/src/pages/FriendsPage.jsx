@@ -77,11 +77,10 @@ export default function FriendsPage() {
           const results = games.results ?? [];
           return {
             ...card,
-            eloDelta: friend.eloDelta,
+            eloThisMonth: friend.eloThisMonth,
             results,
             wins: results.filter((r) => r === "W").length,
             losses: results.filter((r) => r === "L").length,
-            gamesTogether: games.gamesTogether ?? 0,
             winRate: games.winRate ?? 0,
             // Show a friendly "Today · 17:00" label, or a dash if never played.
             lastGameWhen: games.lastGameWhen
@@ -92,11 +91,10 @@ export default function FriendsPage() {
         } catch {
           return {
             ...card,
-            eloDelta: friend.eloDelta,
+            eloThisMonth: friend.eloThisMonth,
             results: [],
             wins: 0,
             losses: 0,
-            gamesTogether: 0,
             winRate: 0,
             lastGameWhen: "—",
             lastGamePlace: "",
