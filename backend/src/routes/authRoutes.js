@@ -1,5 +1,11 @@
 import express from "express";
-import { login, logout, register } from "../controllers/authController.js";
+import {
+  login,
+  logout,
+  register,
+  forgotPassword,
+  resetPassword,
+} from "../controllers/authController.js";
 
 const router = express.Router();
 
@@ -119,5 +125,77 @@ router.post("/register", register);
  *
  */
 router.post("/logout", logout);
+
+/**
+ *  @openapi
+ *  /api/auth/forgot-password:
+ *      post:
+ *          summary: Request a password reset link.
+ *          description: >
+ *              Takes an email address and, if an account exists for it, emails a
+ *              one-time reset link that is valid for 1 hour. The response is the
+ *              same whether or not an account exists, so the endpoint cannot be
+ *              used to find out which emails are registered.
+ *          tags:
+ *              - Authentication
+ *          requestBody:
+ *              required: true
+ *              content:
+ *                  application/json:
+ *                      schema:
+ *                          type: object
+ *                          required:
+ *                              - email
+ *                          properties:
+ *                              email:
+ *                                  type: string
+ *                                  description: Email address of the account to reset.
+ *          responses:
+ *              200:
+ *                  description: If the account exists, a reset email has been sent.
+ *              400:
+ *                  description: Email address was not provided.
+ *              500:
+ *                  description: An unexpected error occured while sending the reset email.
+ */
+router.post("/forgot-password", forgotPassword);
+
+/**
+ *  @openapi
+ *  /api/auth/reset-password:
+ *      post:
+ *          summary: Set a new password using a reset token.
+ *          description: >
+ *              Takes the token from the reset link plus a new password. The token
+ *              is checked against the stored hash and its expiry; if it is valid,
+ *              the password is updated and the token is cleared so the link can
+ *              only be used once.
+ *          tags:
+ *              - Authentication
+ *          requestBody:
+ *              required: true
+ *              content:
+ *                  application/json:
+ *                      schema:
+ *                          type: object
+ *                          required:
+ *                              - token
+ *                              - password
+ *                          properties:
+ *                              token:
+ *                                  type: string
+ *                                  description: The reset token from the emailed link.
+ *                              password:
+ *                                  type: string
+ *                                  description: The new password to set for the account.
+ *          responses:
+ *              200:
+ *                  description: Password was updated successfully.
+ *              400:
+ *                  description: Token or password missing, password invalid, or the reset link is invalid or expired.
+ *              500:
+ *                  description: An unexpected error occured during database access.
+ */
+router.post("/reset-password", resetPassword);
 
 export default router;

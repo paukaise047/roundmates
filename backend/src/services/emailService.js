@@ -169,6 +169,68 @@ export async function sendFriendRequestNotification(recipient, requester) {
   return transporter.sendMail(mailOptions);
 }
 
+export async function sendResetPasswordEmail(user, resetUrl) {
+  // Inline CSS only — email clients strip <style> tags and external stylesheets.
+  const html = `
+    <div style="background-color:#F8FAF9;padding:40px 16px;font-family:'Inter',Arial,sans-serif;">
+      <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 6px 16px rgba(0,0,0,0.06);">
+
+        <!-- Header -->
+        <div style="background-color:#1d4436;padding:24px 32px;">
+          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;letter-spacing:-0.2px;">roundmates</p>
+        </div>
+
+        <!-- Body -->
+        <div style="padding:28px 32px;">
+          <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${user.firstName},</p>
+
+          <p style="margin:0 0 24px;font-size:15px;color:#1a201d;line-height:1.6;">
+            We received a request to reset your roundmates password.
+            Click the button below to choose a new one. This link expires in 1 hour.
+          </p>
+
+          <!-- Call-to-action button. We style an <a> as a button because many
+               email clients do not support <button>. -->
+          <a href="${resetUrl}" style="display:inline-block;background-color:#1d4436;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 24px;border-radius:8px;">
+            Set a new password
+          </a>
+
+          <p style="margin:24px 0 0;font-size:13px;color:#5b6b64;line-height:1.6;">
+            Or open this link: <a href="${resetUrl}" style="color:#1d4436;">${resetUrl}</a>
+          </p>
+
+          <p style="margin:20px 0 0;font-size:13px;color:#5b6b64;line-height:1.6;">
+            If you didn't request this, you can safely ignore this email — your password stays the same.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
+          <p style="margin:0;font-size:12px;color:#5b6b64;">roundmates · automated notification</p>
+        </div>
+
+      </div>
+    </div>
+  `;
+
+  const mailOptions = {
+    from: `roundmates <${GMAIL_USER}>`,
+    to: user.email,
+    subject: `Reset your password`,
+    // Plain-text fallback for clients that block HTML.
+    text:
+      `Hi ${user.firstName},\n\n` +
+      `We received a request to reset your roundmates password. ` +
+      `Open the link below to choose a new one. This link expires in 1 hour.\n\n` +
+      `Reset here: ${resetUrl}\n\n` +
+      `If you didn't request this, you can safely ignore this email.\n\n` +
+      `Your roundmates team`,
+    html,
+  };
+
+  return transporter.sendMail(mailOptions);
+}
+
 // Sends an email to the host when a non-host disputes one of their rounds.
 //
 // host     — User document of the host (needs .email, .firstName)

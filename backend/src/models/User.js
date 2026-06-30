@@ -63,6 +63,12 @@ const userSchema = new mongoose.Schema(
     stripeCustomerId: {
       type: String,
     },
+    resetPasswordToken: {
+      type: String,
+    },
+    resetPasswordTokenExpires: {
+      type: Date,
+    },
   },
   { timestamps: true },
 );

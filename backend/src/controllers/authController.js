@@ -1,10 +1,11 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { serialize } from "cookie";
 
 import User from "../models/User.js";
 import Plan from "../models/Payment/Plan.js";
-import { JWT_SECRET, TOKEN_EXPIRES_IN } from "../config.js";
+import { FRONTEND_URL, JWT_SECRET, TOKEN_EXPIRES_IN } from "../config.js";
 import Subscription from "../models/Payment/Subscription.js";
 import {
   validateName,
@@ -12,6 +13,7 @@ import {
   validatePhoneNr,
   validatePassword,
 } from "../utils/validators.js";
+import { sendResetPasswordEmail } from "../services/emailService.js";
 
 export async function login(req, res) {
   try {
@@ -136,6 +138,90 @@ export async function register(req, res) {
     }
 
     res.status(500).json({ message: error.message });
+  }
+}
+
+export async function forgotPassword(req, res) {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res
+        .status(400)
+        .json({ message: "Email address was not provided." });
+    }
+
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.status(200).json({
+        message:
+          "If the account exists, an email with the reset link has been sent",
+      });
+    }
+
+    const resetToken = crypto.randomBytes(32).toString("hex");
+    user.resetPasswordToken = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+    user.resetPasswordTokenExpires = new Date(Date.now() + 60 * 60 * 1000);
+
+    await user.save();
+
+    const resetUrl = `${FRONTEND_URL}/reset-password?token=${resetToken}`;
+
+    await sendResetPasswordEmail(user, resetUrl);
+    return res.status(200).json({
+      message:
+        "If the account exists, an email with the reset link has been sent",
+    });
+  } catch {
+    res.status(500).json({ message: "Internal Server error" });
+  }
+}
+
+export async function resetPassword(req, res) {
+  try {
+    const { token, password } = req.body;
+
+    if (!token) {
+      return res.status(400).json({ message: "Reset token was not provided." });
+    }
+
+    if (!password) {
+      return res
+        .status(400)
+        .json({ message: "New Password was not provided." });
+    }
+
+    const inputError = validatePassword(password);
+    if (inputError) {
+      return res.status(400).json({ message: inputError });
+    }
+
+    const hash = crypto.createHash("sha256").update(token).digest("hex");
+
+    const user = await User.findOne({
+      resetPasswordToken: hash,
+      resetPasswordTokenExpires: { $gt: new Date() },
+    });
+
+    if (!user) {
+      return res
+        .status(400)
+        .json({ message: "Reset Link is invalid or has expired" });
+    }
+
+    user.password = await bcrypt.hash(password, 10);
+    user.resetPasswordToken = undefined;
+    user.resetPasswordTokenExpires = undefined;
+
+    await user.save();
+
+    return res.status(200).json({ message: "Password successfully updated" });
+  } catch {
+    return res.status(500).json({ message: "Internal Server Error" });
   }
 }
 

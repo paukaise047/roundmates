@@ -16,10 +16,6 @@ import { getHostEligibility as computeHostEligibility } from "../services/hostLi
 // otherwise populate throws "Schema hasn't been registered for model ...".
 import Spot from "../models/Spot.js";
 
-// Team is referenced by name in getMyGames' rounds populate below. Importing it
-// registers the model with Mongoose (same reason as the Spot import above).
-import Team from "../models/Team.js";
-
 // Center of Munich. We only show landing-page games whose spot is close to here.
 const MUNICH_CENTER = { latitude: 48.137, longitude: 11.575 };
 // How far (in km) a spot may be from the center to still count as "in Munich".
