@@ -223,6 +223,7 @@ export async function getOpenGames(req, res) {
           gameType: session.gameType,
           minElo: session.minElo,
           maxElo: session.maxElo,
+          proOnly: session.proOnly,
           spot: session.spot,
           players: allParticipants
             .filter((p) => p.user) // skip players whose user was deleted
@@ -425,6 +426,17 @@ export async function joinGame(req, res) {
     });
     if (existing) {
       return res.status(400).json({ message: "You are already in this game." });
+    }
+
+    // Pro-only games can only be joined by Premium members. We reuse the same
+    // premium check the host limit uses, so the rule lives in one place.
+    if (session.proOnly) {
+      const { isPremium } = await computeHostEligibility(req.userId);
+      if (!isPremium) {
+        return res.status(403).json({
+          message: "This is a Pro-only game. Upgrade to Premium to join.",
+        });
+      }
     }
 
     // 400 if the game is full. A game holds 4 players.
