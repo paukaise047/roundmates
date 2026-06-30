@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { GMAIL_USER, GMAIL_APP_PASSWORD, FRONTEND_URL } from "../config.js";
+import { GMAIL_USER, GMAIL_APP_PASSWORD } from "../config.js";
 
 // nodemailer.createTransport() sets up the connection to Gmail's SMTP server.
 // 'service: gmail' is a shorthand — nodemailer knows Gmail's host and port.
@@ -105,16 +105,13 @@ export async function sendDropoutNotification(
   );
 }
 
-// Sends an email to a user when someone sends them a friend request. The email
-// has a button linking to the friends page, where the request can be accepted.
+// Sends an email to a user when someone sends them a friend request. This is a
+// plain notification only — it tells the recipient about the request but does
+// not link back to the platform.
 //
 // recipient — the User who received the request (needs .email, .firstName)
 // requester — the User who sent the request (needs .firstName, .lastName)
 export async function sendFriendRequestNotification(recipient, requester) {
-  // Where the "View request" button sends the user. The friends page loads the
-  // incoming requests on its own when it opens, so no extra anchor is needed.
-  const friendsUrl = `${FRONTEND_URL}/friends`;
-
   // Inline CSS only — email clients strip <style> tags and external stylesheets.
   const html = `
     <div style="background-color:#F8FAF9;padding:40px 16px;font-family:'Inter',Arial,sans-serif;">
@@ -129,18 +126,8 @@ export async function sendFriendRequestNotification(recipient, requester) {
         <div style="padding:28px 32px;">
           <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${recipient.firstName},</p>
 
-          <p style="margin:0 0 24px;font-size:15px;color:#1a201d;line-height:1.6;">
+          <p style="margin:0;font-size:15px;color:#1a201d;line-height:1.6;">
             <strong>${requester.firstName} ${requester.lastName}</strong> sent you a friend request on roundmates.
-          </p>
-
-          <!-- Call-to-action button. We style an <a> as a button because many
-               email clients do not support <button>. -->
-          <a href="${friendsUrl}" style="display:inline-block;background-color:#1d4436;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 24px;border-radius:8px;">
-            View request
-          </a>
-
-          <p style="margin:24px 0 0;font-size:13px;color:#5b6b64;line-height:1.6;">
-            Or open this link: <a href="${friendsUrl}" style="color:#1d4436;">${friendsUrl}</a>
           </p>
         </div>
 
@@ -161,7 +148,6 @@ export async function sendFriendRequestNotification(recipient, requester) {
     text:
       `Hi ${recipient.firstName},\n\n` +
       `${requester.firstName} ${requester.lastName} sent you a friend request on roundmates.\n\n` +
-      `View it here: ${friendsUrl}\n\n` +
       `roundmates`,
     html,
   };

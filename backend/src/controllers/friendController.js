@@ -62,11 +62,10 @@ function summarizeRound(round, playerId) {
 // Returns the logged-in user's accepted friends, with each friend's current
 // ELO, their latest ELO change (for the trend arrow), and when they last
 // played (their "activity"). sort=active (default) lists most-recently-active
-// first; sort=elo lists friends whose ELO is closest to mine first ("Same ELO").
+// first; sort=elo lists friends from highest ELO to lowest.
 export async function getFriends(req, res) {
   try {
     const myId = req.userId;
-    const me = await User.findById(myId).select('elo');
 
     const friendships = await Friendship.find({
       status: 'accepted',
@@ -99,8 +98,8 @@ export async function getFriends(req, res) {
     );
 
     if (req.query.sort === 'elo') {
-      // Closest ELO to mine first.
-      friends.sort((a, b) => Math.abs(a.elo - me.elo) - Math.abs(b.elo - me.elo));
+      // Highest ELO first, lowest last (descending).
+      friends.sort((a, b) => b.elo - a.elo);
     } else {
       // Most recently active first. Friends who never played (null) sort last
       // because we treat their time as 0.
@@ -312,27 +311,43 @@ export async function getFriendGames(req, res) {
   }
 }
 
-// GET /api/friends/recent-opponents
-// Returns players the logged-in user recently played against and is not already
-// connected to (no friendship and no pending request). Used by the "Add" list.
-export async function getRecentOpponents(req, res) {
+// GET /api/friends/recently-played-with
+// Returns the other players (teammates and opponents) from the logged-in user's
+// last 10 games whom they are not already connected to (no friendship and no
+// pending request). Used by the "Add" list.
+export async function getRecentlyPlayedWith(req, res) {
   try {
     const myId = req.userId;
-    const rounds = await getRecentRounds(myId, 10);
 
-    // Collect opposing-team players. A Map keyed by user id keeps each opponent
-    // once; because rounds are newest-first, the first time we see someone is
-    // their most recent game against me, so we keep that "when".
+    // My confirmed rounds, newest first. A game (GameSession) has several rounds,
+    // so we scan well past 10 to comfortably cover the last 10 games. (At our
+    // scale 150 is plenty; if someone had far more rounds than that, a very old
+    // game could be missed, which is fine for the demo.)
+    const rounds = await getRecentRounds(myId, 150);
+
+    // The 10 most recent distinct games these rounds belong to. We push each new
+    // game id in the order we meet it (rounds are newest-first), then keep the
+    // first 10 in a Set for fast lookup below.
+    const gameIds = [];
+    for (const round of rounds) {
+      const gameId = String(round.gameSession?._id);
+      if (gameId && !gameIds.includes(gameId)) gameIds.push(gameId);
+    }
+    const recentGames = new Set(gameIds.slice(0, 10));
+
+    // Collect every OTHER player from rounds in those games — both teams, so
+    // teammates count too, not just opponents. A Map keyed by user id keeps each
+    // person once; because rounds are newest-first, the first time we see someone
+    // is the most recent game we shared, so we keep that "when".
     const seen = new Map();
     for (const round of rounds) {
-      const myTeam = round.teams.find((t) => t.players.some((p) => sameId(p._id, myId)));
-      const otherTeam = round.teams.find((t) => t !== myTeam);
-      if (!myTeam || !otherTeam) continue;
-
-      for (const player of otherTeam.players) {
-        if (sameId(player._id, myId)) continue;
-        if (!seen.has(String(player._id))) {
-          seen.set(String(player._id), { user: player, when: round.confirmedAt });
+      if (!recentGames.has(String(round.gameSession?._id))) continue;
+      for (const team of round.teams) {
+        for (const player of team.players) {
+          if (sameId(player._id, myId)) continue;
+          if (!seen.has(String(player._id))) {
+            seen.set(String(player._id), { user: player, when: round.confirmedAt });
+          }
         }
       }
     }
@@ -345,7 +360,7 @@ export async function getRecentOpponents(req, res) {
       excluded.add(String(f.recipient));
     }
 
-    const opponents = [...seen.values()]
+    const players = [...seen.values()]
       .filter((o) => !excluded.has(String(o.user._id)))
       // Most recent game first. new Date(...) turns the stored date into a
       // timestamp; subtracting gives a positive number when b is newer, which
@@ -359,8 +374,8 @@ export async function getRecentOpponents(req, res) {
         when: o.when,
       }));
 
-    res.status(200).json(opponents);
+    res.status(200).json(players);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to load recent opponents', error: error.message });
+    res.status(500).json({ message: 'Failed to load recently played with', error: error.message });
   }
 }

@@ -116,12 +116,19 @@ export async function searchUsers(req, res) {
     // Build the database filter step by step. Always exclude myself ($ne).
     const filter = { _id: { $ne: myId } };
 
-    if (q) {
-      // Escape regex special characters so a user typing "." or "*" can't break
-      // the pattern. $& in the replacement means "the matched character".
-      const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const pattern = new RegExp(safe, "i"); // "i" = case-insensitive
-      filter.$or = [{ firstName: pattern }, { lastName: pattern }];
+    if (q && q.trim()) {
+      // Split the query into words so a full name like "Joshua Eins" matches the
+      // first name "Joshua" and the last name "Eins". \s+ splits on any run of
+      // whitespace. Each word must appear in either the first or last name, so we
+      // combine the per-word conditions with $and.
+      const words = q.trim().split(/\s+/);
+      filter.$and = words.map((word) => {
+        // Escape regex special characters so a user typing "." or "*" can't break
+        // the pattern. $& in the replacement means "the matched character".
+        const safe = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pattern = new RegExp(safe, "i"); // "i" = case-insensitive
+        return { $or: [{ firstName: pattern }, { lastName: pattern }] };
+      });
     }
 
     if (minElo || maxElo) {

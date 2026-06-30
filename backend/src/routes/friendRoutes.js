@@ -7,14 +7,14 @@ import {
   declineRequest,
   removeFriend,
   getFriendGames,
-  getRecentOpponents,
+  getRecentlyPlayedWith,
 } from '../controllers/friendController.js';
 import requireAuth from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 // IMPORTANT: order matters. Express matches routes top to bottom, so the fixed
-// paths ("/requests", "/recent-opponents") must come BEFORE the dynamic
+// paths ("/requests", "/recently-played-with") must come BEFORE the dynamic
 // "/:userId" routes. Otherwise "/requests" would be read as a userId.
 
 // GET /api/friends — list my accepted friends (?sort=active|elo)
@@ -32,8 +32,8 @@ router.post('/requests/:id/accept', requireAuth, acceptRequest);
 // DELETE /api/friends/requests/:id — decline (recipient) or cancel (requester)
 router.delete('/requests/:id', requireAuth, declineRequest);
 
-// GET /api/friends/recent-opponents — players I recently played but am not connected to
-router.get('/recent-opponents', requireAuth, getRecentOpponents);
+// GET /api/friends/recently-played-with — other players from my last 10 games I am not connected to
+router.get('/recently-played-with', requireAuth, getRecentlyPlayedWith);
 
 // GET /api/friends/:userId/games — a friend's recent games + head-to-head
 router.get('/:userId/games', requireAuth, getFriendGames);
