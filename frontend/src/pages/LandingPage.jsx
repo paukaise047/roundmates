@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Banner from "../components/landing/Banner";
 import LiveGames from "../components/landing/LiveGames";
 import Feature from "../components/landing/Feature";
@@ -7,6 +8,7 @@ import ResultCard from "../components/games/ResultCard";
 import FriendRequests from "../components/friends/FriendRequests";
 import HowItWorks from "../components/landing/HowItWorks";
 import CtaSection from "../components/landing/CtaSection";
+import { clearPendingAction } from "../lib/pendingAction";
 
 // Dummy profile photos for the showcase mocks. These are free placeholder
 // portraits from randomuser.me (just image URLs, not an npm package). The Avatar
@@ -85,6 +87,14 @@ const lostMatch = {
 };
 
 export default function LandingPage() {
+  // Landing is a fresh start: drop any leftover "join"/"host" intent so a plain
+  // "Get started" / "Log in" doesn't pop a game modal on Discover after login.
+  // LiveGames sets a new intent only on click and navigates away immediately,
+  // so this mount-time clear never clobbers a just-set one.
+  useEffect(() => {
+    clearPendingAction();
+  }, []);
+
   return (
     <main>
       <Banner />

@@ -32,3 +32,11 @@ export function takePendingAction() {
     return null;
   }
 }
+
+// Forget any saved action without acting on it. The Landing page calls this on
+// mount: arriving here fresh means there is no in-flight "join"/"host" intent,
+// so a generic entry afterwards (Get started, Log in) never resumes an old
+// game popup on Discover.
+export function clearPendingAction() {
+  sessionStorage.removeItem(KEY);
+}
