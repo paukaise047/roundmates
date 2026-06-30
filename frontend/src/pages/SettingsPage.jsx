@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import EditProfileModal from "../components/settingsComponents/EditProfileModal";
 import CancelSubscriptionModal from "../components/settingsComponents/CancelSubscriptionModal";
 import DeleteAccountModal from "../components/settingsComponents/DeleteAccountModal";
+import { useToast } from "../hooks/useToast";
 const premiumPlanNames = {
   monthly: "Premium Monthly Plan",
   yearly: "Premium Yearly Plan",
@@ -27,6 +28,7 @@ export default function SettingsPage() {
   const subscriptionCancelled = subscription?.cancelAtPeriodEnd;
 
   const navigate = useNavigate();
+  const showToast = useToast();
 
   const [plans, setPlans] = useState(null);
 
@@ -59,6 +61,7 @@ export default function SettingsPage() {
       if (!res.ok) {
         console.log(res.status);
         updateSubscription(previous); // roll back to the cancelled state
+        showToast("Could not resume subscription. Please try again.", false);
       }
     };
 

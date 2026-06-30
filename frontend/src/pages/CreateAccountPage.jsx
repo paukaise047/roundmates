@@ -8,6 +8,7 @@ import Modal from "../components/ui/Modal";
 
 import { API_BASE_URL } from "../config";
 import { useRefreshUser } from "../hooks/userHooks";
+import { useToast } from "../hooks/useToast";
 
 export default function CreateAccountPage() {
   const max_file_size = 5 * 1024 * 1024;
@@ -31,6 +32,7 @@ export default function CreateAccountPage() {
   const navigate = useNavigate();
 
   const refreshUser = useRefreshUser();
+  const showToast = useToast();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -52,7 +54,7 @@ export default function CreateAccountPage() {
 
       if (!rep.ok) {
         const body = await rep.json();
-        console.log({ message: body });
+        showToast(body.message, false);
         return;
       }
 

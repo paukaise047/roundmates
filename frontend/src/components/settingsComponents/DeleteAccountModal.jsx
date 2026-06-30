@@ -2,6 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import Modal from "../ui/Modal";
 import { BACKEND_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "../../hooks/useToast";
 
 // The "Delete Account" confirmation popup used on the Settings page.
 // Props:
@@ -10,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 
 export default function DeleteAccountModal({ open, onClose }) {
   const navigate = useNavigate();
+  const showToast = useToast();
   async function confirmDelete() {
     try {
       const res = await fetch(`${BACKEND_URL}/users/me`, {
@@ -23,6 +25,7 @@ export default function DeleteAccountModal({ open, onClose }) {
       navigate("/");
     } catch (error) {
       console.log(error.message);
+      showToast("Could not delete account. Please try again.", false);
     }
   }
   const footer = (

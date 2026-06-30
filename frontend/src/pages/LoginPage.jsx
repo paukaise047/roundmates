@@ -5,12 +5,14 @@ import Card from "../components/ui/Card";
 import TextField from "../components/ui/TextField";
 import Button from "../components/ui/Button";
 import { useRefreshUser } from "../hooks/userHooks";
+import { useToast } from "../hooks/useToast";
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const refreshUser = useRefreshUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const showToast = useToast();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -23,7 +25,8 @@ export default function LoginPage() {
       });
 
       if (!rep.ok) {
-        console.log("Login failed: ", rep.message);
+        const body = await rep.json();
+        showToast(body.message, false);
         return;
       }
 

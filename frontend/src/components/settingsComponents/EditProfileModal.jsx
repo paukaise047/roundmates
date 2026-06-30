@@ -3,6 +3,7 @@ import { Edit, Check, X } from "lucide-react";
 import Modal from "../ui/Modal";
 import { BACKEND_URL } from "../../config";
 import { useRefreshUser } from "../../hooks/userHooks";
+import { useToast } from "../../hooks/useToast";
 
 // The "Edit Profile" popup used on the Settings page.
 // Props:
@@ -13,6 +14,7 @@ import { useRefreshUser } from "../../hooks/userHooks";
 // currently being edited inside this modal — the parent does not need them.
 export default function EditProfileModal({ open, onClose, user }) {
   const refreshUser = useRefreshUser();
+  const showToast = useToast();
   const [edit, setEdit] = useState("");
 
   const [firstName, setFirstName] = useState("");
@@ -72,7 +74,8 @@ export default function EditProfileModal({ open, onClose, user }) {
     });
 
     if (!res.ok) {
-      console.log(await res.json());
+      const data = await res.json();
+      showToast(data.message || "Could not save changes.", false);
       return;
     }
     refreshUser();

@@ -2,6 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import Modal from "../ui/Modal";
 import { BACKEND_URL } from "../../config";
 import { useUpdateSubscription } from "../../hooks/userHooks";
+import { useToast } from "../../hooks/useToast";
 
 // The "Cancel Subscription" confirmation popup used on the Settings page.
 // Props:
@@ -14,6 +15,7 @@ export default function CancelSubscriptionModal({
   subscription,
 }) {
   const updateSubscription = useUpdateSubscription();
+  const showToast = useToast();
 
   // Format the end date the same way the Settings page does.
   // Optional chaining (?.) guards against subscription being null on an odd
@@ -44,6 +46,7 @@ export default function CancelSubscriptionModal({
       if (!res.ok) {
         console.log(res.status);
         updateSubscription(previous); // roll back to the active state
+        showToast("Could not cancel subscription. Please try again.", false);
       }
     };
 
