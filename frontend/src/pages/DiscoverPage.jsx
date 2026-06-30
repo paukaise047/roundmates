@@ -38,6 +38,9 @@ function toCardProps(game) {
     host: host
       ? { initials: initials(host), name: `${host.firstName} ${host.lastName}`, src: pictureUrl(host.id) }
       : { initials: '?', name: 'Unknown host' },
+    // True when the host marked this game as Premium-members-only. The card
+    // shows a "Pro only" badge and (for non-Pro users) blocks joining.
+    proOnly: game.proOnly,
   }
 }
 

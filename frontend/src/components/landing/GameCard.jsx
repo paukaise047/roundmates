@@ -1,7 +1,7 @@
 import Avatar from '../ui/Avatar'
 import { formatDistance } from '../../lib/location'
 
-export default function GameCard({ title, time, eloRange, total, players, bringing, host, distanceKm = null, blurPlayers = false, onJoin }) {
+export default function GameCard({ title, time, eloRange, total, players, bringing, host, distanceKm = null, blurPlayers = false, onJoin, proOnly = false }) {
   const slotsOpen = total - players.length
 
   const emptySlots = Array.from({ length: slotsOpen }, (_, index) => index)
@@ -23,11 +23,21 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
               </p>
             )}
           </div>
-          {/* Only show the ELO chip if this game has a range. */}
-          {eloRange && (
-            <span className="text-xs font-medium text-green-dark bg-green-soft py-1 px-2.25 rounded-full whitespace-nowrap">
-              ELO {eloRange}
-            </span>
+          {/* Top-right chips, stacked: the "Pro only" badge (when the host made
+              this a Premium-only game) and the ELO range (Elo games only). */}
+          {(proOnly || eloRange) && (
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              {proOnly && (
+                <span className="text-xs font-bold text-gold bg-yellow py-1 px-2.25 rounded-full whitespace-nowrap">
+                  ★ Pro only
+                </span>
+              )}
+              {eloRange && (
+                <span className="text-xs font-medium text-green-dark bg-green-soft py-1 px-2.25 rounded-full whitespace-nowrap">
+                  ELO {eloRange}
+                </span>
+              )}
+            </div>
           )}
         </div>
 

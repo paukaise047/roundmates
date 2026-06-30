@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 // react-map-gl v8 splits its engines: the Mapbox map lives under /mapbox.
 // NavigationControl is the small +/− zoom button box.
 import Map, { NavigationControl } from 'react-map-gl/mapbox'
@@ -8,6 +9,8 @@ import { Calendar, Clock, MapPin } from 'lucide-react'
 import { API_BASE_URL, MAPBOX_TOKEN } from '../../config'
 import { initials, avatarColor } from '../../lib/games'
 import { useToast } from '../../hooks/useToast'
+import { useSubscription } from '../../hooks/userHooks'
+import { setPendingAction } from '../../lib/pendingAction'
 import Modal from '../ui/Modal'
 import Avatar from '../ui/Avatar'
 import Toggle from '../ui/Toggle'
@@ -45,6 +48,8 @@ function InfoField({ icon: Icon, children }) {
 export default function JoinGameModal({ open, onClose, game, blurPlayers = false, onJoined }) {
   // The shared toast popup, so we can confirm success or show an error.
   const showToast = useToast()
+  // The logged-in user's subscription, to tell Pro from Free.
+  const subscription = useSubscription()
   // The two interactive inputs in this modal.
   const [bringsSet, setBringsSet] = useState(false)
   const [shareNumber, setShareNumber] = useState(true)
@@ -52,6 +57,11 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
   // Nothing to render without a game. We return AFTER the hooks above so they
   // run in the same order on every render (the rules-of-hooks rule).
   if (!game) return null
+
+  // A Pro-only game can only be joined by a Pro (active Premium) member. For
+  // everyone else we replace the Join button with an upgrade link below.
+  const isPro = subscription?.tier === 'Premium' && subscription?.status === 'active'
+  const proLocked = game.proOnly && !isPro
 
   // "When" — the host stores one moment; we split it back into a date + a time
   // line for display. en-GB matches the rest of the app (see lib/games
@@ -129,26 +139,41 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             >
               Cancel
             </button>
-            {/* A disabled button fires no hover events, so its own title never
-                shows. We put the title (and the not-allowed cursor) on the
-                wrapping span and give the button `pointer-events-none` while
-                disabled, so the hover passes through to the span. */}
-            <span
-              title={canJoin ? undefined : 'You’re taking the last spot — switch on “I’m bringing a set” first'}
-              className={canJoin ? undefined : 'cursor-not-allowed'}
-            >
-              <button
-                onClick={handleJoin}
-                disabled={!canJoin}
-                className={`text-sm font-semibold py-2.5 px-6 rounded-full ${
-                  canJoin
-                    ? 'bg-green-dark text-white hover:opacity-90 cursor-pointer'
-                    : 'bg-border text-ink-muted pointer-events-none'
-                }`}
+            {/* Pro-only game and a non-Pro user: swap the Join button for a link
+                to the subscription page. Before leaving we remember which game
+                they wanted to join (sessionStorage, survives the Stripe round
+                trip), so DiscoverPage re-opens this game's Join modal once they
+                come back as a Pro member. */}
+            {proLocked ? (
+              <Link
+                to="/choose-subscription"
+                onClick={() => setPendingAction({ type: 'join', gameId: game.id })}
+                className="text-sm font-semibold py-2.5 px-6 rounded-full bg-yellow text-gold hover:opacity-90 cursor-pointer whitespace-nowrap"
               >
-                Join game →
-              </button>
-            </span>
+                🔒 Pro only
+              </Link>
+            ) : (
+              // A disabled button fires no hover events, so its own title never
+              // shows. We put the title (and the not-allowed cursor) on the
+              // wrapping span and give the button `pointer-events-none` while
+              // disabled, so the hover passes through to the span.
+              <span
+                title={canJoin ? undefined : 'You’re taking the last spot — switch on “I’m bringing a set” first'}
+                className={canJoin ? undefined : 'cursor-not-allowed'}
+              >
+                <button
+                  onClick={handleJoin}
+                  disabled={!canJoin}
+                  className={`text-sm font-semibold py-2.5 px-6 rounded-full ${
+                    canJoin
+                      ? 'bg-green-dark text-white hover:opacity-90 cursor-pointer'
+                      : 'bg-border text-ink-muted pointer-events-none'
+                  }`}
+                >
+                  Join game →
+                </button>
+              </span>
+            )}
           </div>
         </div>
       }
