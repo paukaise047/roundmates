@@ -60,7 +60,7 @@ function summarizeRound(round, playerId) {
 
 // GET /api/friends?sort=active|elo
 // Returns the logged-in user's accepted friends, with each friend's current
-// ELO, their latest ELO change (for the trend arrow), and when they last
+// ELO, their net ELO change this month (for the trend arrow), and when they last
 // played (their "activity"). sort=active (default) lists most-recently-active
 // first; sort=elo lists friends from highest ELO to lowest.
 export async function getFriends(req, res) {
@@ -74,24 +74,33 @@ export async function getFriends(req, res) {
       .populate('requester', 'firstName lastName elo')
       .populate('recipient', 'firstName lastName elo');
 
+    // The 1st of the current month, computed once and reused for every friend
+    // below. We only sum ELO changes recorded on or after this date.
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
     // For each friendship, the "other user" is whichever side is not me. Then
-    // load their last-active date and latest ELO change. Promise.all runs these
-    // per-friend lookups in parallel; fine for the small number of friends in a
-    // demo (a single aggregation could replace it if the user base grew).
+    // load their last-active date and this month's ELO change. Promise.all runs
+    // these per-friend lookups in parallel; fine for the small number of friends
+    // in a demo (a single aggregation could replace it if the user base grew).
     const friends = await Promise.all(
       friendships.map(async (f) => {
         const other = sameId(f.requester._id, myId) ? f.recipient : f.requester;
         const lastActive = await getLastActive(other._id);
-        const latest = await EloHistory.findOne({ user: other._id })
-          .sort({ createdAt: -1 })
-          .select('eloChange');
+
+        // Net ELO change so far this month: every change since the 1st, summed.
+        const monthEntries = await EloHistory.find({
+          user: other._id,
+          createdAt: { $gte: startOfMonth },
+        }).select('eloChange');
+        const eloThisMonth = monthEntries.reduce((sum, entry) => sum + entry.eloChange, 0);
 
         return {
           id: other._id,
           firstName: other.firstName,
           lastName: other.lastName,
           elo: other.elo,
-          eloDelta: latest ? latest.eloChange : 0,
+          eloThisMonth,
           lastActive,
         };
       })
@@ -286,15 +295,6 @@ export async function getFriendGames(req, res) {
     const games = recent.map((r) => summarizeRound(r, friendId)).filter(Boolean);
     const results = games.map((g) => g.result);
 
-    // "Games together": any round we both appeared in, whether as teammates or
-    // opponents. We pull more rounds (up to 50) so the count is not capped at the
-    // 5 shown above. This is just a count, not a win/loss record.
-    const friendRounds = await getRecentRounds(friendId, 50);
-    const together = friendRounds.filter((r) =>
-      r.teams.some((t) => t.players.some((p) => sameId(p._id, myId)))
-    );
-    const gamesTogether = together.length;
-
     // The friend's overall win rate across all their games (not just ours).
     const winRate = await getOverallWinRate(friendId);
 
@@ -303,7 +303,6 @@ export async function getFriendGames(req, res) {
       lastGameWhen: games[0]?.when ?? null,
       lastGamePlace: games[0]?.place ?? null,
       games,
-      gamesTogether,
       winRate,
     });
   } catch (error) {
