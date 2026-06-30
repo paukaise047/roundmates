@@ -157,7 +157,7 @@ export default function SettingsPage() {
                       <h2 className="text-left font-bold text-2xl">Free</h2>
                       <div className="bg-[#f0f0f0] rounded-full px-2 py-1">
                         <p className="text-ink-muted text-xs font-medium">
-                          current
+                          Current
                         </p>
                       </div>
                     </div>

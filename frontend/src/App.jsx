@@ -17,6 +17,8 @@ import SubscriptionLayout from "./layouts/SubscriptionLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import { UserProvider } from "./components/UserProvider";
 import { ToastProvider } from "./hooks/useToast";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 export default function App() {
   return (
@@ -38,6 +40,8 @@ export default function App() {
             <Route element={<SignUpLayout />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/create-account" element={<CreateAccountPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/terms" element={<TermsAndServicesPage />} />
             </Route>
             <Route element={<SubscriptionLayout />}>
