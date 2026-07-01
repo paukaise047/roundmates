@@ -161,6 +161,43 @@ export default function EnterResultsModal({
   // Host has disputed rounds that need correcting.
   const hasDisputed = isHost && rounds.some((r) => r.status === "Disputed");
 
+  // Spikeball score validation: checks if a single round's scores are valid.
+  // Rules: no ties, someone must reach 21, and if > 21 the gap must be exactly 2.
+  function isRoundValid(round) {
+    const a = Number(round.scoreA);
+    const b = Number(round.scoreB);
+    if (round.scoreA === '' || round.scoreB === '') return false;
+    if (a < 0 || b < 0) return false;
+    if (a === b) return false;
+    const maxScore = Math.max(a, b);
+    const minScore = Math.min(a, b);
+    if (maxScore < 21) return false;
+    if (maxScore === 21) return minScore <= 19;
+    return maxScore - minScore === 2;
+  }
+
+  // All players must be selected and all scores must follow Spikeball rules.
+  const allRoundsValid = rounds.every((round) => {
+    const playersChosen = round.aPlayer1 && round.aPlayer2 && round.bPlayer1 && round.bPlayer2;
+    return playersChosen && isRoundValid(round);
+  });
+
+  // Returns an error string for a single round, or null if valid.
+  function getRoundError(round) {
+    const a = Number(round.scoreA);
+    const b = Number(round.scoreB);
+    if (round.scoreA === '' || round.scoreB === '') return null;
+    if (a === 0 && b === 0) return null;
+    if (a < 0 || b < 0) return 'Scores cannot be negative.';
+    if (a === b) return 'Scores cannot be tied.';
+    const maxScore = Math.max(a, b);
+    const minScore = Math.min(a, b);
+    if (maxScore < 21) return 'At least one team must reach 21.';
+    if (maxScore === 21 && minScore > 19) return 'At 21 the gap must be at least 2.';
+    if (maxScore > 21 && (maxScore - minScore) !== 2) return 'Above 21 the gap must be exactly 2.';
+    return null;
+  }
+
   // The host is "waiting" while any round is still in its 24 h review window
   // (submitted, isDraft: false, status Pending). In that state the host cannot
   // edit — a disputed round only becomes correctable after its window closes.
@@ -197,7 +234,12 @@ export default function EnterResultsModal({
           )}
           <button
             onClick={() => saveToBackend(false)}
-            className="text-sm font-semibold py-2 px-5 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer"
+            disabled={!allRoundsValid}
+            className={`text-sm font-semibold py-2 px-5 rounded-full text-white ${
+              allRoundsValid
+                ? 'bg-green-dark hover:opacity-90 cursor-pointer'
+                : 'bg-green-dark/40 cursor-not-allowed'
+            }`}
           >
             Enter results →
           </button>
@@ -253,22 +295,27 @@ export default function EnterResultsModal({
           // Find the real index in the full `rounds` array so onChange/onRemove
           // still update the correct round, even when we only show a subset.
           const index = rounds.indexOf(round);
+          const error = isHost ? getRoundError(round) : null;
           return (
-            <RoundCard
-              key={index}
-              round={round}
-              roundNumber={round.roundNumber ?? index + 1}
-              players={players}
-              onChange={(field, value) => updateRound(index, field, value)}
-              onRemove={() => removeRound(index)}
-              readOnly={!isHost}
-              disabled={hostIsWaiting}
-              isDraft={round.isDraft}
-              status={round.status}
-              disputeCount={round.disputeCount}
-              myResponse={round.myResponse}
-              onDecline={() => toggleDispute(round.id, round.myResponse)}
-            />
+            <div key={index}>
+              <RoundCard
+                round={round}
+                roundNumber={round.roundNumber ?? index + 1}
+                players={players}
+                onChange={(field, value) => updateRound(index, field, value)}
+                onRemove={() => removeRound(index)}
+                readOnly={!isHost}
+                disabled={hostIsWaiting}
+                isDraft={round.isDraft}
+                status={round.status}
+                disputeCount={round.disputeCount}
+                myResponse={round.myResponse}
+                onDecline={() => toggleDispute(round.id, round.myResponse)}
+              />
+              {error && (
+                <p className="text-xs text-red-600 mt-1 ml-1">{error}</p>
+              )}
+            </div>
           );
         })}
 
