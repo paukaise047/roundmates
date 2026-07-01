@@ -6,6 +6,7 @@ import User from "../models/User.js";
 import {
   autoConfirmExpiredRounds,
   markNoResultsGames,
+  deleteExpiredOpenGames,
 } from "../services/gameProgress.js";
 import EloHistory from "../models/EloHistory.js";
 import leaveGameById from "../services/leaveGame.js";
@@ -55,6 +56,8 @@ export async function getMyGames(req, res) {
     await autoConfirmExpiredRounds();
     // Mark Full games where the host missed the results deadline.
     await markNoResultsGames();
+    // Delete games that never filled up before their scheduled start time.
+    await deleteExpiredOpenGames();
 
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
