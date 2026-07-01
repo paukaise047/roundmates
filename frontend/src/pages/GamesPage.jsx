@@ -235,18 +235,22 @@ export default function GamesPage() {
     return distanceInKm(userLocation, game.spot);
   }
 
-  // Return a copy of the games sorted nearest-first. Games we can't measure
-  // (no distance) go to the end. We copy with [...list] so we don't mutate the
-  // original array, and .sort's callback returns a negative/0/positive number to
-  // say whether a comes before, equal to, or after b.
-  function sortByDistance(list) {
-    return [...list].sort((a, b) => {
-      const distA = gameDistance(a);
-      const distB = gameDistance(b);
-      if (distA === null) return 1; // a has no distance → put it after b
-      if (distB === null) return -1; // b has no distance → put it after a
-      return distA - distB; // both known → the closer one comes first
-    });
+  // Return a copy of the games sorted by how close their start time is to right
+  // now, closest first. Each section is entirely in the future (Upcoming) or
+  // entirely in the past (Live, In review, Past), so this one rule gives the
+  // order we want everywhere: soonest-first for upcoming games, most-recent-first
+  // for past ones. We read `now` ONCE here — calling new Date() inside the
+  // comparator would let "now" drift between its many calls and break the order.
+  // [...list] copies so we don't mutate state; Math.abs turns each signed time
+  // gap into a distance, and subtracting the two distances orders the closer one
+  // first (negative → a is closer → a comes before b).
+  function sortByTime(list) {
+    const now = new Date();
+    return [...list].sort(
+      (a, b) =>
+        Math.abs(new Date(a.scheduledAt) - now) -
+        Math.abs(new Date(b.scheduledAt) - now),
+    );
   }
 
   if (loading) {
@@ -274,20 +278,25 @@ export default function GamesPage() {
   // Games whose results are submitted (still in their 24 h review window) or
   // were disputed get their own "In review" section — they are no longer live
   // or upcoming, but not finished either. Sorted newest game first.
-  const reviewGames = openGames
-    .filter((game) => game.resultsPending || game.hasDisputedRounds)
-    .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
+  const reviewGames = sortByTime(
+    openGames.filter((game) => game.resultsPending || game.hasDisputedRounds),
+  );
   const activeGames = openGames.filter(
     (game) => !game.resultsPending && !game.hasDisputedRounds,
   );
-  // Live and upcoming games are sorted nearest-first using the user's location.
-  const liveGames = sortByDistance(
+  // Sorted closest-to-now first: the soonest upcoming game and the most recently
+  // started live game each sit at the top of their section.
+  const liveGames = sortByTime(
     activeGames.filter((game) => isLiveNow(game.scheduledAt)),
   );
-  const upcomingGames = sortByDistance(
+  const upcomingGames = sortByTime(
     activeGames.filter((game) => !isLiveNow(game.scheduledAt)),
   );
-  const pastGames = games.filter((game) => game.status === "Finished");
+  // Past games are all before now, so closest-to-now first means most-recent
+  // first (the newest finished game at the top).
+  const pastGames = sortByTime(
+    games.filter((game) => game.status === "Finished"),
+  );
 
   return (
     <div className="max-w-content mx-auto px-6 py-12">
