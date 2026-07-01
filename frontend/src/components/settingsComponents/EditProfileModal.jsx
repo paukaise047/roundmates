@@ -139,7 +139,7 @@ export default function EditProfileModal({ open, onClose, user }) {
 
           {edit !== "firstName" && (
             <button
-              className="flex items-center justify-start pl-4 w-56 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+              className="flex items-center justify-start pl-4 w-56 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
               onClick={() => changeEdit("firstName")}
             >
               <Edit className="mr-2 w-4 h-4" />
@@ -150,14 +150,14 @@ export default function EditProfileModal({ open, onClose, user }) {
           {edit === "firstName" && (
             <div className="flex gap-x-2 w-56">
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={saveSetting}
               >
                 <Check className="mr-2 w-4 h-4" />
                 Save
               </button>
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={() => changeEdit("")}
               >
                 <X className="mr-2 w-4 h-4" />
@@ -178,7 +178,7 @@ export default function EditProfileModal({ open, onClose, user }) {
 
           {edit !== "lastName" && (
             <button
-              className="flex items-center justify-start pl-4 w-56 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+              className="flex items-center justify-start pl-4 w-56 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
               onClick={() => changeEdit("lastName")}
             >
               <Edit className="mr-2 w-4 h-4" />
@@ -189,14 +189,14 @@ export default function EditProfileModal({ open, onClose, user }) {
           {edit === "lastName" && (
             <div className="flex gap-x-2 w-56">
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={saveSetting}
               >
                 <Check className="mr-2 w-4 h-4" />
                 Save
               </button>
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={() => changeEdit("")}
               >
                 <X className="mr-2 w-4 h-4" />
@@ -217,7 +217,7 @@ export default function EditProfileModal({ open, onClose, user }) {
 
           {edit !== "email" && (
             <button
-              className="flex items-center justify-start pl-4 w-56 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+              className="flex items-center justify-start pl-4 w-56 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
               onClick={() => changeEdit("email")}
             >
               <Edit className="mr-2 w-4 h-4" />
@@ -228,14 +228,14 @@ export default function EditProfileModal({ open, onClose, user }) {
           {edit === "email" && (
             <div className="flex gap-x-2 w-56">
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={saveSetting}
               >
                 <Check className="mr-2 w-4 h-4" />
                 Save
               </button>
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={() => changeEdit("")}
               >
                 <X className="mr-2 w-4 h-4" />
@@ -256,7 +256,7 @@ export default function EditProfileModal({ open, onClose, user }) {
 
           {edit !== "phoneNr" && (
             <button
-              className="flex items-center justify-start pl-4 w-56 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+              className="flex items-center justify-start pl-4 w-56 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
               onClick={() => changeEdit("phoneNr")}
             >
               <Edit className="mr-2 w-4 h-4" />
@@ -267,14 +267,14 @@ export default function EditProfileModal({ open, onClose, user }) {
           {edit === "phoneNr" && (
             <div className="flex gap-x-2 w-56">
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={saveSetting}
               >
                 <Check className="mr-2 w-4 h-4" />
                 Save
               </button>
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={() => changeEdit("")}
               >
                 <X className="mr-2 w-4 h-4" />
@@ -330,7 +330,7 @@ export default function EditProfileModal({ open, onClose, user }) {
 
           {edit !== "password" && (
             <button
-              className="flex items-center justify-start pl-4 w-56 h-11 self-center text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+              className="flex items-center justify-start pl-4 w-56 h-11 self-center text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
               onClick={() => changeEdit("password")}
             >
               <Edit className="mr-2 w-4 h-4" />
@@ -341,14 +341,14 @@ export default function EditProfileModal({ open, onClose, user }) {
           {edit === "password" && (
             <div className="flex gap-x-2 w-56 self-center">
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-green-dark text-sm border-green-dark border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={savePassword}
               >
                 <Check className="mr-2 w-4 h-4" />
                 Save
               </button>
               <button
-                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl"
+                className="flex flex-1 items-center justify-start pl-4 h-11 text-loss text-sm border-loss border-2 rounded-2xl hover:opacity-90 cursor-pointer"
                 onClick={() => changeEdit("")}
               >
                 <X className="mr-2 w-4 h-4" />
