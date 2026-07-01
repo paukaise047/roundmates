@@ -70,6 +70,10 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
   const dateLabel = when.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
   const timeLabel = when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
+  // ELO range string for Elo games ("950–1250"), or null for Casual games —
+  // same shape the game cards use.
+  const eloRange = game.gameType === 'Elo' ? `${game.minElo}–${game.maxElo}` : null
+
   // Players already in the game, and how many empty seats are left.
   const joined = game.players.length
   const openSlots = MAX_PLAYERS - joined
@@ -235,28 +239,44 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
               <span className="text-ink-muted"> · {openSlots} slot{openSlots === 1 ? '' : 's'} open</span>
             </p>
 
-            {/* Stacked player avatars + one dashed "+" per open seat.
-                -space-x-2 pulls each avatar 8px over the previous one. */}
-            <div className="flex items-center mt-3 -space-x-2">
-              {game.players.map((player) => (
-                <Avatar
-                  key={player.id}
-                  size={40}
-                  initials={initials(player)}
-                  color={avatarColor(player.id)}
-                  // Public picture endpoint; Avatar blurs it on the landing page.
-                  src={`${API_BASE_URL}/api/users/${player.id}/picture`}
-                  blur={blurPlayers}
-                />
-              ))}
-              {emptySlots.map((index) => (
-                <span
-                  key={index}
-                  className="w-10 h-10 rounded-full border-2 border-dashed border-border bg-page text-ink-muted inline-flex items-center justify-center text-base"
-                >
-                  +
+            {/* Avatars on the left, the game-type tag on the right. */}
+            <div className="flex items-center justify-between mt-3">
+              {/* Stacked player avatars + one dashed "+" per open seat.
+                  -space-x-2 pulls each avatar 8px over the previous one. */}
+              <div className="flex items-center -space-x-2">
+                {game.players.map((player) => (
+                  <Avatar
+                    key={player.id}
+                    size={40}
+                    initials={initials(player)}
+                    color={avatarColor(player.id)}
+                    // Public picture endpoint; Avatar blurs it on the landing page.
+                    src={`${API_BASE_URL}/api/users/${player.id}/picture`}
+                    blur={blurPlayers}
+                  />
+                ))}
+                {emptySlots.map((index) => (
+                  <span
+                    key={index}
+                    className="w-10 h-10 rounded-full border-2 border-dashed border-border bg-page text-ink-muted inline-flex items-center justify-center text-base"
+                  >
+                    +
+                  </span>
+                ))}
+              </div>
+
+              {/* Game-type tag: Elo games show their rating range, casual games a
+                  neutral pill. h-10 matches the 40px avatars; shrink-0 +
+                  inline-flex keep the pill full height and its text centered. */}
+              {game.gameType === 'Elo' ? (
+                <span className="shrink-0 inline-flex items-center h-10 px-4 rounded-full text-sm font-semibold bg-green-dark text-white">
+                  ELO {eloRange}
                 </span>
-              ))}
+              ) : (
+                <span className="shrink-0 inline-flex items-center h-10 px-4 rounded-full text-sm font-semibold bg-white text-ink-muted border border-border">
+                  Casual
+                </span>
+              )}
             </div>
 
             {/* "✓ … is bringing the set" — only when an existing player brings one. */}
