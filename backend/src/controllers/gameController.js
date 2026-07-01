@@ -483,6 +483,24 @@ export async function joinGame(req, res) {
       }
     }
 
+    // A game needs at least one set to be playable. If this join fills the game
+    // (this is the 4th and last player) and this player isn't bringing a set, we
+    // check whether anyone already in the game brings one. findOne returns the
+    // first matching participation or null, so !someoneBringsSet means "nobody in
+    // the game has a set yet" — in that case the last player must bring one.
+    if (count + 1 === 4 && bringsSet !== true) {
+      const someoneBringsSet = await GameParticipation.findOne({
+        gameSession: gameId,
+        bringsSet: true,
+      });
+      if (!someoneBringsSet) {
+        return res.status(400).json({
+          message:
+            "You're the last player to join and no one is bringing a set. Please bring a set to join this game.",
+        });
+      }
+    }
+
     // Add the player. Booleans are coerced with === true so a missing flag becomes
     // false (same approach as createGame). A joining player is never the host.
     await GameParticipation.create({
