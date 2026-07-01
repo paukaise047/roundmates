@@ -150,12 +150,10 @@ export default function ProfilePage() {
           <StatCard
             value={user?.elo ?? "—"}
             label="ELO rating"
-            tag="Elo-based"
           />
           <StatCard
             value={user?.peakElo ?? "—"}
             label="Peak ELO"
-            tag="Elo-based"
           />
           <StatCard value={gamesPlayed ?? "—"} label="Games played" />
           <StatCard
@@ -176,7 +174,6 @@ export default function ProfilePage() {
                   : "—"
               }
               label="ELO this month"
-              tag="Elo-based"
               isPro={isPro}
             />
             <StatCard
@@ -184,18 +181,20 @@ export default function ProfilePage() {
                 globalRankPercent != null ? `Top ${globalRankPercent}%` : "—"
               }
               label="Global Rank"
-              tag="Elo-based"
               isPro={isPro}
             />
             <StatCard
               value={winRate != null ? `${winRate}%` : "—"}
-              label="Win rate (confirmed rounds)"
+              label="Win rate"
+              info="Counts only confirmed rounds from ELO games."
               isPro={isPro}
             />
-            <StatCard 
-            value={winStreak ?? "—"} 
-            label="Win streak (confirmed rounds)" 
-            isPro={isPro} />
+            <StatCard
+              value={winStreak ?? "—"}
+              label="Win streak"
+              info="Counts only confirmed rounds from ELO games."
+              isPro={isPro}
+            />
           </div>
 
           {/* Overlay badge — only shown when user is not Pro */}

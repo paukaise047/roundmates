@@ -10,7 +10,7 @@ export default function RecentGameRow({ spot, time, eloChange }) {
       </div>
       {eloChange != null && (
         <span className={`text-sm font-bold ${eloChange >= 0 ? 'text-green-dark' : 'text-loss'}`}>
-          {eloChange >= 0 ? ` ${eloChange} ELO` : ` ${eloChange} ELO`}
+          {eloChange >= 0 ? `+${eloChange} ELO` : `${eloChange} ELO`}
         </span>
       )}
     </div>
