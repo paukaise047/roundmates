@@ -13,14 +13,13 @@ import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 // --- Small helpers that shape one backend game into what a card needs. ---
 
-// A game counts as "live" from 30 minutes before its start time onward.
-// Anything earlier than that is still "upcoming".
+// A game counts as "live" once the current time is at or past its start time.
+// Anything before that is still "upcoming".
 function isLiveNow(iso) {
   const start = new Date(iso);
   const now = new Date();
-  // 30 minutes expressed in milliseconds (getTime() is ms since 1970).
-  const liveFrom = start.getTime() - 30 * 60 * 1000;
-  return now.getTime() >= liveFrom;
+  // getTime() is ms since 1970, so this is true from scheduledAt onward.
+  return now.getTime() >= start.getTime();
 }
 
 // ELO range string for Elo games ("950–1250"), or null for Casual games.
