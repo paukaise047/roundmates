@@ -68,12 +68,16 @@ export async function getMyPremiumStats(req, res) {
     );
 
     // ── Win rate & win streak ──
-    // Load all confirmed rounds where the user played, together with teams
-    // and their players, so we can figure out which side the user was on.
-    const confirmedRounds = await Round.find({ status: "Confirmed" }).populate({
-      path: "teams",
-      populate: { path: "players", select: "_id" },
-    });
+    // Load all confirmed rounds where the user played, together with the game
+    // session (to read gameType) and the teams and their players (to figure
+    // out which side the user was on). Only ranked "Elo" games count towards
+    // win rate/streak, so we filter Casual games out in the loop below.
+    const confirmedRounds = await Round.find({ status: "Confirmed" })
+      .populate("gameSession")
+      .populate({
+        path: "teams",
+        populate: { path: "players", select: "_id" },
+      });
 
     let wins = 0;
     let losses = 0;
@@ -85,6 +89,9 @@ export async function getMyPremiumStats(req, res) {
     );
 
     for (const round of sorted) {
+      // Only ranked ELO games affect win rate/streak; skip Casual games.
+      if (round.gameSession?.gameType !== "Elo") continue;
+
       const teamA = round.teams.find((t) => t.side === "A");
       const teamB = round.teams.find((t) => t.side === "B");
       if (!teamA || !teamB) continue;
