@@ -117,6 +117,51 @@ export async function updateEmail(req, res) {
   }
 }
 
+// PUT /api/settings/update-profile-picture
+// Replaces the logged-in user's profile picture. The image is sent as
+// multipart/form-data under the field name "file" (same as registration),
+// and express-fileupload puts it on req.files.
+export async function updateProfilePicture(req, res) {
+  try {
+    // req.files is undefined when no file part was sent. Optional chaining
+    // (?.) short-circuits to undefined instead of throwing on req.files.file.
+    const file = req.files?.file;
+    if (!file) {
+      return res.status(400).json({ message: "No image was uploaded." });
+    }
+
+    const { data, mimetype, size } = file;
+
+    // Same rules as registration: only images, capped at 5 MB.
+    // mimetype looks like "image/png"; size is in bytes.
+    const MAX_PICTURE_SIZE = 5 * 1024 * 1024;
+    if (!mimetype.startsWith("image/")) {
+      return res
+        .status(400)
+        .json({ message: "Profile picture must be an image." });
+    }
+    if (size > MAX_PICTURE_SIZE) {
+      return res
+        .status(400)
+        .json({ message: "Profile picture must be 5 MB or smaller." });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.userId,
+      { profilePicture: { data: data, contentType: mimetype } },
+      { returnDocument: "after" },
+    );
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    res.status(200).json({ message: "Profile picture updated successfully." });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to update profile picture",
+      error: error.message,
+    });
+  }
+}
+
 // PUT /api/settings/update-password
 // Changes the logged-in user's password. The caller must prove they know the
 // current password before we accept a new one.

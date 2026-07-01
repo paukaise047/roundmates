@@ -5,6 +5,7 @@ import {
   updatePhoneNr,
   updateEmail,
   updatePassword,
+  updateProfilePicture,
 } from "../controllers/settingsController.js";
 import requireAuth from "../middleware/authMiddleware.js";
 
@@ -178,5 +179,39 @@ router.put("/update-email", requireAuth, updateEmail);
  *         description: Something went wrong while updating.
  */
 router.put("/update-password", requireAuth, updatePassword);
+
+/**
+ * @openapi
+ * /api/settings/update-profile-picture:
+ *   put:
+ *     summary: Replace the logged-in user's profile picture
+ *     description: Accepts an image (max 5 MB) sent as multipart/form-data under the field name "file" and stores it on the user.
+ *     tags:
+ *       - Settings
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: The profile picture was updated.
+ *       400:
+ *         description: No image was sent, the file is not an image, or it is larger than 5 MB.
+ *       401:
+ *         description: No session token was sent, or the token is invalid.
+ *       404:
+ *         description: The logged-in user was not found.
+ *       500:
+ *         description: Something went wrong while updating.
+ */
+router.put("/update-profile-picture", requireAuth, updateProfilePicture);
 
 export default router;
