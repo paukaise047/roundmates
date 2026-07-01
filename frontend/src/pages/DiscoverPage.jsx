@@ -314,7 +314,7 @@ export default function DiscoverPage() {
       {/* Header: title + result count on the left, "Host a game" on the right. */}
       <div className="flex justify-between items-start">
         <div>
-          <h1 className="text-3xl font-bold">Open games in Munich</h1>
+          <h1 className="text-3xl font-bold">Open games</h1>
           <p className="text-ink-muted mt-1">{visibleGames.length} games found near you</p>
         </div>
         {/* Host button + a limit line right under it. We show the limit as

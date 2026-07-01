@@ -7,6 +7,7 @@ import { formatDayTime, initials, avatarColor, pictureUrl } from "../lib/games";
 import { getCurrentLocation, distanceInKm } from "../lib/location";
 import MyGameCard from "../components/games/MyGameCard";
 import ResultCard from "../components/games/ResultCard";
+import GamesEmptyState from "../components/games/GamesEmptyState";
 import HostGameModal from "../components/games/HostGameModal";
 import EnterResultsModal from "../components/games/enter-results/EnterResultsModal";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
@@ -298,6 +299,13 @@ export default function GamesPage() {
     games.filter((game) => game.status === "Finished"),
   );
 
+  // Flags for the empty states below. "Active" = anything live, in review, or
+  // upcoming; "any" = that plus past games. When there's nothing active but the
+  // user has history, we show a slim prompt above Past games instead.
+  const hasActiveGames =
+    liveGames.length + reviewGames.length + upcomingGames.length > 0;
+  const hasAnyGames = hasActiveGames || pastGames.length > 0;
+
   return (
     <div className="max-w-content mx-auto px-6 py-12">
       {/* Header: title + subtitle on the left, "Host a game" on the right. */}
@@ -338,6 +346,14 @@ export default function GamesPage() {
           )}
         </div>
       </div>
+
+      {/* Nothing at all yet — the full two-card empty state. */}
+      {!hasAnyGames && (
+        <GamesEmptyState
+          onHost={() => setIsModalOpen(true)}
+          canHost={eligibility?.canHost}
+        />
+      )}
 
       {/* Live game(s) — dark green card(s). Hidden if there are none. */}
       {liveGames.length > 0 && (
@@ -424,6 +440,15 @@ export default function GamesPage() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* Nothing coming up but there is history — slim prompt above Past games. */}
+      {!hasActiveGames && pastGames.length > 0 && (
+        <GamesEmptyState
+          compact
+          onHost={() => setIsModalOpen(true)}
+          canHost={eligibility?.canHost}
+        />
       )}
 
       {/* Past games — 3-column grid of result cards. */}
