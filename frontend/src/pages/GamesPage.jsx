@@ -272,21 +272,18 @@ export default function GamesPage() {
   const openGames = games.filter(
     (game) => game.status === "Open" || game.status === "Full",
   );
-  // Games whose results are submitted (still in their 24 h review window) or
-  // were disputed get their own "In review" section — they are no longer live
-  // or upcoming, but not finished either. Sorted newest game first.
-  const reviewGames = openGames
-    .filter((game) => game.resultsPending || game.hasDisputedRounds)
+  // Games the host submitted results for sit in "InReview" until every round is
+  // settled. They get their own section — no longer live or upcoming, but not
+  // finished either. Sorted newest game first.
+  const reviewGames = games
+    .filter((game) => game.status === "InReview")
     .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
-  const activeGames = openGames.filter(
-    (game) => !game.resultsPending && !game.hasDisputedRounds,
-  );
   // Live and upcoming games are sorted nearest-first using the user's location.
   const liveGames = sortByDistance(
-    activeGames.filter((game) => isLiveNow(game.scheduledAt)),
+    openGames.filter((game) => isLiveNow(game.scheduledAt)),
   );
   const upcomingGames = sortByDistance(
-    activeGames.filter((game) => !isLiveNow(game.scheduledAt)),
+    openGames.filter((game) => !isLiveNow(game.scheduledAt)),
   );
   const pastGames = games.filter((game) => game.status === "Finished");
 
@@ -376,15 +373,7 @@ export default function GamesPage() {
                 players={withYouFlag(game.players, userId)}
                 spot={game.spot}
                 bringing={bringingText(game)}
-                actionLabel={
-                  game.isHost
-                    ? game.hasDisputedRounds
-                      ? "⚠ Correct disputed results"
-                      : "View results"
-                    : game.hasCorrectedRounds
-                      ? "Re-review results"
-                      : "Review results"
-                }
+                actionLabel={game.isHost ? "View results" : "Review results"}
                 onAction={() => setActiveGame(game)}
               />
             ))}

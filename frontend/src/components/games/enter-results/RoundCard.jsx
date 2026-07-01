@@ -9,7 +9,6 @@ import PlayerSelect from './PlayerSelect'
 //   onChange     — called with (field, value) when any field changes (host only)
 //   onRemove     — called when the trash button is clicked (host only)
 //   readOnly     — true for non-host: inputs are disabled, a Dispute button is shown instead of trash
-//   disputeCount — how often this round was disputed; > 0 means the host corrected it after a dispute
 //   myResponse   — the current user's own response: false = they disputed, true/null = not
 //   onDecline    — called when the non-host clicks Dispute
 
@@ -29,7 +28,7 @@ function teamLabel(round, players, tone) {
   return tone === 'a' ? 'Team A' : 'Team B'
 }
 
-export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, isDraft, status, disputeCount, myResponse, onDecline }) {
+export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, isDraft, status, myResponse, onDecline }) {
   // All 4 chosen player IDs — used to prevent picking the same player twice.
   const chosen = [round.aPlayer1, round.aPlayer2, round.bPlayer1, round.bPlayer2]
 
@@ -46,15 +45,6 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           <span className="text-xs font-bold tracking-wide text-ink-muted">
             Round {roundNumber}
           </span>
-          {/* Non-host hint: the host re-entered scores after a dispute, so the
-              player should look again. disputeCount > 0 means "corrected".
-              Hide it once the player has reacted (myResponse === false), so it
-              doesn't linger after they dispute the corrected round. */}
-          {readOnly && status === 'Pending' && disputeCount > 0 && myResponse !== false && (
-            <span className="bg-amber-100 text-amber-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
-              Host updated after dispute. Please review
-            </span>
-          )}
         </div>
         {readOnly ? (
           // Non-host: show status badge, their own "you disputed" state, or a

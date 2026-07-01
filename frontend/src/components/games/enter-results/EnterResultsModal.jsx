@@ -24,14 +24,13 @@ function emptyRound() {
 
 // The API returns rounds in a different shape than the form uses. This maps one
 // API round to the form fields (dropdowns + inputs) AND keeps the non-host's own
-// state (disputeCount, myResponse). Used everywhere we load rounds, so the
+// response (myResponse). Used everywhere we load rounds, so the
 // "you disputed" state survives reopening the modal.
 function mapApiRound(r) {
   return {
     id: r.id,
     isDraft: r.isDraft,
     status: r.status,
-    disputeCount: r.disputeCount,
     myResponse: r.myResponse,
     roundNumber: r.roundNumber,
     aPlayer1: r.teamA?.[0]?.id ?? "",
@@ -158,8 +157,9 @@ export default function EnterResultsModal({
     }
   }
 
-  // Host has disputed rounds that need correcting.
-  const hasDisputed = isHost && rounds.some((r) => r.status === "Disputed");
+  // Host has submitted the results once any round is no longer a draft. After
+  // that the results are final — the host can no longer edit or re-submit.
+  const hostSubmitted = isHost && rounds.some((r) => r.isDraft === false);
 
   // Spikeball score validation: checks if a single round's scores are valid.
   // Rules: no ties, someone must reach 21, and if > 21 the gap must be exactly 2.
@@ -213,10 +213,11 @@ export default function EnterResultsModal({
   const hostIsEditing =
     !isHost && !loadingRounds && rounds.every((r) => !r.id || r.isDraft);
 
-  // Host footer: save draft or submit all rounds.
+  // Host footer: save draft or submit all rounds. Only shown before the host
+  // has submitted — once results are final there is nothing left to save.
   const footer = (
     <div className="flex justify-end gap-3">
-      {isHost && !hostIsWaiting && (
+      {isHost && !hostSubmitted && (
         <>
           <button
             onClick={onClose}
@@ -224,14 +225,12 @@ export default function EnterResultsModal({
           >
             Cancel
           </button>
-          {!hasDisputed && (
-            <button
-              onClick={() => saveToBackend(true)}
-              className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer"
-            >
-              Save draft
-            </button>
-          )}
+          <button
+            onClick={() => saveToBackend(true)}
+            className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer"
+          >
+            Save draft
+          </button>
           <button
             onClick={() => saveToBackend(false)}
             disabled={!allRoundsValid}
@@ -277,24 +276,8 @@ export default function EnterResultsModal({
             The host is entering the results.
           </div>
         )}
-        {/* Host only: if any round was disputed, show a warning and only the
-            disputed rounds so the host can focus on correcting them. */}
-        {hasDisputed && (
-          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
-            One or more rounds were disputed. Please correct the scores below
-            and re-submit.
-          </div>
-        )}
 
-        {/* If there are disputed rounds (host view), only show those.
-            Otherwise show all rounds as usual. */}
-        {(hasDisputed
-          ? rounds.filter((r) => r.status === "Disputed")
-          : rounds
-        ).map((round) => {
-          // Find the real index in the full `rounds` array so onChange/onRemove
-          // still update the correct round, even when we only show a subset.
-          const index = rounds.indexOf(round);
+        {rounds.map((round, index) => {
           const error = isHost ? getRoundError(round) : null;
           return (
             <div key={index}>
@@ -305,10 +288,9 @@ export default function EnterResultsModal({
                 onChange={(field, value) => updateRound(index, field, value)}
                 onRemove={() => removeRound(index)}
                 readOnly={!isHost}
-                disabled={hostIsWaiting}
+                disabled={hostSubmitted}
                 isDraft={round.isDraft}
                 status={round.status}
-                disputeCount={round.disputeCount}
                 myResponse={round.myResponse}
                 onDecline={() => toggleDispute(round.id, round.myResponse)}
               />
@@ -319,12 +301,10 @@ export default function EnterResultsModal({
           );
         })}
 
-        {/* Host only: "Add round" hidden during dispute mode and while waiting
-            for non-hosts to respond — host should only correct the disputed
-            rounds, and cannot add new rounds while the review window is open. */}
+        {/* Host only: "Add round" is only available before the results are
+            submitted — afterwards the results are final. */}
         {isHost &&
-          !hostIsWaiting &&
-          !rounds.some((r) => r.status === "Disputed") && (
+          !hostSubmitted && (
             <button
               onClick={addRound}
               className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
