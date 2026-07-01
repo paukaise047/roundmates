@@ -25,14 +25,6 @@ export default function GamesEmptyState({ onHost, canHost, compact = false }) {
           >
             Discover games →
           </Link>
-          <button
-            type="button"
-            onClick={onHost}
-            disabled={!canHost}
-            className="rounded-lg bg-green-dark py-2.5 px-4 text-sm font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            + Host a game
-          </button>
         </div>
       </div>
     );

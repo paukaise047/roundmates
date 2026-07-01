@@ -53,7 +53,7 @@ const leaR = { id: "leaR", initials: "LR", color: "#3d8c73", src: "https://rando
 const claraJ = { id: "claraJ", initials: "CJ", color: "#c47f3d", src: "https://randomuser.me/api/portraits/women/28.jpg", name: "Clara J." };
 
 // Two past matches for the "Track your progress" section. Same shape as
-// toResultProps in GamesPage: your team is always on the right, and per-round
+// toResultProps in GamesPage: your team is always on the left, and per-round
 // ELO sums to the total. One overall win, one overall loss.
 const wonMatch = {
   place: "Englischer Garten",
@@ -63,8 +63,8 @@ const wonMatch = {
   losses: 0,
   eloDelta: 18,
   rounds: [
-    { number: 1, leftScore: 14, rightScore: 21, leftTeam: [timK, benK], rightTeam: [you, partner], eloDelta: 10, result: "win" },
-    { number: 2, leftScore: 18, rightScore: 21, leftTeam: [timK, benK], rightTeam: [you, partner], eloDelta: 8, result: "win" },
+    { number: 1, leftScore: 21, rightScore: 14, leftTeam: [you, partner], rightTeam: [timK, benK], eloDelta: 10, result: "win" },
+    { number: 2, leftScore: 21, rightScore: 18, leftTeam: [you, partner], rightTeam: [timK, benK], eloDelta: 8, result: "win" },
   ],
 };
 
@@ -76,9 +76,9 @@ const lostMatch = {
   losses: 2,
   eloDelta: -12,
   rounds: [
-    { number: 1, leftScore: 21, rightScore: 15, leftTeam: [leaR, claraJ], rightTeam: [you, partner], eloDelta: -9, result: "loss" },
-    { number: 2, leftScore: 17, rightScore: 21, leftTeam: [leaR, claraJ], rightTeam: [you, partner], eloDelta: 8, result: "win" },
-    { number: 3, leftScore: 21, rightScore: 19, leftTeam: [leaR, claraJ], rightTeam: [you, partner], eloDelta: -11, result: "loss" },
+    { number: 1, leftScore: 15, rightScore: 21, leftTeam: [you, partner], rightTeam: [leaR, claraJ], eloDelta: -9, result: "loss" },
+    { number: 2, leftScore: 21, rightScore: 17, leftTeam: [you, partner], rightTeam: [leaR, claraJ], eloDelta: 8, result: "win" },
+    { number: 3, leftScore: 19, rightScore: 21, leftTeam: [you, partner], rightTeam: [leaR, claraJ], eloDelta: -11, result: "loss" },
   ],
 };
 

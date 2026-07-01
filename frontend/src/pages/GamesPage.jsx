@@ -97,14 +97,14 @@ function toResultProps(game, userId) {
     const onTeamA = userOnTeam(round.teamA, userId);
     const onTeamB = userOnTeam(round.teamB, userId);
 
-    // Put the logged-in user's team on the RIGHT so it's always in the same
+    // Put the logged-in user's team on the LEFT so it's always in the same
     // place across rounds. When the user isn't in this round, keep the original
     // order (teamA left, teamB right).
     let leftTeam = round.teamA;
     let rightTeam = round.teamB;
     let leftScore = round.scoreTeamA;
     let rightScore = round.scoreTeamB;
-    if (onTeamA) {
+    if (onTeamB) {
       leftTeam = round.teamB;
       rightTeam = round.teamA;
       leftScore = round.scoreTeamB;
@@ -113,23 +113,32 @@ function toResultProps(game, userId) {
 
     // From the user's perspective: 'win' / 'loss' / null (tie, or the user
     // wasn't on either team in this round — e.g. they subbed out). Now that the
-    // user's team is on the right, rightScore is "your" score.
+    // user's team is on the left, leftScore is "your" score.
     let result = null;
     if (onTeamA || onTeamB) {
-      if (rightScore > leftScore) {
+      if (leftScore > rightScore) {
         result = "win";
         wins += 1;
-      } else if (rightScore < leftScore) {
+      } else if (leftScore < rightScore) {
         result = "loss";
         losses += 1;
       }
     }
 
+    // Show the logged-in user as the leftmost avatar on their (left) team. A
+    // stable sort keeps the other player in place; the user (if in this round)
+    // moves to the front.
+    const orderedLeftTeam = [...leftTeam].sort((a, b) => {
+      if (a.id === userId) return -1; // a is you → a goes first
+      if (b.id === userId) return 1; // b is you → b goes first
+      return 0; // neither is you → keep their order
+    });
+
     return {
       number: round.roundNumber,
       leftScore,
       rightScore,
-      leftTeam: leftTeam.map(toAvatar),
+      leftTeam: orderedLeftTeam.map(toAvatar),
       rightTeam: rightTeam.map(toAvatar),
       // ?? keeps a real 0 but turns null/undefined into null for the placeholder.
       eloDelta: round.eloChange ?? null,
