@@ -6,6 +6,7 @@ import User from "../models/User.js";
 import {
   autoConfirmExpiredRounds,
   markNoResultsGames,
+  deleteExpiredOpenGames,
 } from "../services/gameProgress.js";
 import EloHistory from "../models/EloHistory.js";
 import leaveGameById from "../services/leaveGame.js";
@@ -55,6 +56,8 @@ export async function getMyGames(req, res) {
     await autoConfirmExpiredRounds();
     // Mark Full games where the host missed the results deadline.
     await markNoResultsGames();
+    // Delete games that never filled up before their scheduled start time.
+    await deleteExpiredOpenGames();
 
     // 1. Find the current user's participations and pull in the linked
     //    GameSession, and inside each session pull in its Spot.
@@ -94,9 +97,14 @@ export async function getMyGames(req, res) {
           );
 
           // For Elo games: sum the user's ELO changes across all rounds of this
-          // game. For Casual games: null (no ELO is affected).
+          // game, and also remember each round's own change so we can attach it
+          // to that round below. For Casual games: eloChange stays null (no ELO
+          // is affected) and the per-round map stays empty.
           // We reuse the rounds array loaded above — no second DB query needed.
           let eloChange = null;
+          // Map keyed by round id (as a string) -> that round's eloChange for
+          // this user. A Map keeps lookups simple: eloChangeByRound.get(id).
+          const eloChangeByRound = new Map();
           if (session.gameType === "Elo") {
             const roundIds = rounds.map((r) => r._id);
             const history = await EloHistory.find({
@@ -108,6 +116,11 @@ export async function getMyGames(req, res) {
                 (sum, entry) => sum + entry.eloChange,
                 0,
               );
+              // One history entry per round for this user. String(entry.round)
+              // matches the String(round._id) key we look up further down.
+              history.forEach((entry) => {
+                eloChangeByRound.set(String(entry.round), entry.eloChange);
+              });
             }
           }
 
@@ -147,6 +160,11 @@ export async function getMyGames(req, res) {
               scoreTeamA: round.scoreTeamA,
               scoreTeamB: round.scoreTeamB,
               status: round.status,
+              // This user's ELO change for this one round. null for Casual
+              // games and for rounds with no history yet (e.g. drafts or
+              // rounds not confirmed). ?? null turns a missing Map lookup
+              // (undefined) into null so the JSON field is always present.
+              eloChange: eloChangeByRound.get(String(round._id)) ?? null,
               teamA: round.teams
                 .find((t) => t.side === "A")
                 ?.players.map((player) => ({
@@ -223,6 +241,7 @@ export async function getOpenGames(req, res) {
           gameType: session.gameType,
           minElo: session.minElo,
           maxElo: session.maxElo,
+          proOnly: session.proOnly,
           spot: session.spot,
           players: allParticipants
             .filter((p) => p.user) // skip players whose user was deleted
@@ -427,6 +446,17 @@ export async function joinGame(req, res) {
       return res.status(400).json({ message: "You are already in this game." });
     }
 
+    // Pro-only games can only be joined by Premium members. We reuse the same
+    // premium check the host limit uses, so the rule lives in one place.
+    if (session.proOnly) {
+      const { isPremium } = await computeHostEligibility(req.userId);
+      if (!isPremium) {
+        return res.status(403).json({
+          message: "This is a Pro-only game. Upgrade to Premium to join.",
+        });
+      }
+    }
+
     // 400 if the game is full. A game holds 4 players.
     const count = await GameParticipation.countDocuments({
       gameSession: gameId,
@@ -452,6 +482,24 @@ export async function joinGame(req, res) {
       if (user.elo > session.maxElo) {
         return res.status(400).json({
           message: `Your Elo (${user.elo}) is above this game's range (${session.minElo}–${session.maxElo}). Browse another game or host your own.`,
+        });
+      }
+    }
+
+    // A game needs at least one set to be playable. If this join fills the game
+    // (this is the 4th and last player) and this player isn't bringing a set, we
+    // check whether anyone already in the game brings one. findOne returns the
+    // first matching participation or null, so !someoneBringsSet means "nobody in
+    // the game has a set yet" — in that case the last player must bring one.
+    if (count + 1 === 4 && bringsSet !== true) {
+      const someoneBringsSet = await GameParticipation.findOne({
+        gameSession: gameId,
+        bringsSet: true,
+      });
+      if (!someoneBringsSet) {
+        return res.status(400).json({
+          message:
+            "You're the last player to join and no one is bringing a set. Please bring a set to join this game.",
         });
       }
     }

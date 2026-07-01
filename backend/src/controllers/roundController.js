@@ -69,6 +69,39 @@ export async function saveRounds(req, res) {
     // already final (final rounds were kept in the DB above).
     const keptNumbers = new Set(keptRounds.map((r) => r.roundNumber));
 
+    // Spikeball score validation (only enforced on final submit, not drafts).
+    // Rules: no negatives, no ties, someone must reach 21, and if > 21 the
+    // difference must be exactly 2.
+    if (!isDraft) {
+      for (const round of rounds) {
+        if (!round.teamA || round.teamA.length !== 2 || round.teamA.some((id) => !id)) {
+          return res.status(400).json({ message: 'Each team must have 2 players.' });
+        }
+        if (!round.teamB || round.teamB.length !== 2 || round.teamB.some((id) => !id)) {
+          return res.status(400).json({ message: 'Each team must have 2 players.' });
+        }
+        const a = Number(round.scoreTeamA);
+        const b = Number(round.scoreTeamB);
+        if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) {
+          return res.status(400).json({ message: 'Scores must be non-negative integers.' });
+        }
+        if (a === b) {
+          return res.status(400).json({ message: 'Scores cannot be tied.' });
+        }
+        const maxScore = Math.max(a, b);
+        const minScore = Math.min(a, b);
+        if (maxScore < 21) {
+          return res.status(400).json({ message: 'At least one team must reach 21 points.' });
+        }
+        if (maxScore === 21 && minScore > 19) {
+          return res.status(400).json({ message: 'At 21 the losing team can have at most 19 points (win by 2).' });
+        }
+        if (maxScore > 21 && (maxScore - minScore) !== 2) {
+          return res.status(400).json({ message: 'Above 21 the difference must be exactly 2.' });
+        }
+      }
+    }
+
     // For Casual games that the host finalises (isDraft: false), we skip the
     // 24 h review window entirely and confirm every round immediately. ELO is
     // never touched for Casual games (eloService skips them), so there is nothing
@@ -175,6 +208,7 @@ export async function getRounds(req, res) {
         const { gameId } = req.params;
 
         const rawrounds = await Round.find({ gameSession: gameId })
+            .sort({ roundNumber: 1 })
             .populate({path: 'teams', populate: { path: 'players', select: 'firstName lastName' }
             });
 
