@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { API_BASE_URL } from '../config'
 import { useHostEligibility } from '../hooks/useHostEligibility'
 import { formatDayTime, initials, avatarColor, pictureUrl } from '../lib/games'
 import { getCurrentLocation, distanceInKm } from '../lib/location'
+import { reverseGeocode } from '../lib/geocode'
 import { takePendingAction } from '../lib/pendingAction'
 import FilterBar from '../components/discover/FilterBar'
 import GameCard from '../components/landing/GameCard'
@@ -12,6 +13,25 @@ import JoinGameModal from '../components/games/JoinGameModal'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
 const MAX_PLAYERS = 4
+
+// Where we measure distances from before (or without) a browser/manual location:
+// the middle of Munich. Same coordinates the landing page uses.
+const MUNICH = { latitude: 48.137, longitude: 11.575, label: 'München' }
+
+// localStorage key for a location the user has picked themselves. We remember it
+// so it survives a page reload (and future visits) until they change it again.
+const SAVED_LOCATION_KEY = 'discoverLocation'
+
+// Read the user's saved location from localStorage, or null if there isn't a
+// valid one. Wrapped in try/catch so a corrupt value can never crash the page.
+function readSavedLocation() {
+  try {
+    const raw = localStorage.getItem(SAVED_LOCATION_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
 
 // Shape one backend game into the props the GameCard component expects.
 function toCardProps(game) {
@@ -91,10 +111,17 @@ export default function DiscoverPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // The user's current position { latitude, longitude }, or null if we don't
-  // have it (not asked yet, or the user blocked the prompt). We never store it
-  // anywhere — it lives only here for this page view.
-  const [userLocation, setUserLocation] = useState(null)
+  // The point we measure distances from: { latitude, longitude, label }. It
+  // always has a value so the distance filter always works. The lazy initializer
+  // (a function passed to useState, run once on mount) picks up a location the
+  // user saved earlier, and otherwise starts at Munich.
+  const [location, setLocation] = useState(() => readSavedLocation() ?? MUNICH)
+
+  // True once the user has set their own location (now, or on an earlier visit).
+  // While true, the browser-geolocation effect below leaves `location` alone, so
+  // their choice is not overwritten. useRef holds a value across renders without
+  // causing one. We start it true if we loaded a saved location above.
+  const manualRef = useRef(readSavedLocation() !== null)
 
   // A counter we bump to re-run the fetch effect below. Starts at 0; changing it
   // is how the Join modal asks us to reload after a successful join, so the game
@@ -136,34 +163,57 @@ export default function DiscoverPage() {
     loadGames()
   }, [refreshKey, pending])
 
-  // Ask the browser where the user is, once, so we can show how far each game's
-  // spot is. If the user blocks the prompt (or the browser can't provide it) we
-  // simply skip distances and the page keeps working as before.
+  // Ask the browser where the user is, once, to replace the Munich default with
+  // their real position (and a matching label). We skip this entirely if they've
+  // already set their own location, and re-check that flag before applying the
+  // result so a slow geolocation answer can't overwrite a choice they made while
+  // it was still loading. If they block the prompt we keep whatever we have.
   useEffect(() => {
     async function loadLocation() {
+      if (manualRef.current) return
       try {
-        const location = await getCurrentLocation()
-        setUserLocation(location)
+        const { latitude, longitude } = await getCurrentLocation()
+        const place = await reverseGeocode(longitude, latitude)
+        if (place && !manualRef.current) {
+          setLocation({ latitude, longitude, label: place.name })
+        }
       } catch {
-        // No location available — leave userLocation as null.
+        // No location available — keep the current (Munich or saved) location.
       }
     }
     loadLocation()
   }, [])
 
-  // Distance in km from the user to a game's spot, or null if we don't have the
-  // user's location yet or the spot has no coordinates.
-  function gameDistance(game) {
-    if (!userLocation || !game.spot) {
-      return null
-    }
-    return distanceInKm(userLocation, game.spot)
+  // Switch to a location the user typed, remember it (so it survives a reload),
+  // and mark it manual so the geolocation effect won't override it. `place` is a
+  // { name, latitude, longitude } from the location filter's autocomplete.
+  function handleLocationChange(place) {
+    const next = { latitude: place.latitude, longitude: place.longitude, label: place.name }
+    setLocation(next)
+    manualRef.current = true
+    localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(next))
   }
 
-  // Return a copy of the games sorted nearest-first. Games we can't measure
-  // (no distance) go to the end. We copy with [...list] so we don't mutate state.
+  // Distance in km from our location to a game's spot, or null when the spot has
+  // no usable coordinates. Number.isFinite rejects undefined/NaN, so a spot
+  // missing latitude/longitude is treated as "unknown" instead of producing a
+  // NaN distance that would silently slip past the filter.
+  function gameDistance(game) {
+    if (!game.spot || !Number.isFinite(game.spot.latitude) || !Number.isFinite(game.spot.longitude)) {
+      return null
+    }
+    return distanceInKm(location, game.spot)
+  }
+
+  // Return a copy of the games ordered for the feed: games hosted by a Premium
+  // ("pro") player come first, then nearest-first within each group. Games we
+  // can't measure (no distance) go to the end of their group. We copy with
+  // [...list] so we don't mutate state.
   function sortByDistance(list) {
     return [...list].sort((a, b) => {
+      // Pro-hosted games first. !== compares the two booleans; if they differ,
+      // the pro one (true) wins.
+      if (a.hostIsPro !== b.hostIsPro) return a.hostIsPro ? -1 : 1
       const distA = gameDistance(a)
       const distB = gameDistance(b)
       if (distA === null) return 1 // a has no distance → put it after b
@@ -218,12 +268,11 @@ export default function DiscoverPage() {
   function matchesFilters(game) {
     const openSlots = MAX_PLAYERS - game.players.length
 
-    // Distance: only applies when we actually know where the user is.
-    if (userLocation) {
-      const distance = gameDistance(game)
-      if (distance !== null && distance > filters.distance) {
-        return false
-      }
+    // Distance: we always have a location (Munich by default), so this always
+    // applies. Games whose spot has no coordinates (distance null) are kept.
+    const distance = gameDistance(game)
+    if (distance !== null && distance > filters.distance) {
+      return false
     }
 
     if (!matchesDate(game)) {
@@ -321,6 +370,8 @@ export default function DiscoverPage() {
         onChange={handleChange}
         onReset={handleReset}
         showReset={filtersModified}
+        location={location}
+        onLocationChange={handleLocationChange}
       />
 
       {/* While loading, on error, then either the games grid or empty state. */}

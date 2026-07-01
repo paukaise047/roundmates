@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import FilterGroup from "./FilterGroup";
+import LocationFilter from "./LocationFilter";
 
 // The available choices for each filter. Kept here next to the bar since this is
 // the only place they're used. (Distance is a slider, so it has a min/max instead
@@ -90,11 +91,13 @@ function FilterPill({ label, active, isOpen, onToggle, children }) {
 // up through `onChange(key, value)`. It only tracks which dropdown is open.
 //
 // Props:
-//   filters   – the current selections, e.g. { distance: 20, date: 'Any', ... }
-//   onChange  – called with (key, value) when a control changes
-//   onReset   – called when the "Reset all" link is clicked
-//   showReset – whether to render the "Reset all" link
-export default function FilterBar({ filters, onChange, onReset, showReset }) {
+//   filters          – the current selections, e.g. { distance: 20, date: 'Any', ... }
+//   onChange         – called with (key, value) when a control changes
+//   onReset          – called when the "Reset all" link is clicked
+//   showReset        – whether to render the "Reset all" link
+//   location         – the point we measure distances from: { latitude, longitude, label }
+//   onLocationChange – called with a chosen place when the user picks a new location
+export default function FilterBar({ filters, onChange, onReset, showReset, location, onLocationChange }) {
   // Which dropdown is open right now ('distance' | 'date' | 'slots' | 'type'),
   // or null when none is open. Only one can be open at a time.
   const [openKey, setOpenKey] = useState(null);
@@ -122,6 +125,22 @@ export default function FilterBar({ filters, onChange, onReset, showReset }) {
 
   return (
     <div ref={barRef} className="flex flex-wrap items-center gap-3 mt-5">
+      {/* Location — the point distances are measured from. Picking a suggestion
+          reports it up and closes the dropdown. */}
+      <FilterPill
+        label={location.label}
+        active={false}
+        isOpen={openKey === "location"}
+        onToggle={() => toggle("location")}
+      >
+        <LocationFilter
+          onSelect={(place) => {
+            onLocationChange(place);
+            setOpenKey(null);
+          }}
+        />
+      </FilterPill>
+
       {/* Distance — a slider inside the dropdown. */}
       <FilterPill
         label={`Within ${filters.distance} km`}

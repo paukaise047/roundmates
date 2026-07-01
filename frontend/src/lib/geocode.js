@@ -63,6 +63,34 @@ export async function searchCities(query) {
   }
 }
 
+// text -> up to 5 matches for the Discover location field, same item shape as
+// searchCities. The difference: `types` includes `address`/`street` so a real
+// street address resolves, and `country=de` keeps results in Germany so a house
+// number like "140" can't match a foreign postal code (e.g. 14000 in Prague).
+export async function searchAddresses(query) {
+  try {
+    const url = `${GEOCODE_URL}/forward?q=${encodeURIComponent(query)}&limit=5&autocomplete=true&types=address,street,place,locality,neighborhood,postcode&country=de&proximity=${MUNICH.longitude},${MUNICH.latitude}&access_token=${MAPBOX_TOKEN}`
+    const response = await fetch(url)
+    if (!response.ok) return []
+    const data = await response.json()
+    const features = data.features ?? []
+    return features.map((feature) => {
+      const [longitude, latitude] = feature.geometry.coordinates
+      return {
+        // properties.name is the most specific label (e.g. "Arnulfstraße 140"),
+        // which is what the user typed and picked.
+        name: feature.properties.name ?? labelOf(feature),
+        display:
+          feature.properties.full_address ?? feature.properties.place_formatted ?? labelOf(feature),
+        latitude,
+        longitude,
+      }
+    })
+  } catch {
+    return []
+  }
+}
+
 // text (city or postal code) -> { name, latitude, longitude } (or null).
 export async function forwardGeocode(query) {
   try {

@@ -23,8 +23,8 @@ export default function GameCard({ title, time, eloRange, total, players, bringi
               </p>
             )}
           </div>
-          {/* Top-right chips, stacked: the "Pro only" badge (when the host made
-              this a Premium-only game) and the ELO range (Elo games only). */}
+          {/* Top-right chips, stacked: the "Pro only" badge (Premium-only game)
+              and the ELO range (Elo games only). */}
           {(proOnly || eloRange) && (
             <div className="flex flex-col items-end gap-1 shrink-0">
               {proOnly && (
