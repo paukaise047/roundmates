@@ -7,20 +7,20 @@ import { formatDayTime, initials, avatarColor, pictureUrl } from "../lib/games";
 import { getCurrentLocation, distanceInKm } from "../lib/location";
 import MyGameCard from "../components/games/MyGameCard";
 import ResultCard from "../components/games/ResultCard";
+import GamesEmptyState from "../components/games/GamesEmptyState";
 import HostGameModal from "../components/games/HostGameModal";
 import EnterResultsModal from "../components/games/enter-results/EnterResultsModal";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 // --- Small helpers that shape one backend game into what a card needs. ---
 
-// A game counts as "live" from 30 minutes before its start time onward.
-// Anything earlier than that is still "upcoming".
+// A game counts as "live" once the current time is at or past its start time.
+// Anything before that is still "upcoming".
 function isLiveNow(iso) {
   const start = new Date(iso);
   const now = new Date();
-  // 30 minutes expressed in milliseconds (getTime() is ms since 1970).
-  const liveFrom = start.getTime() - 30 * 60 * 1000;
-  return now.getTime() >= liveFrom;
+  // getTime() is ms since 1970, so this is true from scheduledAt onward.
+  return now.getTime() >= start.getTime();
 }
 
 // ELO range string for Elo games ("950–1250"), or null for Casual games.
@@ -31,14 +31,15 @@ function eloRange(game) {
   return null;
 }
 
-// "Helen is bringing the set" — or null if nobody is bringing it.
+// "Helen V. is bringing the set" — or null if nobody is bringing it.
 function bringingText(game) {
   // .find returns the first matching player, or undefined if none match.
   const carrier = game.players.find((player) => player.bringsSet);
   if (!carrier) {
     return null;
   }
-  return `${carrier.firstName} is bringing the set`;
+  // First name + last-name initial, e.g. "Joshua B.".
+  return `${carrier.firstName} ${carrier.lastName[0]}. is bringing the set`;
 }
 
 // Add an `isYou` flag to each player so the card can highlight the logged-in
@@ -97,14 +98,14 @@ function toResultProps(game, userId) {
     const onTeamA = userOnTeam(round.teamA, userId);
     const onTeamB = userOnTeam(round.teamB, userId);
 
-    // Put the logged-in user's team on the RIGHT so it's always in the same
+    // Put the logged-in user's team on the LEFT so it's always in the same
     // place across rounds. When the user isn't in this round, keep the original
     // order (teamA left, teamB right).
     let leftTeam = round.teamA;
     let rightTeam = round.teamB;
     let leftScore = round.scoreTeamA;
     let rightScore = round.scoreTeamB;
-    if (onTeamA) {
+    if (onTeamB) {
       leftTeam = round.teamB;
       rightTeam = round.teamA;
       leftScore = round.scoreTeamB;
@@ -113,23 +114,32 @@ function toResultProps(game, userId) {
 
     // From the user's perspective: 'win' / 'loss' / null (tie, or the user
     // wasn't on either team in this round — e.g. they subbed out). Now that the
-    // user's team is on the right, rightScore is "your" score.
+    // user's team is on the left, leftScore is "your" score.
     let result = null;
     if (onTeamA || onTeamB) {
-      if (rightScore > leftScore) {
+      if (leftScore > rightScore) {
         result = "win";
         wins += 1;
-      } else if (rightScore < leftScore) {
+      } else if (leftScore < rightScore) {
         result = "loss";
         losses += 1;
       }
     }
 
+    // Show the logged-in user as the leftmost avatar on their (left) team. A
+    // stable sort keeps the other player in place; the user (if in this round)
+    // moves to the front.
+    const orderedLeftTeam = [...leftTeam].sort((a, b) => {
+      if (a.id === userId) return -1; // a is you → a goes first
+      if (b.id === userId) return 1; // b is you → b goes first
+      return 0; // neither is you → keep their order
+    });
+
     return {
       number: round.roundNumber,
       leftScore,
       rightScore,
-      leftTeam: leftTeam.map(toAvatar),
+      leftTeam: orderedLeftTeam.map(toAvatar),
       rightTeam: rightTeam.map(toAvatar),
       // ?? keeps a real 0 but turns null/undefined into null for the placeholder.
       eloDelta: round.eloChange ?? null,
@@ -236,18 +246,22 @@ export default function GamesPage() {
     return distanceInKm(userLocation, game.spot);
   }
 
-  // Return a copy of the games sorted nearest-first. Games we can't measure
-  // (no distance) go to the end. We copy with [...list] so we don't mutate the
-  // original array, and .sort's callback returns a negative/0/positive number to
-  // say whether a comes before, equal to, or after b.
-  function sortByDistance(list) {
-    return [...list].sort((a, b) => {
-      const distA = gameDistance(a);
-      const distB = gameDistance(b);
-      if (distA === null) return 1; // a has no distance → put it after b
-      if (distB === null) return -1; // b has no distance → put it after a
-      return distA - distB; // both known → the closer one comes first
-    });
+  // Return a copy of the games sorted by how close their start time is to right
+  // now, closest first. Each section is entirely in the future (Upcoming) or
+  // entirely in the past (Live, In review, Past), so this one rule gives the
+  // order we want everywhere: soonest-first for upcoming games, most-recent-first
+  // for past ones. We read `now` ONCE here — calling new Date() inside the
+  // comparator would let "now" drift between its many calls and break the order.
+  // [...list] copies so we don't mutate state; Math.abs turns each signed time
+  // gap into a distance, and subtracting the two distances orders the closer one
+  // first (negative → a is closer → a comes before b).
+  function sortByTime(list) {
+    const now = new Date();
+    return [...list].sort(
+      (a, b) =>
+        Math.abs(new Date(a.scheduledAt) - now) -
+        Math.abs(new Date(b.scheduledAt) - now),
+    );
   }
 
   if (loading) {
@@ -275,20 +289,32 @@ export default function GamesPage() {
   // Games whose results are submitted (still in their 24 h review window) or
   // were disputed get their own "In review" section — they are no longer live
   // or upcoming, but not finished either. Sorted newest game first.
-  const reviewGames = openGames
-    .filter((game) => game.resultsPending || game.hasDisputedRounds)
-    .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
+  const reviewGames = sortByTime(
+    openGames.filter((game) => game.resultsPending || game.hasDisputedRounds),
+  );
   const activeGames = openGames.filter(
     (game) => !game.resultsPending && !game.hasDisputedRounds,
   );
-  // Live and upcoming games are sorted nearest-first using the user's location.
-  const liveGames = sortByDistance(
+  // Sorted closest-to-now first: the soonest upcoming game and the most recently
+  // started live game each sit at the top of their section.
+  const liveGames = sortByTime(
     activeGames.filter((game) => isLiveNow(game.scheduledAt)),
   );
-  const upcomingGames = sortByDistance(
+  const upcomingGames = sortByTime(
     activeGames.filter((game) => !isLiveNow(game.scheduledAt)),
   );
-  const pastGames = games.filter((game) => game.status === "Finished");
+  // Past games are all before now, so closest-to-now first means most-recent
+  // first (the newest finished game at the top).
+  const pastGames = sortByTime(
+    games.filter((game) => game.status === "Finished"),
+  );
+
+  // Flags for the empty states below. "Active" = anything live, in review, or
+  // upcoming; "any" = that plus past games. When there's nothing active but the
+  // user has history, we show a slim prompt above Past games instead.
+  const hasActiveGames =
+    liveGames.length + reviewGames.length + upcomingGames.length > 0;
+  const hasAnyGames = hasActiveGames || pastGames.length > 0;
 
   return (
     <div className="max-w-content mx-auto px-6 py-12">
@@ -330,6 +356,14 @@ export default function GamesPage() {
           )}
         </div>
       </div>
+
+      {/* Nothing at all yet — the full two-card empty state. */}
+      {!hasAnyGames && (
+        <GamesEmptyState
+          onHost={() => setIsModalOpen(true)}
+          canHost={eligibility?.canHost}
+        />
+      )}
 
       {/* Live game(s) — dark green card(s). Hidden if there are none. */}
       {liveGames.length > 0 && (
@@ -418,6 +452,15 @@ export default function GamesPage() {
         </section>
       )}
 
+      {/* Nothing coming up but there is history — slim prompt above Past games. */}
+      {!hasActiveGames && pastGames.length > 0 && (
+        <GamesEmptyState
+          compact
+          onHost={() => setIsModalOpen(true)}
+          canHost={eligibility?.canHost}
+        />
+      )}
+
       {/* Past games — 3-column grid of result cards. */}
       {pastGames.length > 0 && (
         <section className="mt-10">
@@ -433,6 +476,8 @@ export default function GamesPage() {
           </div>
         </section>
       )}
+      {/* userLocation is the user's position (or null → the map falls back to
+          Munich), so the Host map starts where they are. */}
       <HostGameModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -440,6 +485,7 @@ export default function GamesPage() {
           loadGames();
           refetchEligibility();
         }}
+        defaultLocation={userLocation}
       />
       {/* Enter/Confirm results modal — shown when a live game's button is clicked. */}
       {activeGame && (

@@ -47,6 +47,22 @@ export default function MyGameCard({
   const hasCoords =
     spot && typeof spot.latitude === 'number' && typeof spot.longitude === 'number'
 
+  // The game type, shown as a tag next to the time. `eloRange` is a string only
+  // for Elo games (null for Casual), so its presence tells the two apart.
+  const isElo = Boolean(eloRange)
+  const tagLabel = isElo ? `ELO ${eloRange}` : 'Casual'
+  // Tag colors follow the time pill's "light bg + accent border + accent text"
+  // pattern: green for ranked (Elo), neutral grey for casual, and translucent
+  // white on the dark "live" card.
+  let tagClasses
+  if (isLive) {
+    tagClasses = `bg-white/12 border-white/20 ${isElo ? 'text-mint' : 'text-white/70'}`
+  } else if (isElo) {
+    tagClasses = 'bg-green-soft border-green-dark/20 text-green-dark'
+  } else {
+    tagClasses = 'bg-surface border-ink-muted/20 text-ink-muted'
+  }
+
   return (
     <article
       className={`rounded-2xl overflow-hidden p-7 ${
@@ -55,17 +71,24 @@ export default function MyGameCard({
           : 'bg-card text-ink border border-border shadow-card bg-grid'
       }`}
     >
-      {/* Top row: time pill on the left, action buttons on the right. */}
+      {/* Top row: time + game-type tags on the left, action buttons on the right. */}
       <div className="flex justify-between items-start gap-3">
-        <span
-          className={`inline-flex items-center gap-2 text-[13px] font-medium py-1 px-3 rounded-full border-2 ${
-            isLive ? 'bg-white/12 border-white/20 text-white' : 'bg-amber-50 border-[#854D0E]/20 text-ink'
-          }`}
-        >
-          {/* Small status dot with time text next to it */}
-          <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-[#6ECFAA]' : 'bg-[#854D0E]'}`} />
-          <span className={isLive ? 'text-[#6ECFAA]' : 'text-[#854D0E]'}>{time}</span>
-        </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span
+            className={`inline-flex items-center gap-2 text-[13px] font-medium py-1 px-3 rounded-full border-2 ${
+              isLive ? 'bg-white/12 border-white/20 text-white' : 'bg-amber-50 border-[#854D0E]/20 text-ink'
+            }`}
+          >
+            {/* Small status dot with time text next to it */}
+            <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-[#6ECFAA]' : 'bg-[#854D0E]'}`} />
+            <span className={isLive ? 'text-[#6ECFAA]' : 'text-[#854D0E]'}>{time}</span>
+          </span>
+
+          {/* Game-type tag: "ELO 950–1250" for ranked games, "Casual" otherwise. */}
+          <span className={`inline-flex items-center text-[13px] font-medium py-1 px-3 rounded-full border-2 ${tagClasses}`}>
+            {tagLabel}
+          </span>
+        </div>
 
         <div className="flex items-center gap-2">
           <button
@@ -97,13 +120,8 @@ export default function MyGameCard({
         </div>
       </div>
 
-      {/* Title + ELO range (range only shown for Elo games). */}
+      {/* Title. Game type (Elo range or Casual) is shown as a tag up top. */}
       <h2 className="text-3xl font-bold mt-4">{title}</h2>
-      {eloRange && (
-        <p className={`text-sm mt-1 ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>
-          ELO {eloRange}
-        </p>
-      )}
       {/* How far the spot is from the user — only when we have their location.
           distanceKm is null until then, so we check for a real number first. */}
       {distanceKm !== null && (
