@@ -8,6 +8,7 @@
   --color-mint: #b2e5cc;        /* highlighted hero text */
   --color-surface: #f4f7f5;     /* faint band behind alternating feature sections */
   --color-loss: #d14343;        /* red accent for a lost match (bar, pill, -ELO) */
+  --color-loss-soft: #fbeaea;   /* light red background for a lost round (mirrors green-soft) */
 
   /* Neutrals */
   --color-page: #F8FAF9;

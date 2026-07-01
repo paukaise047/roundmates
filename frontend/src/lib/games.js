@@ -72,3 +72,15 @@ export function avatarColor(id) {
   }
   return AVATAR_COLORS[sum % AVATAR_COLORS.length]
 }
+
+// Format an ELO change for display: 12 → "+12", -8 → "-8", 0 → "0".
+// Returns null when the backend hasn't sent a value yet (null/undefined), so the
+// caller can show a placeholder like "ELO —" instead of "+null".
+// `delta == null` (with ==, not ===) is true for BOTH null and undefined.
+export function formatEloDelta(delta) {
+  if (delta == null) {
+    return null
+  }
+  // A leading "+" only for positive numbers; negatives already carry their "-".
+  return delta > 0 ? `+${delta}` : `${delta}`
+}

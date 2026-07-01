@@ -41,49 +41,45 @@ const matchmakingGame = {
   host: { initials: "MR", name: "Mia R.", src: mia },
 };
 
-// Two past matches for the "Track your progress" section: one win, one loss.
+// Players for the two mock result cards in the "Track your progress" section.
+// Illustrative only — fixed ids/photos, not real users. `id` is used as the
+// avatar key; `name` shows in the roster line. The same objects are reused in
+// each round's teams below.
+const you = { id: "you", initials: "JB", color: "#4a90c4", src: "https://randomuser.me/api/portraits/men/75.jpg", name: "Joshua B." };
+const partner = { id: "partner", initials: "MR", color: "#3d8c73", src: mia, name: "Mia R." };
+const timK = { id: "timK", initials: "TK", color: "#c47f3d", src: "https://randomuser.me/api/portraits/men/32.jpg", name: "Tim K." };
+const benK = { id: "benK", initials: "BK", color: "#8a5cc4", src: "https://randomuser.me/api/portraits/men/54.jpg", name: "Ben K." };
+const leaR = { id: "leaR", initials: "LR", color: "#3d8c73", src: "https://randomuser.me/api/portraits/women/12.jpg", name: "Lea R." };
+const claraJ = { id: "claraJ", initials: "CJ", color: "#c47f3d", src: "https://randomuser.me/api/portraits/women/28.jpg", name: "Clara J." };
+
+// Two past matches for the "Track your progress" section. Same shape as
+// toResultProps in GamesPage: your team is always on the right, and per-round
+// ELO sums to the total. One overall win, one overall loss.
 const wonMatch = {
   place: "Englischer Garten",
   datetime: "Mon, 6 May · 18:30",
-  scoreA: 21,
-  scoreB: 14,
-  result: "win",
-  opponents: [
-    {
-      initials: "TK",
-      color: "#3d8c73",
-      src: "https://randomuser.me/api/portraits/men/32.jpg",
-    },
-    {
-      initials: "BK",
-      color: "#c47f3d",
-      src: "https://randomuser.me/api/portraits/men/54.jpg",
-    },
+  players: [you, partner, timK, benK],
+  wins: 2,
+  losses: 0,
+  eloDelta: 18,
+  rounds: [
+    { number: 1, leftScore: 14, rightScore: 21, leftTeam: [timK, benK], rightTeam: [you, partner], eloDelta: 10, result: "win" },
+    { number: 2, leftScore: 18, rightScore: 21, leftTeam: [timK, benK], rightTeam: [you, partner], eloDelta: 8, result: "win" },
   ],
-  names: "Tim K., Ben K.",
-  eloDelta: "+18 ELO",
 };
 
 const lostMatch = {
   place: "Nymphenburger Park",
   datetime: "Sat, 3 May · 16:00",
-  scoreA: 12,
-  scoreB: 21,
-  result: "loss",
-  opponents: [
-    {
-      initials: "LR",
-      color: "#4a90c4",
-      src: "https://randomuser.me/api/portraits/women/12.jpg",
-    },
-    {
-      initials: "CJ",
-      color: "#8a5cc4",
-      src: "https://randomuser.me/api/portraits/women/28.jpg",
-    },
+  players: [you, partner, leaR, claraJ],
+  wins: 1,
+  losses: 2,
+  eloDelta: -12,
+  rounds: [
+    { number: 1, leftScore: 21, rightScore: 15, leftTeam: [leaR, claraJ], rightTeam: [you, partner], eloDelta: -9, result: "loss" },
+    { number: 2, leftScore: 17, rightScore: 21, leftTeam: [leaR, claraJ], rightTeam: [you, partner], eloDelta: 8, result: "win" },
+    { number: 3, leftScore: 21, rightScore: 19, leftTeam: [leaR, claraJ], rightTeam: [you, partner], eloDelta: -11, result: "loss" },
   ],
-  names: "Lea R., Clara J.",
-  eloDelta: "−12 ELO",
 };
 
 export default function LandingPage() {
@@ -127,8 +123,9 @@ export default function LandingPage() {
         description="When hosting or joining a game, choose between Casual and ELO mode. ELO tracks your skill level. Every ELO match updates your rating automatically. Win against stronger players and climb faster."
       >
         <div className="flex gap-4">
-          <ResultCard {...wonMatch} />
-          <ResultCard {...lostMatch} />
+          {/* expandable={false}: no toggle, rounds always shown (static showcase). */}
+          <ResultCard {...wonMatch} expandable={false} />
+          <ResultCard {...lostMatch} expandable={false} />
         </div>
       </Feature>
 

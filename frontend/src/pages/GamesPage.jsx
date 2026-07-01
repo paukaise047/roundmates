@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../config";
 import { useUser } from "../hooks/userHooks";
 import { useHostEligibility } from "../hooks/useHostEligibility";
-import { formatDayTime, initials, avatarColor } from "../lib/games";
+import { formatDayTime, initials, avatarColor, pictureUrl } from "../lib/games";
 import { getCurrentLocation, distanceInKm } from "../lib/location";
 import MyGameCard from "../components/games/MyGameCard";
 import ResultCard from "../components/games/ResultCard";
@@ -43,7 +43,7 @@ function bringingText(game) {
 
 // Add an `isYou` flag to each player so the card can highlight the logged-in
 // user. (...player spreads the existing fields, then we add isYou.)
-// `userId` is the logged-in user's id (the `/me` object's `_id`); it may be
+// `userId` is the logged-in user's id (the `/me` object's `id`); it may be
 // undefined while the user is still loading, in which case nobody is "you" yet.
 function withYouFlag(players, userId) {
   return players.map((player) => ({
@@ -52,21 +52,99 @@ function withYouFlag(players, userId) {
   }));
 }
 
-// Map a finished game to ResultCard props. Score / result / ELO change aren't
-// in the endpoint yet, so we leave them out and ResultCard shows placeholders.
+// Shape one player into the small object an Avatar needs, plus a short name.
+// Used for the roster row and both teams in every round.
+function toAvatar(player) {
+  return {
+    id: player.id,
+    initials: initials(player),
+    color: avatarColor(player.id),
+    src: pictureUrl(player.id),
+    // e.g. "Jonas W." — first name + last initial.
+    name: `${player.firstName} ${player.lastName[0]}.`,
+  };
+}
+
+// Is this player the logged-in user? .some() returns true if ANY team member
+// matches, so we use it to find which side the user played on in a round.
+function userOnTeam(team, userId) {
+  return team.some((player) => player.id === userId);
+}
+
+// A game is made of rounds, each with two teams and a score. This maps a
+// finished game to everything ResultCard shows. The game-level and per-round ELO
+// change aren't in the endpoint yet, so those stay null and the card shows "—".
 function toResultProps(game, userId) {
-  const opponents = game.players.filter((player) => player.id !== userId);
+  // "All players who played", deduped by id. A Set remembers ids we've already
+  // added; .filter keeps a player only the first time we see their id, so a
+  // player listed twice in game.players shows a single avatar.
+  const seen = new Set();
+  const players = game.players
+    .filter((player) => {
+      if (seen.has(player.id)) {
+        return false;
+      }
+      seen.add(player.id);
+      return true;
+    })
+    .map(toAvatar);
+
+  // Count the user's wins/losses across rounds, and shape each round for the
+  // expanded view. `rounds` may be missing on odd data, so default to [].
+  let wins = 0;
+  let losses = 0;
+  const rounds = (game.rounds || []).map((round) => {
+    const onTeamA = userOnTeam(round.teamA, userId);
+    const onTeamB = userOnTeam(round.teamB, userId);
+
+    // Put the logged-in user's team on the RIGHT so it's always in the same
+    // place across rounds. When the user isn't in this round, keep the original
+    // order (teamA left, teamB right).
+    let leftTeam = round.teamA;
+    let rightTeam = round.teamB;
+    let leftScore = round.scoreTeamA;
+    let rightScore = round.scoreTeamB;
+    if (onTeamA) {
+      leftTeam = round.teamB;
+      rightTeam = round.teamA;
+      leftScore = round.scoreTeamB;
+      rightScore = round.scoreTeamA;
+    }
+
+    // From the user's perspective: 'win' / 'loss' / null (tie, or the user
+    // wasn't on either team in this round — e.g. they subbed out). Now that the
+    // user's team is on the right, rightScore is "your" score.
+    let result = null;
+    if (onTeamA || onTeamB) {
+      if (rightScore > leftScore) {
+        result = "win";
+        wins += 1;
+      } else if (rightScore < leftScore) {
+        result = "loss";
+        losses += 1;
+      }
+    }
+
+    return {
+      number: round.roundNumber,
+      leftScore,
+      rightScore,
+      leftTeam: leftTeam.map(toAvatar),
+      rightTeam: rightTeam.map(toAvatar),
+      // ?? keeps a real 0 but turns null/undefined into null for the placeholder.
+      eloDelta: round.eloChange ?? null,
+      result,
+    };
+  });
+
   return {
     place: game.spot.name,
     datetime: formatDayTime(game.scheduledAt),
-    opponents: opponents.map((player) => ({
-      initials: initials(player),
-      color: avatarColor(player.id),
-    })),
-    // e.g. "Jonas W., Helen V."
-    names: opponents
-      .map((player) => `${player.firstName} ${player.lastName[0]}.`)
-      .join(", "),
+    players,
+    wins,
+    losses,
+    eloDelta: game.eloChange ?? null,
+    rounds,
   };
 }
 
@@ -74,7 +152,7 @@ export default function GamesPage() {
   // The logged-in user from the shared context (null until /me resolves).
   // We only need their id to tell which player in each game is "you".
   const user = useUser();
-  const userId = user?._id;
+  const userId = user?.id;
 
   // Whether the user can still host this month (free users have a monthly cap).
   // `refetch` is called after a game is created so the remaining count updates.
@@ -346,7 +424,9 @@ export default function GamesPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-3">
             Past games
           </p>
-          <div className="grid grid-cols-3 gap-5">
+          {/* items-start so an expanded card grows taller on its own instead of
+              stretching the other two cards in its row (grid defaults to stretch). */}
+          <div className="grid grid-cols-3 gap-5 items-start">
             {pastGames.map((game) => (
               <ResultCard key={game.id} {...toResultProps(game, userId)} />
             ))}
