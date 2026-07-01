@@ -94,9 +94,14 @@ export async function getMyGames(req, res) {
           );
 
           // For Elo games: sum the user's ELO changes across all rounds of this
-          // game. For Casual games: null (no ELO is affected).
+          // game, and also remember each round's own change so we can attach it
+          // to that round below. For Casual games: eloChange stays null (no ELO
+          // is affected) and the per-round map stays empty.
           // We reuse the rounds array loaded above — no second DB query needed.
           let eloChange = null;
+          // Map keyed by round id (as a string) -> that round's eloChange for
+          // this user. A Map keeps lookups simple: eloChangeByRound.get(id).
+          const eloChangeByRound = new Map();
           if (session.gameType === "Elo") {
             const roundIds = rounds.map((r) => r._id);
             const history = await EloHistory.find({
@@ -108,6 +113,11 @@ export async function getMyGames(req, res) {
                 (sum, entry) => sum + entry.eloChange,
                 0,
               );
+              // One history entry per round for this user. String(entry.round)
+              // matches the String(round._id) key we look up further down.
+              history.forEach((entry) => {
+                eloChangeByRound.set(String(entry.round), entry.eloChange);
+              });
             }
           }
 
@@ -147,6 +157,11 @@ export async function getMyGames(req, res) {
               scoreTeamA: round.scoreTeamA,
               scoreTeamB: round.scoreTeamB,
               status: round.status,
+              // This user's ELO change for this one round. null for Casual
+              // games and for rounds with no history yet (e.g. drafts or
+              // rounds not confirmed). ?? null turns a missing Map lookup
+              // (undefined) into null so the JSON field is always present.
+              eloChange: eloChangeByRound.get(String(round._id)) ?? null,
               teamA: round.teams
                 .find((t) => t.side === "A")
                 ?.players.map((player) => ({
