@@ -347,11 +347,13 @@ export default function DiscoverPage() {
         </div>
       </div>
 
-      {/* The same "Host a game" popup the Games page uses. */}
+      {/* The same "Host a game" popup the Games page uses. We pass the page's
+          resolved location so the map starts where the user is (or Munich). */}
       <HostGameModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onCreated={refetchEligibility}
+        defaultLocation={location}
       />
 
       {/* The "Join this game" popup. blurPlayers is left off (defaults to false)

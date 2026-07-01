@@ -433,6 +433,8 @@ export default function GamesPage() {
           </div>
         </section>
       )}
+      {/* userLocation is the user's position (or null → the map falls back to
+          Munich), so the Host map starts where they are. */}
       <HostGameModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -440,6 +442,7 @@ export default function GamesPage() {
           loadGames();
           refetchEligibility();
         }}
+        defaultLocation={userLocation}
       />
       {/* Enter/Confirm results modal — shown when a live game's button is clicked. */}
       {activeGame && (
