@@ -31,14 +31,15 @@ function eloRange(game) {
   return null;
 }
 
-// "Helen is bringing the set" — or null if nobody is bringing it.
+// "Helen V. is bringing the set" — or null if nobody is bringing it.
 function bringingText(game) {
   // .find returns the first matching player, or undefined if none match.
   const carrier = game.players.find((player) => player.bringsSet);
   if (!carrier) {
     return null;
   }
-  return `${carrier.firstName} is bringing the set`;
+  // First name + last-name initial, e.g. "Joshua B.".
+  return `${carrier.firstName} ${carrier.lastName[0]}. is bringing the set`;
 }
 
 // Add an `isYou` flag to each player so the card can highlight the logged-in
