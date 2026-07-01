@@ -88,13 +88,6 @@ export async function getMyGames(req, res) {
               populate: { path: "players", select: "firstName lastName" },
             })
             .sort({ roundNumber: 1 });
-          const hasDisputedRounds = rounds.some((r) => r.status === "Disputed");
-          const resultsPending = rounds.some(
-            (r) => !r.isDraft && r.status === "Pending",
-          );
-          const hasCorrectedRounds = rounds.some(
-            (r) => !r.isDraft && r.status === "Pending" && r.disputeCount > 0,
-          );
 
           // For Elo games: sum the user's ELO changes across all rounds of this
           // game, and also remember each round's own change so we can attach it
@@ -134,9 +127,6 @@ export async function getMyGames(req, res) {
             spot: session.spot,
             isHost: mine.isHost,
             bringsSet: mine.bringsSet,
-            hasDisputedRounds,
-            resultsPending,
-            hasCorrectedRounds,
             eloChange,
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted

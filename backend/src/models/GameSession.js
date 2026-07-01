@@ -6,10 +6,13 @@ const gameSessionSchema = new mongoose.Schema({
   scheduledAt: { type: Date, required: true },
 
   // Lifecycle of the game. "Open" = still looking for players,
-  // "Full" = all slots taken, "Finished" = it has been played.
+  // "Full" = all slots taken (or the host is still entering results as a draft),
+  // "InReview" = the host submitted results and the review window is open,
+  // "Finished" = every round is settled. "NoResultsSubmitted" = host missed the
+  // results deadline.
   status: {
     type: String,
-    enum: ['Open', 'Full', 'Finished', 'NoResultsSubmitted'],
+    enum: ['Open', 'Full', 'InReview', 'Finished', 'NoResultsSubmitted'],
     default: 'Open',
   },
 
