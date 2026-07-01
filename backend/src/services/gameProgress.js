@@ -2,6 +2,7 @@ import Round from '../models/Round.js';
 import GameSession from '../models/GameSession.js';
 import GameParticipation from '../models/GameParticipation.js';
 import RoundConfirmation from '../models/RoundConfirmation.js';
+import Spot from '../models/Spot.js';
 import { applyEloForRound } from './eloService.js';
 
 const NO_RESULTS_DEADLINE_MS = 24 * 60 * 60 * 1000;
@@ -30,6 +31,27 @@ export async function markNoResultsGames() {
         status: 'NoResultsSubmitted',
       });
     }
+  }
+}
+
+// Delete games that never filled up. A game is "Open" only while it has fewer than
+// 4 players, so an Open game whose scheduledAt is in the past can never be played.
+// We remove it and everything attached to it. Open games have no rounds yet (rounds
+// are created only after a game is Full), so this mirrors the last-player teardown in
+// leaveGame.js: participations -> session -> spot.
+export async function deleteExpiredOpenGames() {
+  const now = new Date();
+
+  // status "Open" = not full (fewer than 4 players); $lte: now = start time has passed.
+  const expiredOpenGames = await GameSession.find({
+    status: 'Open',
+    scheduledAt: { $lte: now },
+  });
+
+  for (const session of expiredOpenGames) {
+    await GameParticipation.deleteMany({ gameSession: session._id });
+    await GameSession.findByIdAndDelete(session._id);
+    await Spot.findByIdAndDelete(session.spot);
   }
 }
 
