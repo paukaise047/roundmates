@@ -22,6 +22,7 @@ import statsRoutes from "./routes/statsRoutes.js";
 import roundRoutes from "./routes/roundRoutes.js";
 import roundConfirmationRoutes from "./routes/roundConfirmationRoutes.js";
 import friendRoutes from "./routes/friendRoutes.js";
+import leaderboardRoutes from "./routes/leaderboardRoutes.js";
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use("/api/games", gameRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/users", statsRoutes);
 app.use("/api/friends", friendRoutes);
+app.use("/api/leaderboard", leaderboardRoutes);
 // Nested under /api/games/:gameId/rounds so the controller can read gameId.
 app.use("/api/games/:gameId/rounds", roundRoutes);
 app.use("/api/rounds", roundConfirmationRoutes);
