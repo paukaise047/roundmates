@@ -149,7 +149,7 @@ export async function getMyGames(req, res) {
               roundNumber: round.roundNumber,
               scoreTeamA: round.scoreTeamA,
               scoreTeamB: round.scoreTeamB,
-              status: round.status,
+              phase: round.phase,
               // This user's ELO change for this one round. null for Casual
               // games and for rounds with no history yet (e.g. drafts or
               // rounds not confirmed). ?? null turns a missing Map lookup

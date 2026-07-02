@@ -1,7 +1,7 @@
 import Round from '../models/Round.js';
 import GameSession from '../models/GameSession.js';
 import GameParticipation from '../models/GameParticipation.js';
-import RoundConfirmation from '../models/RoundConfirmation.js';
+import RoundResponse from '../models/RoundResponse.js';
 import Spot from '../models/Spot.js';
 import User from '../models/User.js';
 import { applyEloForRound } from './eloService.js';
@@ -24,7 +24,7 @@ export async function markNoResultsGames() {
     // Check whether the host submitted at least one non-draft round.
     const submittedRound = await Round.findOne({
       gameSession: session._id,
-      isDraft: false,
+      phase: { $ne: 'Draft' },
     });
 
     // No submission found → mark the game accordingly.
@@ -57,11 +57,12 @@ export async function deleteExpiredOpenGames() {
   }
 }
 
-// A round's result is final ("terminal") once it has left the Pending state,
-// i.e. it is either Confirmed or Disputed. A Disputed round stays contested and
-// never counts towards ELO, but it is final — there is no host correction.
+// A round's result is final ("terminal") once it reaches Confirmed or
+// Unresolved. Every other phase (Draft, Review, Disputed, Recheck) still needs
+// something to happen. A Confirmed round counts towards ELO; an Unresolved one
+// stays contested and never does.
 function isTerminal(round) {
-  return round.status !== 'Pending';
+  return round.phase === 'Confirmed' || round.phase === 'Unresolved';
 }
 
 // If every round of a game is terminal, mark the game as Finished and apply the
@@ -74,52 +75,53 @@ export async function finishGameIfDone(gameSessionId) {
     await GameSession.findByIdAndUpdate(gameSessionId, { status: 'Finished' });
 
     // The game is over → update everyone's ELO, but ONLY for rounds that ended
-    // Confirmed. A round that was disputed twice (status 'Disputed') stays
-    // contested and must not count towards ELO. applyEloForRound also skips
-    // Casual games and never applies twice for the same round.
+    // Confirmed. An Unresolved round stays contested and must not count towards
+    // ELO. applyEloForRound also skips Casual games and never applies twice for
+    // the same round.
     for (const round of rounds) {
-      if (round.status === 'Confirmed') {
+      if (round.phase === 'Confirmed') {
         await applyEloForRound(round._id);
       }
     }
   }
 }
 
-// Resolve rounds whose 24 h review window has closed.
+// Resolve rounds whose review window has closed.
 // Called lazily when a user loads their games. During the window non-hosts may
-// dispute; here we read those responses and turn the round into Confirmed or
-// Disputed, then apply ELO / finish the game. A round only becomes Disputed when
-// at LEAST 2 players disputed it — a single lone dispute is not enough.
+// dispute; here we read those responses and move the round on:
+//   Review  → Confirmed (no dispute) or Disputed (1+ dispute; host may correct once)
+//   Recheck → Confirmed (no dispute) or Unresolved (1+ dispute; final, no ELO)
+// A Disputed round the host never corrected in time also becomes Unresolved.
+// One bundled email tells the host which rounds need correcting.
 export async function autoConfirmExpiredRounds() {
   // TEST: review window shortened to 1 minute so we can click through the flow
   // without waiting a day. Set back to 24 * 60 * 60 * 1000 (24 h) before demo.
   const WINDOW_MS = 60 * 1000;
   const cutoff = new Date(Date.now() - WINDOW_MS);
 
-  // Find all rounds that are Pending, finalized (not draft), and older than the window.
+  // Rounds whose review window (first or second) has closed.
   const expiredRounds = await Round.find({
-    isDraft: false,
-    status: 'Pending',
+    phase: { $in: ['Review', 'Recheck'] },
     updatedAt: { $lte: cutoff },
   });
 
-  // Collect the disputed round numbers per game, so we can send the host ONE
-  // email after the window closes instead of one per dispute button press.
+  // Collect the newly-disputed round numbers per game, so we can send the host
+  // ONE email instead of one per dispute.
   const disputedRoundsByGame = {};
 
   for (const round of expiredRounds) {
-    // Record an auto-confirm for every non-host who stayed quiet during the
-    // window, so the DB keeps one confirmation entry per player.
+    // Record an auto-confirm for every non-host who stayed quiet, so the DB keeps
+    // one response per player.
     const nonHosts = await GameParticipation.find({
       gameSession: round.gameSession,
       isHost: false,
     });
-    const existing = await RoundConfirmation.find({ round: round._id });
+    const existing = await RoundResponse.find({ round: round._id });
     const respondedUserIds = new Set(existing.map((c) => c.user.toString()));
 
     for (const participant of nonHosts) {
       if (!respondedUserIds.has(participant.user.toString())) {
-        await RoundConfirmation.create({
+        await RoundResponse.create({
           round: round._id,
           user: participant.user,
           isConfirmed: true,
@@ -128,29 +130,40 @@ export async function autoConfirmExpiredRounds() {
       }
     }
 
-    // Count how many players disputed. A round only counts as Disputed when at
-    // least 2 players disagree — one lone dispute does not void the result.
-    const allConfirmations = await RoundConfirmation.find({ round: round._id });
-    const disputeCount = allConfirmations.filter((c) => !c.isConfirmed).length;
+    // Did anyone dispute? One dispute is enough to contest the round.
+    const allResponses = await RoundResponse.find({ round: round._id });
+    const wasDisputed = allResponses.some((c) => !c.isConfirmed);
 
-    if (disputeCount >= 2) {
-      // Contested result: mark it Disputed. It is final and never counts for ELO.
-      await Round.findByIdAndUpdate(round._id, { status: 'Disputed' });
-      // Remember this round number under its game for the host email below.
+    if (!wasDisputed) {
+      // Accepted → counts for ELO once the whole game finishes.
+      await Round.findByIdAndUpdate(round._id, {
+        phase: 'Confirmed',
+        confirmedAt: new Date(),
+      });
+    } else if (round.phase === 'Review') {
+      // First dispute → the host may correct this round once.
+      await Round.findByIdAndUpdate(round._id, { phase: 'Disputed' });
       const gameId = round.gameSession.toString();
       if (!disputedRoundsByGame[gameId]) {
         disputedRoundsByGame[gameId] = [];
       }
       disputedRoundsByGame[gameId].push(round.roundNumber);
     } else {
-      // Nobody (or only one player) disputed → the result counts. ELO is applied
-      // later, once the whole game is Finished (see finishGameIfDone).
-      await Round.findByIdAndUpdate(round._id, {
-        status: 'Confirmed',
-        confirmedAt: new Date(),
-      });
+      // Disputed again after the correction → final, contested, no ELO.
+      await Round.findByIdAndUpdate(round._id, { phase: 'Unresolved' });
     }
 
+    await finishGameIfDone(round.gameSession);
+  }
+
+  // Host correction deadline: a Disputed round the host never corrected in time
+  // closes as Unresolved (contested, no ELO).
+  const expiredDisputes = await Round.find({
+    phase: 'Disputed',
+    updatedAt: { $lte: cutoff },
+  });
+  for (const round of expiredDisputes) {
+    await Round.findByIdAndUpdate(round._id, { phase: 'Unresolved' });
     await finishGameIfDone(round.gameSession);
   }
 

@@ -218,8 +218,9 @@ export async function sendResetPasswordEmail(user, resetUrl) {
 }
 
 // Sends an email to the host after the review window closes, listing the rounds
-// that ended up disputed (2+ players disagreed). Those rounds do not count
-// towards ELO. Sent once per game, not per dispute.
+// that were disputed. The host may correct each once; if left uncorrected (or
+// disputed again after a correction) the round won't count towards ELO. Sent
+// once per game, not per dispute.
 //
 // host         — User document of the host (needs .email, .firstName)
 // game         — GameSession document (needs .scheduledAt)
@@ -249,7 +250,7 @@ export async function sendDisputeNotification(host, game, roundNumbers) {
         <div style="padding:28px 32px;">
           <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${host.firstName},</p>
           <p style="margin:0 0 16px;font-size:15px;color:#1a201d;line-height:1.6;">
-            <strong>${roundLabel}</strong> from your game on <strong>${startTime}</strong> ${verb} disputed by two or more players, so ${roundNumbers.length === 1 ? "it does" : "they do"} not count towards ELO.
+            <strong>${roundLabel}</strong> from your game on <strong>${startTime}</strong> ${verb} disputed. Open roundmates to see the players' proposed change and correct the score, otherwise ${roundNumbers.length === 1 ? "it won't" : "they won't"} count towards ELO.
           </p>
         </div>
         <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
@@ -265,7 +266,58 @@ export async function sendDisputeNotification(host, game, roundNumbers) {
     subject: `${roundLabel} disputed – ${startTime}`,
     text:
       `Hi ${host.firstName},\n\n` +
-      `${roundLabel} from your game on ${startTime} ${verb} disputed by two or more players, so ${roundNumbers.length === 1 ? "it does" : "they do"} not count towards ELO.\n\nroundmates`,
+      `${roundLabel} from your game on ${startTime} ${verb} disputed. Open roundmates to see the players' proposed change and correct the score, otherwise ${roundNumbers.length === 1 ? "it won't" : "they won't"} count towards ELO.\n\nroundmates`,
     html,
   });
+}
+
+// Sends an email to all non-host players when the host corrects disputed rounds
+// and re-submits, so they know a new review window has started.
+//
+// recipients — array of User documents for the non-hosts (needs .email, .firstName)
+// host       — User document of the host (needs .firstName, .lastName)
+// game       — GameSession document (needs .scheduledAt)
+export async function sendCorrectionNotification(recipients, host, game) {
+  const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  await Promise.all(
+    recipients.map((recipient) => {
+      const html = `
+        <div style="background-color:#F8FAF9;padding:40px 16px;font-family:'Inter',Arial,sans-serif;">
+          <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 6px 16px rgba(0,0,0,0.06);">
+            <div style="background-color:#1d4436;padding:24px 32px;">
+              <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">roundmates</p>
+            </div>
+            <div style="padding:28px 32px;">
+              <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${recipient.firstName},</p>
+              <p style="margin:0 0 16px;font-size:15px;color:#1a201d;line-height:1.6;">
+                <strong>${host.firstName} ${host.lastName}</strong> corrected the results for your game on <strong>${startTime}</strong>.
+                Open roundmates to review the updated scores and dispute again if something is still wrong.
+              </p>
+            </div>
+            <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
+              <p style="margin:0;font-size:12px;color:#5b6b64;">roundmates · automated notification</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return transporter.sendMail({
+        from: `roundmates <${GMAIL_USER}>`,
+        to: recipient.email,
+        subject: `Results corrected – ${startTime}`,
+        text:
+          `Hi ${recipient.firstName},\n\n` +
+          `${host.firstName} ${host.lastName} corrected the results for your game on ${startTime}.` +
+          ` Open roundmates to review the updated scores and dispute again if something is still wrong.\n\nroundmates`,
+        html,
+      });
+    }),
+  );
 }
