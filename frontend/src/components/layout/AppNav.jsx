@@ -58,6 +58,12 @@ export default function AppNav({ pictureVersion }) {
           >
             Friends
           </Link>
+          <Link
+            to="/leaderboard"
+            className="text-[15px] text-ink-muted hover:text-ink"
+          >
+            Leaderboard
+          </Link>
         </nav>
 
         {/* Dropdown anchor: ref for outside-click detection, relative for absolute positioning */}

@@ -19,6 +19,7 @@ import { UserProvider } from "./components/UserProvider";
 import { ToastProvider } from "./hooks/useToast";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import Leaderboard from "./pages/Leaderboard";
 
 export default function App() {
   return (
@@ -34,6 +35,7 @@ export default function App() {
               <Route path="/discover" element={<DiscoverPage />} />
               <Route path="/games" element={<GamesPage />} />
               <Route path="/friends" element={<FriendsPage />} />
+              <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
