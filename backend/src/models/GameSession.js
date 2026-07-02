@@ -6,10 +6,13 @@ const gameSessionSchema = new mongoose.Schema({
   scheduledAt: { type: Date, required: true },
 
   // Lifecycle of the game. "Open" = still looking for players,
-  // "Full" = all slots taken, "Finished" = it has been played.
+  // "Full" = all slots taken (or the host is still entering results as a draft),
+  // "InReview" = the host submitted results and the review window is open,
+  // "Finished" = every round is settled. "NoResultsSubmitted" = host missed the
+  // results deadline.
   status: {
     type: String,
-    enum: ['Open', 'Full', 'Finished', 'NoResultsSubmitted'],
+    enum: ['Open', 'Full', 'InReview', 'Finished', 'NoResultsSubmitted'],
     default: 'Open',
   },
 
@@ -40,6 +43,17 @@ const gameSessionSchema = new mongoose.Schema({
 
   // The place this game is played at. ref points to the Spot model.
   spot: { type: mongoose.Schema.Types.ObjectId, ref: 'Spot', required: true },
+
+  // Set to true when a non-host reports that a round is missing. Reset to false
+  // when the host re-submits. Keeps the game from finishing until the host acts.
+  missingRoundReported: { type: Boolean, default: false },
+
+  // The non-host's description of the missing round (e.g. "we played a 3rd round,
+  // 21–15 Jonas & Tim vs Helen & Laura"). Shown to the host in the correction view.
+  missingRoundComment: { type: String, default: '' },
+
+  // When the missing-round report was filed. Used to enforce the host's deadline.
+  missingRoundReportedAt: { type: Date },
 
   createdAt: { type: Date, default: Date.now },
 });

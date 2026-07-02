@@ -32,33 +32,24 @@ const roundSchema = new mongoose.Schema(
       { type: mongoose.Schema.Types.ObjectId, ref: 'Team' },
     ],
 
-    // Result state. Matches the RoundStatus enum. "Pending" until the players
-    // confirm the same score; "Disputed" if they disagree.
-    status: {
+    // The round's single source of truth for where it is in its lifecycle.
+    //   Draft      — host is still entering results; nobody else can respond.
+    //   Review     — host submitted; first review window is open for disputes.
+    //   Disputed   — someone disputed; waiting for the host to correct it.
+    //   Recheck    — host corrected once; final review window is open.
+    //   Confirmed  — settled and accepted; this round counts towards ELO.
+    //   Unresolved — settled but still contested (disputed again, or the host
+    //                missed the correction deadline); it does NOT count for ELO.
+    // "terminal" = Confirmed or Unresolved.
+    phase: {
       type: String,
-      enum: ['Pending', 'Confirmed', 'Disputed'],
-      default: 'Pending',
+      enum: ['Draft', 'Review', 'Disputed', 'Recheck', 'Confirmed', 'Unresolved'],
+      default: 'Draft',
     },
 
-    // True while the host is still entering results ("Save draft"). Set to
-    // false on "Enter results". Other players can only confirm once it is false.
-    isDraft: {
-      type: Boolean,
-      default: true,
-    },
-
-    // When the result became confirmed. Stays empty while still pending.
+    // When the result became confirmed. Stays empty until the phase is Confirmed.
     confirmedAt: {
       type: Date,
-    },
-
-    // How many times this round has been disputed. Starts at 0.
-    // After the first dispute the host can correct the round.
-    // If it is disputed a second time (disputeCount reaches 2) it is
-    // closed permanently as Disputed and no more changes are allowed.
-    disputeCount: {
-      type: Number,
-      default: 0,
     },
   },
   { timestamps: true }

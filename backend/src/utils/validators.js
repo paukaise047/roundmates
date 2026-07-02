@@ -61,3 +61,27 @@ export function validatePassword(value) {
 
   return null;
 }
+
+// Validates one Spikeball round score. Returns an error message string when the
+// scores are invalid, or null when they are fine (same pattern as above).
+// Rules: both are non-negative integers, no tie, at least one team reaches 21,
+// and above 21 the winning margin must be exactly 2.
+export function validateSpikeballScore(scoreA, scoreB) {
+  const a = Number(scoreA);
+  const b = Number(scoreB);
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0) {
+    return "Scores must be non-negative integers.";
+  }
+  if (a === b) return "Scores cannot be tied.";
+  const maxScore = Math.max(a, b);
+  const minScore = Math.min(a, b);
+  if (maxScore < 21) return "At least one team must reach 21 points.";
+  if (maxScore === 21 && minScore > 19) {
+    return "At 21 the losing team can have at most 19 points (win by 2).";
+  }
+  if (maxScore > 21 && maxScore - minScore !== 2) {
+    return "Above 21 the difference must be exactly 2.";
+  }
+  return null;
+}
+
