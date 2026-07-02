@@ -106,6 +106,14 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             >
               ✗ Undo dispute
             </button>
+          ) : phase === 'Recheck' ? (
+            // Second window: simple dispute button, no score proposal.
+            <button
+              onClick={() => onRespond(false, {})}
+              className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
+            >
+              Dispute
+            </button>
           ) : (
             <button
               onClick={openForm}
@@ -203,10 +211,14 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           </div>
         </div>
 
-        {/* Everyone sees the proposed changes: who suggested what, and why. */}
-        {disputes.length > 0 && (
+        {/* Everyone sees the proposed changes: who suggested what, and why.
+            Only shown when the dispute actually includes a score proposal
+            (Recheck disputes have no proposal). */}
+        {disputes.some((d) => d.proposedScoreTeamA != null) && (
           <div className="mt-4 flex flex-col gap-2">
-            {disputes.map((d, i) => (
+            {disputes
+              .filter((d) => d.proposedScoreTeamA != null)
+              .map((d, i) => (
               <div key={i} className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-[13px]">
                 <span className="font-semibold text-red-700">{d.firstName}</span>
                 <span className="text-ink-muted"> proposes </span>

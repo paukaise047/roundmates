@@ -50,12 +50,19 @@ export default function EnterResultsModal({
   subtitle,
   isHost,
   gameId,
+  missingRoundReported = false,
+  missingRoundComment = "",
 }) {
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()]);
   // True while the initial fetch is in flight. Prevents banners from flashing
   // the wrong state before the real rounds arrive from the API.
   const [loadingRounds, setLoadingRounds] = useState(true);
+  // Whether this user already reported a missing round (hides the button).
+  const [reported, setReported] = useState(missingRoundReported);
+  // Report-form state: whether it is open and the comment text.
+  const [showReportForm, setShowReportForm] = useState(false);
+  const [reportComment, setReportComment] = useState("");
 
   // When the modal opens, load any rounds the host already saved.
   // If there are none yet (empty array), keep the default empty round.
@@ -204,9 +211,11 @@ export default function EnterResultsModal({
     isHost &&
     rounds.some((r) => r.phase === "Review" || r.phase === "Recheck");
 
-  // Correcting: at least one round was disputed and can now be re-entered. In
-  // this view the host can also add a round a player said was missing.
-  const hostCorrecting = isHost && rounds.some((r) => r.phase === "Disputed");
+  // Correcting: the window has closed and there is something to fix (disputed
+  // rounds or a reported missing round). Only shown AFTER the window closes.
+  const hostCorrecting = isHost && !hostIsWaiting && (
+    rounds.some((r) => r.phase === "Disputed") || missingRoundReported
+  );
 
   // Non-host sees this banner while the host is still drafting: either no rounds
   // exist yet (!r.id = default empty round) or every round is still a Draft.
@@ -297,10 +306,22 @@ export default function EnterResultsModal({
         {/* Host: some rounds were disputed. Correct them, or add a round a player
             said was missing (they can note that in their dispute comment). */}
         {hostCorrecting && (
-          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
-            Some rounds were disputed. See each player's proposed score below,
-            then correct the score (or add a missing round) and re-submit.
-          </div>
+          <>
+            {rounds.some((r) => r.phase === "Disputed") && (
+              <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
+                Some rounds were disputed. See each player's proposed score below and correct them.
+              </div>
+            )}
+            {missingRoundReported && (
+              <div className="bg-amber-50 border-2 border-amber-400 rounded-lg px-4 py-3 text-sm">
+                <p className="font-bold text-amber-800">⚠ A round is missing</p>
+                {missingRoundComment && (
+                  <p className="mt-1 text-amber-900 italic">"{missingRoundComment}"</p>
+                )}
+                <p className="mt-1 text-amber-700">Add the missing round below and re-submit.</p>
+              </div>
+            )}
+          </>
         )}
         {/* Non-host: the host is still entering the results. */}
         {hostIsEditing && (
@@ -347,6 +368,65 @@ export default function EnterResultsModal({
           >
             + Add round
           </button>
+        )}
+
+        {/* Non-host: report a missing round while the review window is open. */}
+        {!isHost && !reported && rounds.some((r) => r.phase === "Review") && (
+          showReportForm ? (
+            <div className="border border-amber-200 rounded-xl p-3 flex flex-col gap-2">
+              <p className="text-[13px] font-semibold text-amber-800">Describe the missing round</p>
+              <textarea
+                value={reportComment}
+                onChange={(e) => setReportComment(e.target.value)}
+                placeholder="e.g. Round 3: Jonas & Tim vs Helen & Laura, 21–15"
+                rows={2}
+                className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none resize-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => setShowReportForm(false)}
+                  className="text-xs font-semibold py-1.5 px-4 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={async () => {
+                    try {
+                      const res = await fetch(
+                        `${API_BASE_URL}/api/games/${gameId}/report-missing-round`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          credentials: "include",
+                          body: JSON.stringify({ comment: reportComment.trim() }),
+                        },
+                      );
+                      if (!res.ok) throw new Error();
+                      setReported(true);
+                      setShowReportForm(false);
+                    } catch {
+                      alert("Could not report. Please try again.");
+                    }
+                  }}
+                  className="text-xs font-semibold py-1.5 px-4 rounded-full text-white bg-amber-600 hover:opacity-90 cursor-pointer"
+                >
+                  Report
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowReportForm(true)}
+              className="h-10 rounded-lg border-2 border-dashed border-amber-300 text-[13px] font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer"
+            >
+              Report missing round
+            </button>
+          )
+        )}
+        {!isHost && reported && (
+          <p className="text-xs text-amber-700">
+            Missing round reported — the host will be notified.
+          </p>
         )}
 
         <p className="text-xs text-ink-muted">

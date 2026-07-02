@@ -375,9 +375,16 @@ export default function GamesPage() {
                 bringing={bringingText(game)}
                 actionLabel={
                   game.isHost
-                    ? game.rounds?.some((r) => r.phase === "Disputed")
-                      ? "⚠ Correct disputed results"
-                      : "View results"
+                    ? (() => {
+                        const windowOpen = game.rounds?.some(
+                          (r) => r.phase === "Review" || r.phase === "Recheck"
+                        );
+                        if (windowOpen) return "View results";
+                        if (game.rounds?.some((r) => r.phase === "Disputed") || game.missingRoundReported) {
+                          return "⚠ Action needed";
+                        }
+                        return "View results";
+                      })()
                     : "Review results"
                 }
                 onAction={() => setActiveGame(game)}
@@ -448,6 +455,8 @@ export default function GamesPage() {
           players={activeGame.players}
           subtitle={activeGame.spot?.name}
           gameId={activeGame.id}
+          missingRoundReported={activeGame.missingRoundReported}
+          missingRoundComment={activeGame.missingRoundComment}
         />
       )}
 
