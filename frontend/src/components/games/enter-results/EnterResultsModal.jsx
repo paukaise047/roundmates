@@ -299,8 +299,9 @@ export default function EnterResultsModal({
         {/* Host: waiting for non-hosts to respond. */}
         {hostIsWaiting && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-sm text-amber-700">
-            Your results have been submitted. Players have 24 h to dispute.
-            Anything not disputed is confirmed automatically.
+            Your results have been submitted. Players now have 24 hours to review and dispute any rounds. Anything not disputed will be confirmed automatically.
+            <br />
+            Once the review window closes, you'll be able to make corrections or add any missing rounds if needed.
           </div>
         )}
         {/* Host: some rounds were disputed. Correct them, or add a round a player
