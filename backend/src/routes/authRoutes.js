@@ -70,7 +70,6 @@ router.post("/login", login);
  *                              - email
  *                              - password
  *                              - phoneNr
- *                              - file
  *                          properties:
  *                              firstName:
  *                                  type: string
@@ -90,7 +89,7 @@ router.post("/login", login);
  *                              file:
  *                                  type: string
  *                                  format: binary
- *                                  description: Profile picture image (max 5 MB).
+ *                                  description: Optional profile picture image (max 5 MB).
  *          responses:
  *              201:
  *                  description: Account was created successfully.
