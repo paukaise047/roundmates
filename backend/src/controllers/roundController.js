@@ -5,7 +5,7 @@ import RoundResponse from '../models/RoundResponse.js';
 import GameSession from '../models/GameSession.js';
 import User from '../models/User.js';
 import { finishGameIfDone } from '../services/gameProgress.js';
-import { sendCorrectionNotification } from '../services/emailService.js';
+import { sendCorrectionNotification, sendResultsSubmittedNotification } from '../services/emailService.js';
 import { validateSpikeballScore } from '../utils/validators.js';
 
 // POST /api/games/:gameId/rounds
@@ -127,14 +127,16 @@ export async function saveRounds(req, res) {
       await GameSession.findByIdAndUpdate(gameId, { status: 'InReview' });
     }
 
-    // After a correction, tell the non-hosts a new review window has started.
-    if (isCorrection) {
+    // Tell the non-hosts what happened. First submit → "results are in, review them".
+    // Correction → "the host corrected disputed rounds, review again".
+    if (newPhase === 'Review' || isCorrection) {
       const nonHostParticipations = await GameParticipation.find({ gameSession: gameId, isHost: false });
       const [host, nonHostUsers] = await Promise.all([
         User.findById(req.userId).select('firstName lastName'),
         User.find({ _id: { $in: nonHostParticipations.map((p) => p.user) } }).select('firstName email'),
       ]);
-      sendCorrectionNotification(nonHostUsers, host, game).catch(() => {});
+      const notify = isCorrection ? sendCorrectionNotification : sendResultsSubmittedNotification;
+      notify(nonHostUsers, host, game).catch(() => {});
     }
 
     res.status(201).json(saved);
