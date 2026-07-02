@@ -217,15 +217,13 @@ export async function sendResetPasswordEmail(user, resetUrl) {
   return transporter.sendMail(mailOptions);
 }
 
-// Sends an email to the host after the review window closes, listing the rounds
-// that were disputed. The host may correct each once; if left uncorrected (or
-// disputed again after a correction) the round won't count towards ELO. Sent
-// once per game, not per dispute.
+// ONE email to the host after the review window closes, summarizing everything:
+// which rounds were disputed AND whether a missing round was reported.
 //
-// host         — User document of the host (needs .email, .firstName)
-// game         — GameSession document (needs .scheduledAt)
-// roundNumbers — array of disputed round numbers, e.g. [2, 3]
-export async function sendDisputeNotification(host, game, roundNumbers) {
+// host         — User document (needs .email, .firstName)
+// game         — GameSession document (needs .scheduledAt, .missingRoundReported)
+// roundNumbers — array of disputed round numbers, e.g. [2, 3] (may be empty)
+export async function sendReviewSummaryNotification(host, game, roundNumbers) {
   const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
     day: "2-digit",
     month: "2-digit",
@@ -234,12 +232,18 @@ export async function sendDisputeNotification(host, game, roundNumbers) {
     minute: "2-digit",
   });
 
-  // "Round 2" for a single round, "Rounds 2, 3" for several.
-  const roundLabel =
-    roundNumbers.length === 1
-      ? `Round ${roundNumbers[0]}`
-      : `Rounds ${roundNumbers.join(", ")}`;
-  const verb = roundNumbers.length === 1 ? "was" : "were";
+  // Build the body text depending on what happened.
+  const lines = [];
+  if (roundNumbers.length > 0) {
+    const label = roundNumbers.length === 1
+      ? `Round ${roundNumbers[0]} was`
+      : `Rounds ${roundNumbers.join(", ")} were`;
+    lines.push(`${label} disputed. See the proposed scores and correct them, otherwise they won't count towards ELO.`);
+  }
+  if (game.missingRoundReported) {
+    lines.push("A player reported that a round is missing. Add it and re-submit.");
+  }
+  const bodyText = lines.join(" ");
 
   const html = `
     <div style="background-color:#F8FAF9;padding:40px 16px;font-family:'Inter',Arial,sans-serif;">
@@ -250,7 +254,7 @@ export async function sendDisputeNotification(host, game, roundNumbers) {
         <div style="padding:28px 32px;">
           <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${host.firstName},</p>
           <p style="margin:0 0 16px;font-size:15px;color:#1a201d;line-height:1.6;">
-            <strong>${roundLabel}</strong> from your game on <strong>${startTime}</strong> ${verb} disputed. Open roundmates to see the players' proposed change and correct the score, otherwise ${roundNumbers.length === 1 ? "it won't" : "they won't"} count towards ELO.
+            Your game on <strong>${startTime}</strong> needs your attention. ${bodyText}
           </p>
         </div>
         <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
@@ -263,10 +267,8 @@ export async function sendDisputeNotification(host, game, roundNumbers) {
   return transporter.sendMail({
     from: `roundmates <${GMAIL_USER}>`,
     to: host.email,
-    subject: `${roundLabel} disputed – ${startTime}`,
-    text:
-      `Hi ${host.firstName},\n\n` +
-      `${roundLabel} from your game on ${startTime} ${verb} disputed. Open roundmates to see the players' proposed change and correct the score, otherwise ${roundNumbers.length === 1 ? "it won't" : "they won't"} count towards ELO.\n\nroundmates`,
+    subject: `Action needed – game on ${startTime}`,
+    text: `Hi ${host.firstName},\n\nYour game on ${startTime} needs your attention. ${bodyText}\n\nroundmates`,
     html,
   });
 }

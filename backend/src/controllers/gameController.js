@@ -128,6 +128,8 @@ export async function getMyGames(req, res) {
             isHost: mine.isHost,
             bringsSet: mine.bringsSet,
             eloChange,
+            missingRoundReported: session.missingRoundReported || false,
+            missingRoundComment: session.missingRoundComment || '',
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
               .map((p) => ({

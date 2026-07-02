@@ -5,7 +5,7 @@ import RoundResponse from '../models/RoundResponse.js';
 import Spot from '../models/Spot.js';
 import User from '../models/User.js';
 import { applyEloForRound } from './eloService.js';
-import { sendDisputeNotification } from './emailService.js';
+import { sendReviewSummaryNotification } from './emailService.js';
 
 const NO_RESULTS_DEADLINE_MS = 24 * 60 * 60 * 1000;
 
@@ -71,6 +71,11 @@ function isTerminal(round) {
 // the rounds from the DB, so it sees your latest change.
 export async function finishGameIfDone(gameSessionId) {
   const rounds = await Round.find({ gameSession: gameSessionId });
+  const game = await GameSession.findById(gameSessionId);
+
+  // Don't finish if a missing round was reported — the host still needs to act.
+  if (game && game.missingRoundReported) return;
+
   if (rounds.every(isTerminal)) {
     await GameSession.findByIdAndUpdate(gameSessionId, { status: 'Finished' });
 
@@ -167,17 +172,41 @@ export async function autoConfirmExpiredRounds() {
     await finishGameIfDone(round.gameSession);
   }
 
-  // Send each affected host ONE notification listing the disputed rounds.
-  // Fire-and-forget: a failed email must not break loading games.
-  for (const [gameId, roundNumbers] of Object.entries(disputedRoundsByGame)) {
+  // Missing-round report deadline: if the host never adds the round in time,
+  // clear the flag so the game can finish instead of hanging in InReview.
+  const expiredReports = await GameSession.find({
+    missingRoundReported: true,
+    missingRoundReportedAt: { $lte: cutoff },
+  });
+  for (const game of expiredReports) {
+    await GameSession.findByIdAndUpdate(game._id, {
+      missingRoundReported: false,
+      missingRoundComment: '',
+      missingRoundReportedAt: null,
+    });
+    await finishGameIfDone(game._id);
+  }
+
+  // Send each affected host ONE notification summarizing disputes and/or the
+  // missing-round flag. Also include games that had no disputed rounds but do
+  // have missingRoundReported set.
+  const affectedGameIds = new Set(Object.keys(disputedRoundsByGame));
+  for (const round of expiredRounds) {
+    affectedGameIds.add(round.gameSession.toString());
+  }
+
+  for (const gameId of affectedGameIds) {
     const [game, hostParticipation] = await Promise.all([
       GameSession.findById(gameId),
       GameParticipation.findOne({ gameSession: gameId, isHost: true }),
     ]);
     if (!game || !hostParticipation) continue;
+    const roundNumbers = disputedRoundsByGame[gameId] || [];
+    // Only send if there is something to tell the host about.
+    if (roundNumbers.length === 0 && !game.missingRoundReported) continue;
     const host = await User.findById(hostParticipation.user).select('firstName email');
     if (!host) continue;
     roundNumbers.sort((a, b) => a - b);
-    sendDisputeNotification(host, game, roundNumbers).catch(() => {});
+    sendReviewSummaryNotification(host, game, roundNumbers).catch(() => {});
   }
 }

@@ -30,6 +30,7 @@ export async function saveRounds(req, res) {
     }
 
     const existingRounds = await Round.find({ gameSession: gameId });
+    const game = await GameSession.findById(gameId);
     const windowOpen = existingRounds.some(
       (r) => r.phase === 'Review' || r.phase === 'Recheck'
     );
@@ -40,8 +41,9 @@ export async function saveRounds(req, res) {
     if (windowOpen) {
       return res.status(403).json({ message: 'Waiting for players to respond. You cannot save yet.' });
     }
-    // Results exist, nothing is disputed and nothing is a draft → they are final.
-    if (existingRounds.length > 0 && !hasDisputed && !onlyDrafts) {
+    // Results exist and there is nothing to fix (no disputes, no drafts, no
+    // reported missing round) → they are final.
+    if (existingRounds.length > 0 && !hasDisputed && !onlyDrafts && !game.missingRoundReported) {
       return res.status(403).json({ message: 'These results are final and cannot be changed.' });
     }
 
@@ -49,10 +51,12 @@ export async function saveRounds(req, res) {
     //   Correcting (some Disputed): replace ONLY the disputed rounds; keep the
     //     already-confirmed ones untouched.
     //   First time (all Draft): replace every round.
-    const isCorrection = !isDraft && hasDisputed;
-    const roundsToReplace = isCorrection
+    const isCorrection = !isDraft && (hasDisputed || game.missingRoundReported);
+    const roundsToReplace = hasDisputed
       ? existingRounds.filter((r) => r.phase === 'Disputed')
-      : existingRounds;
+      : onlyDrafts
+        ? existingRounds
+        : [];
     const keptNumbers = new Set(
       existingRounds
         .filter((r) => !roundsToReplace.includes(r))
@@ -84,7 +88,6 @@ export async function saveRounds(req, res) {
       }
     }
 
-    const game = await GameSession.findById(gameId);
     const now = new Date();
 
     // The phase every newly created round starts in.
@@ -139,6 +142,15 @@ export async function saveRounds(req, res) {
       notify(nonHostUsers, host, game).catch(() => {});
     }
 
+    // Clear the missing-round flag when the host re-submits.
+    if (isCorrection && game.missingRoundReported) {
+      await GameSession.findByIdAndUpdate(gameId, {
+        missingRoundReported: false,
+        missingRoundComment: '',
+        missingRoundReportedAt: null,
+      });
+    }
+
     res.status(201).json(saved);
   } catch (error) {
     res.status(500).json({ message: 'Failed to save rounds', error: error.message });
@@ -158,8 +170,9 @@ export async function confirmRound(req, res) {
       return res.status(403).json({ message: 'This round is not open for responses.' });
     }
 
-    // A dispute must include a valid proposed score — the change the player suggests.
-    if (!isConfirmed) {
+    // A dispute in the first window (Review) must include a valid proposed score.
+    // In the second window (Recheck) the player can only dispute without a proposal.
+    if (!isConfirmed && round.phase === 'Review') {
       const scoreError = validateSpikeballScore(proposedScoreTeamA, proposedScoreTeamB);
       if (scoreError) {
         return res.status(400).json({ message: scoreError });
@@ -176,8 +189,10 @@ export async function confirmRound(req, res) {
       {
         isConfirmed,
         respondedAt: new Date(),
-        proposedScoreTeamA: isConfirmed ? null : Number(proposedScoreTeamA),
-        proposedScoreTeamB: isConfirmed ? null : Number(proposedScoreTeamB),
+        // In the Recheck window players can only dispute without a proposal,
+        // so proposedScore fields stay null. In the Review window they are required.
+        proposedScoreTeamA: (!isConfirmed && proposedScoreTeamA != null) ? Number(proposedScoreTeamA) : null,
+        proposedScoreTeamB: (!isConfirmed && proposedScoreTeamB != null) ? Number(proposedScoreTeamB) : null,
         comment: isConfirmed ? null : (comment ?? ''),
       },
       { upsert: true, new: true }
@@ -255,4 +270,33 @@ export async function getRounds(req, res) {
     } catch (error) {
         res.status(500).json({ message: 'Failed to load rounds', error: error.message });
     }
+}
+
+// POST /api/games/:gameId/report-missing-round
+// A non-host flags that a round is missing. This prevents the game from
+// finishing until the host adds it. One flag per game — not per player.
+export async function reportMissingRound(req, res) {
+  try {
+    const { gameId } = req.params;
+    const { comment } = req.body;
+
+    const participation = await GameParticipation.findOne({ gameSession: gameId, user: req.userId });
+    if (!participation || participation.isHost) {
+      return res.status(403).json({ message: 'Only non-hosts can report a missing round' });
+    }
+
+    const game = await GameSession.findById(gameId);
+    if (!game || game.status !== 'InReview') {
+      return res.status(403).json({ message: 'Results are not open for review' });
+    }
+
+    await GameSession.findByIdAndUpdate(gameId, {
+      missingRoundReported: true,
+      missingRoundComment: comment ?? '',
+      missingRoundReportedAt: new Date(),
+    });
+    res.status(201).json({ message: 'Missing round reported' });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to report missing round', error: error.message });
+  }
 }

@@ -44,6 +44,17 @@ const gameSessionSchema = new mongoose.Schema({
   // The place this game is played at. ref points to the Spot model.
   spot: { type: mongoose.Schema.Types.ObjectId, ref: 'Spot', required: true },
 
+  // Set to true when a non-host reports that a round is missing. Reset to false
+  // when the host re-submits. Keeps the game from finishing until the host acts.
+  missingRoundReported: { type: Boolean, default: false },
+
+  // The non-host's description of the missing round (e.g. "we played a 3rd round,
+  // 21–15 Jonas & Tim vs Helen & Laura"). Shown to the host in the correction view.
+  missingRoundComment: { type: String, default: '' },
+
+  // When the missing-round report was filed. Used to enforce the host's deadline.
+  missingRoundReportedAt: { type: Date },
+
   createdAt: { type: Date, default: Date.now },
 });
 

@@ -9,6 +9,7 @@ import {
   getHostEligibility,
 } from "../controllers/gameController.js";
 import requireAuth from "../middleware/authMiddleware.js";
+import { reportMissingRound } from "../controllers/roundController.js";
 
 const router = express.Router();
 
@@ -206,5 +207,7 @@ router.get("/host-eligibility", requireAuth, getHostEligibility);
  *         description: Something went wrong while loading the games.
  */
 router.get("/live", getLiveGames);
+
+router.post("/:gameId/report-missing-round", requireAuth, reportMissingRound);
 
 export default router;
