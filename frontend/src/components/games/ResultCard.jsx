@@ -117,7 +117,7 @@ export default function ResultCard({ place, datetime, players, wins, losses, elo
         </button>
       )}
 
-      {/* Expanded: one row per round. The user's team is always on the right,
+      {/* Expanded: one row per round. The user's team is always on the left,
           and the whole row is tinted green (won) or red (lost). */}
       {showRounds && rounds.length > 0 && (
         <div className="px-4.5 py-3 flex flex-col gap-2">
@@ -144,7 +144,7 @@ export default function ResultCard({ place, datetime, players, wins, losses, elo
                     />
                   ))}
                 </div>
-                {/* en dash between the scores; the right score is "your" team. */}
+                {/* en dash between the scores; the left score is "your" team. */}
                 <span className={`text-sm font-bold ${roundColor(round.result)}`}>
                   {round.leftScore} – {round.rightScore}
                 </span>

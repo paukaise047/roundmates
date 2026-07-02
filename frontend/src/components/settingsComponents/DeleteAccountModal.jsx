@@ -31,13 +31,13 @@ export default function DeleteAccountModal({ open, onClose }) {
   const footer = (
     <div className="flex justify-end gap-3">
       <button
-        className="text-sm text-ink-muted border-ink-muted border-2 rounded-2xl px-4 py-2"
+        className="text-sm text-ink-muted border-ink-muted border-2 rounded-2xl px-4 py-2 hover:opacity-90 cursor-pointer"
         onClick={onClose}
       >
         Keep Account
       </button>
       <button
-        className="text-sm text-white bg-loss font-bold rounded-2xl px-4 py-2"
+        className="text-sm text-white bg-loss font-bold rounded-2xl px-4 py-2 hover:opacity-90 cursor-pointer"
         onClick={confirmDelete}
       >
         Delete Account

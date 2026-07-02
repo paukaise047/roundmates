@@ -9,6 +9,12 @@ import Modal from "../components/ui/Modal";
 import { API_BASE_URL } from "../config";
 import { useRefreshUser } from "../hooks/userHooks";
 import { useToast } from "../hooks/useToast";
+import {
+  validateName,
+  validateEmail,
+  validatePhoneNr,
+  validatePassword,
+} from "../lib/validators";
 
 export default function CreateAccountPage() {
   const max_file_size = 5 * 1024 * 1024;
@@ -25,9 +31,18 @@ export default function CreateAccountPage() {
 
   const [password, setPassword] = useState("");
 
+  const [confirmPassword, setConfirmPassword] = useState("");
+
   const [file, setFile] = useState(null);
 
   const [previewUrl, setPreviewUrl] = useState("");
+
+  // One object holding the per-field error message (or null/"" when valid).
+  // Filled on blur so the user gets feedback before submitting.
+  const [errors, setErrors] = useState({});
+
+  // Separate error for the picture, shown inside the upload modal.
+  const [pictureError, setPictureError] = useState("");
 
   const navigate = useNavigate();
 
@@ -36,6 +51,16 @@ export default function CreateAccountPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    // The backend never sees the confirm field, so this match is the one rule
+    // we must check ourselves before sending.
+    if (password !== confirmPassword) {
+      setErrors((prev) => ({
+        ...prev,
+        confirmPassword: "Passwords do not match",
+      }));
+      return;
+    }
 
     let data = new FormData();
     data.append("firstName", firstName);
@@ -66,10 +91,26 @@ export default function CreateAccountPage() {
     }
   }
 
+  // Checks the picture matches the endpoint rules. Sets an inline error and
+  // returns false when it doesn't; clears the error and returns true when it's
+  // fine. Shared by the click-to-browse and drag-and-drop handlers.
+  function isValidPicture(selectedFile) {
+    if (!selectedFile.type.startsWith("image/")) {
+      setPictureError("Profile picture must be an image.");
+      return false;
+    }
+    if (selectedFile.size > max_file_size) {
+      setPictureError("Profile picture must be 5 MB or smaller.");
+      return false;
+    }
+    setPictureError("");
+    return true;
+  }
+
   function handleFileChange(event) {
     const selectedFile = event.target.files[0];
     if (!selectedFile) return;
-    if (selectedFile.size > max_file_size) return;
+    if (!isValidPicture(selectedFile)) return;
 
     setFile(selectedFile);
     setPreviewUrl(URL.createObjectURL(selectedFile));
@@ -80,7 +121,7 @@ export default function CreateAccountPage() {
     const selectedFile = event.dataTransfer.files[0];
 
     if (!selectedFile) return;
-    if (selectedFile.size > max_file_size) return;
+    if (!isValidPicture(selectedFile)) return;
 
     setFile(selectedFile);
     setPreviewUrl(URL.createObjectURL(selectedFile));
@@ -89,6 +130,7 @@ export default function CreateAccountPage() {
   function handleDelete() {
     setFile(null);
     setPreviewUrl("");
+    setPictureError("");
     setModalOpen(false);
   }
 
@@ -133,24 +175,55 @@ export default function CreateAccountPage() {
               type="firstname"
               value={firstName}
               onChange={(event) => setFirstName(event.target.value)}
+              onBlur={() =>
+                setErrors((prev) => ({
+                  ...prev,
+                  firstName: validateName(firstName),
+                }))
+              }
+              error={errors.firstName}
+              maxLength={50}
               required
             />
             <TextField
               type="lastname"
               value={lastName}
               onChange={(event) => setLastName(event.target.value)}
+              onBlur={() =>
+                setErrors((prev) => ({
+                  ...prev,
+                  lastName: validateName(lastName),
+                }))
+              }
+              error={errors.lastName}
+              maxLength={50}
               required
             />
             <TextField
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              onBlur={() =>
+                setErrors((prev) => ({
+                  ...prev,
+                  email: validateEmail(email),
+                }))
+              }
+              error={errors.email}
               required
             />
             <TextField
               type="phone"
               value={phoneNr}
               onChange={(event) => setPhoneNr(event.target.value)}
+              onBlur={() =>
+                setErrors((prev) => ({
+                  ...prev,
+                  phoneNr: validatePhoneNr(phoneNr),
+                }))
+              }
+              error={errors.phoneNr}
+              maxLength={20}
               required
             />
             <TextField
@@ -158,6 +231,33 @@ export default function CreateAccountPage() {
               autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              onBlur={() =>
+                setErrors((prev) => ({
+                  ...prev,
+                  password: validatePassword(password),
+                }))
+              }
+              error={errors.password}
+              maxLength={72}
+              required
+            />
+            <TextField
+              type="password"
+              placeholder="Confirm Password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              onBlur={() =>
+                setErrors((prev) => ({
+                  ...prev,
+                  confirmPassword:
+                    confirmPassword === password
+                      ? null
+                      : "Passwords do not match",
+                }))
+              }
+              error={errors.confirmPassword}
+              maxLength={72}
               required
             />
           </div>
@@ -239,6 +339,9 @@ export default function CreateAccountPage() {
             className="hidden"
           />
           <p className="text-ink-muted text-xs mt-2">JPG or PNG — max. 5 MB</p>
+          {pictureError && (
+            <p className="text-sm text-loss mt-2">{pictureError}</p>
+          )}
 
           <div className="w-full flex items-center justify-center gap-3 mt-6">
             <Button

@@ -18,11 +18,13 @@ import { Calendar, Clock } from "lucide-react";
 
 // The "Host a game" popup, shared by the Games page and the Discover page so
 // both open the exact same form. The parent only controls whether it's shown:
-//   open      — true to display the modal
-//   onClose   — called when the user cancels, closes, or submits
-//   onCreated — optional; called after a game is successfully created, so the
-//               page can refetch its list and show the new game right away
-export default function HostGameModal({ open, onClose, onCreated }) {
+//   open            — true to display the modal
+//   onClose         — called when the user cancels, closes, or submits
+//   onCreated       — optional; called after a game is successfully created, so
+//                     the page can refetch its list and show the new game
+//   defaultLocation — optional { latitude, longitude }; where the map starts
+//                     (the user's own location). Falls back to Munich if absent.
+export default function HostGameModal({ open, onClose, onCreated, defaultLocation }) {
   // The logged-in user from the shared context (null until /me resolves).
   // We only read their ELO to show the automatic range for ELO games.
   const user = useUser();
@@ -238,7 +240,7 @@ export default function HostGameModal({ open, onClose, onCreated }) {
 
         <div>
           <label className="block text-sm font-bold mb-2">Location</label>
-          <LocationPicker onChange={setSpot} />
+          <LocationPicker onChange={setSpot} center={defaultLocation} />
         </div>
 
         <div>

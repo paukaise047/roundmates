@@ -8,10 +8,12 @@ import { useState, useEffect } from "react";
 import { Edit, Trash } from "lucide-react";
 import { BACKEND_URL } from "../config";
 import Button from "../components/ui/Button";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import EditProfileModal from "../components/settingsComponents/EditProfileModal";
 import CancelSubscriptionModal from "../components/settingsComponents/CancelSubscriptionModal";
 import DeleteAccountModal from "../components/settingsComponents/DeleteAccountModal";
+import EditProfilePictureModal from "../components/settingsComponents/EditProfilePictureModal";
+import Avatar from "../components/ui/Avatar";
 import { useToast } from "../hooks/useToast";
 const premiumPlanNames = {
   monthly: "Premium Monthly Plan",
@@ -35,6 +37,12 @@ export default function SettingsPage() {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
   const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
+  const [pictureModalOpen, setPictureModalOpen] = useState(false);
+
+  // Shared cache-busting counter from MainLayout. pictureVersion goes into the
+  // avatar's ?t= URL; bumpPicture() changes it after an upload so both this
+  // avatar and the navbar reload the new picture.
+  const { pictureVersion, bumpPicture } = useOutletContext();
 
   const handleUpgrade = () => {
     navigate("/choose-subscription");
@@ -107,6 +115,23 @@ export default function SettingsPage() {
         </p>
         {!loadingUser && (
           <>
+            {/* Round profile picture with a link underneath to change it. */}
+            <div className="flex flex-col items-center gap-2 mt-8 w-full">
+              <Avatar
+                initials={
+                  user ? `${user.firstName[0]}${user.lastName[0]}` : ""
+                }
+                src={`${BACKEND_URL}/users/${user?.id}/picture?t=${pictureVersion}`}
+                size={96}
+              />
+              <button
+                className="text-sm text-ink-muted underline hover:text-ink cursor-pointer"
+                onClick={() => setPictureModalOpen(true)}
+              >
+                Change profile picture
+              </button>
+            </div>
+
             <div className="flex text-sm mt-8 w-full">
               <p className="flex-1 text-ink-muted">First Name</p>
               <p className="flex-[1.5]">{user?.firstName}</p>
@@ -125,14 +150,14 @@ export default function SettingsPage() {
             </div>
             <div className="flex mt-8 gap-4 w-full">
               <button
-                className="flex items-center text-ink-muted text-sm border-ink-muted border-2 rounded-2xl px-3 py-2"
+                className="flex items-center text-ink-muted text-sm border-ink-muted border-2 rounded-2xl px-3 py-2 hover:opacity-90 cursor-pointer"
                 onClick={() => setEditModalOpen(true)}
               >
                 <Edit className="mr-2 w-4 h-4" />
                 Edit
               </button>
               <button
-                className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2"
+                className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2 hover:opacity-90 cursor-pointer"
                 onClick={() => setDeleteAccountModalOpen(true)}
               >
                 <Trash className="mr-2 w-4 h-4" />
@@ -237,7 +262,7 @@ export default function SettingsPage() {
                     </div>
                     <div className="mt-8">
                       <button
-                        className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2"
+                        className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2 hover:opacity-90 cursor-pointer"
                         onClick={() => setSubscriptionModalOpen(true)}
                       >
                         <Edit className="mr-2 w-4 h-4" />
@@ -251,7 +276,7 @@ export default function SettingsPage() {
                     <div className="flex w-full justify-between items-center  mt-10">
                       <h1 className="text-2xl font-bold">Subscription</h1>
                       <button
-                        className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 text px-3 py-2"
+                        className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 text px-3 py-2 hover:opacity-90 cursor-pointer"
                         onClick={handleResume}
                       >
                         Resume
@@ -293,6 +318,11 @@ export default function SettingsPage() {
         open={deleteAccountModalOpen}
         onClose={() => setDeleteAccountModalOpen(false)}
       ></DeleteAccountModal>
+      <EditProfilePictureModal
+        open={pictureModalOpen}
+        onClose={() => setPictureModalOpen(false)}
+        onUploaded={bumpPicture}
+      />
     </div>
   );
 }

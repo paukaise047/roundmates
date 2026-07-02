@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Mail, Lock, User, Phone, Eye, EyeOff } from "lucide-react";
 
-export default function TextField({ type = "email", ...rest }) {
+export default function TextField({ type = "email", error, ...rest }) {
   const [showPassword, setShowPassword] = useState(false);
 
   const icons = {
@@ -34,33 +34,42 @@ export default function TextField({ type = "email", ...rest }) {
   const LeadingIcon = icons[type];
 
   return (
-    <div className="relative w-full">
-      {/* Leading icon, pinned to the left and vertically centered. */}
-      <LeadingIcon
-        className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
-        size={22}
-      />
+    <div className="w-full">
+      {/* This inner wrapper is the positioning context for the icons, so the
+          error message below does not shift them off-center. */}
+      <div className="relative w-full">
+        {/* Leading icon, pinned to the left and vertically centered. */}
+        <LeadingIcon
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
+          size={22}
+        />
 
-      <input
-        type={inputType}
-        name={type}
-        placeholder={placeholders[type]}
-        autoComplete={autocompletes[type]}
-        className="w-full rounded-xl border border-border py-4 pl-12 pr-12 text-base placeholder:text-ink-muted focus:border-green-dark focus:outline-none"
-        {...rest}
-      />
+        <input
+          type={inputType}
+          name={type}
+          placeholder={placeholders[type]}
+          autoComplete={autocompletes[type]}
+          className={`w-full rounded-xl border py-4 pl-12 pr-12 text-base placeholder:text-ink-muted focus:outline-none ${
+            error ? "border-loss" : "border-border focus:border-green-dark"
+          }`}
+          {...rest}
+        />
 
-      {/* Eye toggle only shows for password fields. */}
-      {isPassword && (
-        <button
-          type="button"
-          onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 text-ink-muted"
-          aria-label={showPassword ? "Hide password" : "Show password"}
-        >
-          {showPassword ? <EyeOff size={22} /> : <Eye size={22} />}
-        </button>
-      )}
+        {/* Eye toggle only shows for password fields. */}
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-ink-muted"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+          >
+            {showPassword ? <EyeOff size={22} /> : <Eye size={22} />}
+          </button>
+        )}
+      </div>
+
+      {/* Inline error message, shown only when the parent passes one. */}
+      {error && <p className="text-sm text-loss mt-1">{error}</p>}
     </div>
   );
 }

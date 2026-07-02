@@ -8,7 +8,7 @@ import { useUser } from "../../hooks/userHooks";
 // Navigation bar shown on the logged-in app pages (everything except the landing
 // page). Same shell as LandingNav, but shows the user's Avatar instead of a
 // "Login" button. <Link> navigates without a full page reload.
-export default function AppNav() {
+export default function AppNav({ pictureVersion }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const user = useUser();
 
@@ -58,6 +58,12 @@ export default function AppNav() {
           >
             Friends
           </Link>
+          <Link
+            to="/leaderboard"
+            className="text-[15px] text-ink-muted hover:text-ink"
+          >
+            Leaderboard
+          </Link>
         </nav>
 
         {/* Dropdown anchor: ref for outside-click detection, relative for absolute positioning */}
@@ -68,7 +74,11 @@ export default function AppNav() {
           >
             <Avatar
               initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ""}
-              src={user ? `/api/users/${user.id}/picture` : undefined}
+              src={
+                user
+                  ? `/api/users/${user.id}/picture?t=${pictureVersion}`
+                  : undefined
+              }
               size={36}
             />
           </button>

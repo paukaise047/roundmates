@@ -314,7 +314,7 @@ export default function DiscoverPage() {
       {/* Header: title + result count on the left, "Host a game" on the right. */}
       <div className="flex justify-between items-start">
         <div>
-          <h1 className="text-3xl font-bold">Open games in Munich</h1>
+          <h1 className="text-3xl font-bold">Open games</h1>
           <p className="text-ink-muted mt-1">{visibleGames.length} games found near you</p>
         </div>
         {/* Host button + a limit line right under it. We show the limit as
@@ -347,11 +347,13 @@ export default function DiscoverPage() {
         </div>
       </div>
 
-      {/* The same "Host a game" popup the Games page uses. */}
+      {/* The same "Host a game" popup the Games page uses. We pass the page's
+          resolved location so the map starts where the user is (or Munich). */}
       <HostGameModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onCreated={refetchEligibility}
+        defaultLocation={location}
       />
 
       {/* The "Join this game" popup. blurPlayers is left off (defaults to false)
