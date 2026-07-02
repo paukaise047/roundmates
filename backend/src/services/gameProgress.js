@@ -204,6 +204,11 @@ export async function autoConfirmExpiredRounds() {
     const roundNumbers = disputedRoundsByGame[gameId] || [];
     // Only send if there is something to tell the host about.
     if (roundNumbers.length === 0 && !game.missingRoundReported) continue;
+    // Start the host's correction deadline now — this is the first moment the
+    // host can act (review window just closed).
+    if (game.missingRoundReported && !game.missingRoundReportedAt) {
+      await GameSession.findByIdAndUpdate(gameId, { missingRoundReportedAt: new Date() });
+    }
     const host = await User.findById(hostParticipation.user).select('firstName email');
     if (!host) continue;
     roundNumbers.sort((a, b) => a - b);

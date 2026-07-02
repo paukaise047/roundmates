@@ -293,7 +293,6 @@ export async function reportMissingRound(req, res) {
     await GameSession.findByIdAndUpdate(gameId, {
       missingRoundReported: true,
       missingRoundComment: comment ?? '',
-      missingRoundReportedAt: new Date(),
     });
     res.status(201).json({ message: 'Missing round reported' });
   } catch (error) {
