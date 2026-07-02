@@ -183,6 +183,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           <div className="flex-1">
             <input
               type="number"
+              min="0"
               value={round.scoreA}
               onChange={(event) => onChange('scoreA', event.target.value)}
               disabled={readOnly || disabled}
@@ -198,6 +199,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           <div className="flex-1">
             <input
               type="number"
+              min="0"
               value={round.scoreB}
               onChange={(event) => onChange('scoreB', event.target.value)}
               disabled={readOnly || disabled}
