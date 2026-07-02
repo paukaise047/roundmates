@@ -3,12 +3,11 @@ import Modal from "../../ui/Modal";
 import RoundCard from "./RoundCard";
 import { API_BASE_URL } from "../../../config";
 
-// Popup where the 4 players of a finished game type in the score(s).
-// A game can have several "rounds" (sets), so the user can add more rounds.
+// Popup where the players of a finished game type in the score(s).
+// A game can have several "rounds" (sets), so the host can add more rounds.
 // This component owns the state (the list of rounds) and hands each round to a
-// RoundCard to display. Saving to the backend comes later.
-// `players` is the list of the game's players so the dropdowns can show real
-// names; `open`/`onClose` control the shared Modal.
+// RoundCard to display. `players` is the list of the game's players so the
+// dropdowns can show real names; `open`/`onClose` control the shared Modal.
 
 // One fresh, empty round. Each round = who played on each team + the score.
 function emptyRound() {
@@ -23,16 +22,14 @@ function emptyRound() {
 }
 
 // The API returns rounds in a different shape than the form uses. This maps one
-// API round to the form fields (dropdowns + inputs) AND keeps the non-host's own
-// state (disputeCount, myResponse). Used everywhere we load rounds, so the
-// "you disputed" state survives reopening the modal.
+// API round to the form fields (dropdowns + inputs) AND keeps the round's phase,
+// the current user's own response, and the list of disputes (shown to everyone).
 function mapApiRound(r) {
   return {
     id: r.id,
-    isDraft: r.isDraft,
-    status: r.status,
-    disputeCount: r.disputeCount,
+    phase: r.phase,
     myResponse: r.myResponse,
+    disputes: r.disputes ?? [],
     roundNumber: r.roundNumber,
     aPlayer1: r.teamA?.[0]?.id ?? "",
     aPlayer2: r.teamA?.[1]?.id ?? "",
@@ -45,7 +42,7 @@ function mapApiRound(r) {
 
 // `isHost` controls which view the modal shows:
 //   true  → host can edit scores, add rounds, save draft or submit
-//   false → non-host sees read-only scores and can confirm or decline each round
+//   false → non-host sees read-only scores and can confirm or dispute each round
 export default function EnterResultsModal({
   open,
   onClose,
@@ -53,12 +50,19 @@ export default function EnterResultsModal({
   subtitle,
   isHost,
   gameId,
+  missingRoundReported = false,
+  missingRoundComment = "",
 }) {
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()]);
   // True while the initial fetch is in flight. Prevents banners from flashing
   // the wrong state before the real rounds arrive from the API.
   const [loadingRounds, setLoadingRounds] = useState(true);
+  // Whether this user already reported a missing round (hides the button).
+  const [reported, setReported] = useState(missingRoundReported);
+  // Report-form state: whether it is open and the comment text.
+  const [showReportForm, setShowReportForm] = useState(false);
+  const [reportComment, setReportComment] = useState("");
 
   // When the modal opens, load any rounds the host already saved.
   // If there are none yet (empty array), keep the default empty round.
@@ -83,18 +87,16 @@ export default function EnterResultsModal({
     loadRounds();
   }, [open, gameId]);
 
-  // Non-host only: toggle this round's dispute. If the player has NOT disputed
-  // yet we send isConfirmed:false (dispute). If they already disputed
-  // (currentResponse === false) we send isConfirmed:true to undo it, in case
-  // they tapped by accident. Then we reload so the UI reflects the new state.
-  async function toggleDispute(roundId, currentResponse) {
-    const isConfirmed = currentResponse === false;
+  // Non-host only: send a confirm or a dispute for a round. A dispute carries a
+  // proposed score + optional comment. After saving we reload so the UI (and the
+  // list of proposals shown to everyone) reflects the new state.
+  async function respondToRound(roundId, isConfirmed, proposal) {
     try {
       const res = await fetch(`${API_BASE_URL}/api/rounds/${roundId}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ isConfirmed }),
+        body: JSON.stringify({ isConfirmed, ...proposal }),
       });
       if (!res.ok) throw new Error("Failed");
       const updated = await fetch(
@@ -111,6 +113,7 @@ export default function EnterResultsModal({
       alert("Could not update this round. Please try again.");
     }
   }
+
   // Add one more empty round to the end of the list.
   function addRound() {
     setRounds([...rounds, emptyRound()]);
@@ -158,8 +161,13 @@ export default function EnterResultsModal({
     }
   }
 
-  // Host has disputed rounds that need correcting.
-  const hasDisputed = isHost && rounds.some((r) => r.status === "Disputed");
+  // Host has submitted once any round has left the Draft phase. A round the host
+  // may still edit is a Draft, a Disputed round (being corrected), or a brand-new
+  // unsaved round.
+  const hostSubmitted = isHost && rounds.some((r) => r.phase && r.phase !== "Draft");
+  function hostCanEditRound(round) {
+    return !round.id || round.phase === "Draft" || round.phase === "Disputed";
+  }
 
   // Spikeball score validation: checks if a single round's scores are valid.
   // Rules: no ties, someone must reach 21, and if > 21 the gap must be exactly 2.
@@ -198,25 +206,28 @@ export default function EnterResultsModal({
     return null;
   }
 
-  // The host is "waiting" while any round is still in its 24 h review window
-  // (submitted, isDraft: false, status Pending). In that state the host cannot
-  // edit — a disputed round only becomes correctable after its window closes.
+  // Waiting: a review window (first or second) is open, so the host can't edit.
   const hostIsWaiting =
     isHost &&
-    rounds.length > 0 &&
-    rounds.some((r) => !r.isDraft && r.status === "Pending");
+    rounds.some((r) => r.phase === "Review" || r.phase === "Recheck");
 
-  // Non-host sees this banner while the host hasn't submitted yet:
-  // either no rounds from the API exist yet (!r.id = default empty round)
-  // or the host only saved a draft (r.isDraft = true).
+  // Correcting: the window has closed and there is something to fix (disputed
+  // rounds or a reported missing round). Only shown AFTER the window closes.
+  const hostCorrecting = isHost && !hostIsWaiting && (
+    rounds.some((r) => r.phase === "Disputed") || missingRoundReported
+  );
+
+  // Non-host sees this banner while the host is still drafting: either no rounds
+  // exist yet (!r.id = default empty round) or every round is still a Draft.
   // loadingRounds guards against the flash: don't show it while fetching.
   const hostIsEditing =
-    !isHost && !loadingRounds && rounds.every((r) => !r.id || r.isDraft);
+    !isHost && !loadingRounds && rounds.every((r) => !r.id || r.phase === "Draft");
 
-  // Host footer: save draft or submit all rounds.
+  // Host footer: while drafting, Save draft / Enter results. While correcting a
+  // disputed round, a single Re-submit button. Otherwise (waiting/done) nothing.
   const footer = (
     <div className="flex justify-end gap-3">
-      {isHost && !hostIsWaiting && (
+      {isHost && !hostSubmitted && (
         <>
           <button
             onClick={onClose}
@@ -224,14 +235,12 @@ export default function EnterResultsModal({
           >
             Cancel
           </button>
-          {!hasDisputed && (
-            <button
-              onClick={() => saveToBackend(true)}
-              className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer"
-            >
-              Save draft
-            </button>
-          )}
+          <button
+            onClick={() => saveToBackend(true)}
+            className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer"
+          >
+            Save draft
+          </button>
           <button
             onClick={() => saveToBackend(false)}
             disabled={!allRoundsValid}
@@ -245,6 +254,27 @@ export default function EnterResultsModal({
           </button>
         </>
       )}
+      {isHost && hostCorrecting && (
+        <>
+          <button
+            onClick={onClose}
+            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={() => saveToBackend(false)}
+            disabled={!allRoundsValid}
+            className={`text-sm font-semibold py-2 px-5 rounded-full text-white ${
+              allRoundsValid
+                ? 'bg-green-dark hover:opacity-90 cursor-pointer'
+                : 'bg-green-dark/40 cursor-not-allowed'
+            }`}
+          >
+            Re-submit results →
+          </button>
+        </>
+      )}
     </div>
   );
 
@@ -255,9 +285,11 @@ export default function EnterResultsModal({
       category="Match result"
       title={
         isHost
-          ? hostIsWaiting
-            ? "Waiting for responses"
-            : "Enter results"
+          ? hostCorrecting
+            ? "Correct disputed rounds"
+            : hostIsWaiting
+              ? "Waiting for responses"
+              : "Enter results"
           : "Review results"
       }
       subtitle={subtitle}
@@ -267,35 +299,43 @@ export default function EnterResultsModal({
         {/* Host: waiting for non-hosts to respond. */}
         {hostIsWaiting && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-sm text-amber-700">
-            Your results have been submitted. Players have 24 h to dispute.
-            Anything not disputed is confirmed automatically.
+            Your results have been submitted. Players now have 24 hours to review and dispute any rounds. Anything not disputed will be confirmed automatically.
+            <br />
+            Once the review window closes, you'll be able to make corrections or add any missing rounds if needed.
           </div>
         )}
-        {/*Host: editing results */}
+        {/* Host: some rounds were disputed. Correct them, or add a round a player
+            said was missing (they can note that in their dispute comment). */}
+        {hostCorrecting && (
+          <>
+            {rounds.some((r) => r.phase === "Disputed") && (
+              <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
+                Some rounds were disputed. See each player's proposed score below and correct them.
+              </div>
+            )}
+            {missingRoundReported && (
+              <div className="bg-amber-50 border-2 border-amber-400 rounded-lg px-4 py-3 text-sm">
+                <p className="font-bold text-amber-800">⚠ A round is missing</p>
+                {missingRoundComment && (
+                  <p className="mt-1 text-amber-900 italic">"{missingRoundComment}"</p>
+                )}
+                <p className="mt-1 text-amber-700">Add the missing round below and re-submit.</p>
+              </div>
+            )}
+          </>
+        )}
+        {/* Non-host: the host is still entering the results. */}
         {hostIsEditing && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2 text-sm text-blue-700">
             The host is entering the results.
           </div>
         )}
-        {/* Host only: if any round was disputed, show a warning and only the
-            disputed rounds so the host can focus on correcting them. */}
-        {hasDisputed && (
-          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
-            One or more rounds were disputed. Please correct the scores below
-            and re-submit.
-          </div>
-        )}
 
-        {/* If there are disputed rounds (host view), only show those.
-            Otherwise show all rounds as usual. */}
-        {(hasDisputed
-          ? rounds.filter((r) => r.status === "Disputed")
-          : rounds
-        ).map((round) => {
-          // Find the real index in the full `rounds` array so onChange/onRemove
-          // still update the correct round, even when we only show a subset.
-          const index = rounds.indexOf(round);
+        {rounds.map((round, index) => {
           const error = isHost ? getRoundError(round) : null;
+          // Host can only edit drafts and disputed rounds; everything else is
+          // locked. Non-host inputs are always read-only.
+          const roundDisabled = isHost ? !hostCanEditRound(round) : true;
           return (
             <div key={index}>
               <RoundCard
@@ -305,12 +345,13 @@ export default function EnterResultsModal({
                 onChange={(field, value) => updateRound(index, field, value)}
                 onRemove={() => removeRound(index)}
                 readOnly={!isHost}
-                disabled={hostIsWaiting}
-                isDraft={round.isDraft}
-                status={round.status}
-                disputeCount={round.disputeCount}
+                disabled={roundDisabled}
+                phase={round.phase}
                 myResponse={round.myResponse}
-                onDecline={() => toggleDispute(round.id, round.myResponse)}
+                disputes={round.disputes}
+                onRespond={(isConfirmed, proposal) =>
+                  respondToRound(round.id, isConfirmed, proposal)
+                }
               />
               {error && (
                 <p className="text-xs text-red-600 mt-1 ml-1">{error}</p>
@@ -319,24 +360,80 @@ export default function EnterResultsModal({
           );
         })}
 
-        {/* Host only: "Add round" hidden during dispute mode and while waiting
-            for non-hosts to respond — host should only correct the disputed
-            rounds, and cannot add new rounds while the review window is open. */}
-        {isHost &&
-          !hostIsWaiting &&
-          !rounds.some((r) => r.status === "Disputed") && (
+        {/* Host only: "Add round" while drafting, and again while correcting a
+            dispute so the host can add a round a player said was missing. */}
+        {isHost && (!hostSubmitted || hostCorrecting) && (
+          <button
+            onClick={addRound}
+            className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
+          >
+            + Add round
+          </button>
+        )}
+
+        {/* Non-host: report a missing round while the review window is open. */}
+        {!isHost && !reported && rounds.some((r) => r.phase === "Review") && (
+          showReportForm ? (
+            <div className="border border-amber-200 rounded-xl p-3 flex flex-col gap-2">
+              <p className="text-[13px] font-semibold text-amber-800">Describe the missing round</p>
+              <textarea
+                value={reportComment}
+                onChange={(e) => setReportComment(e.target.value)}
+                placeholder="e.g. Round 3: Jonas & Tim vs Helen & Laura, 21–15"
+                rows={2}
+                className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none resize-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => setShowReportForm(false)}
+                  className="text-xs font-semibold py-1.5 px-4 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={async () => {
+                    try {
+                      const res = await fetch(
+                        `${API_BASE_URL}/api/games/${gameId}/report-missing-round`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          credentials: "include",
+                          body: JSON.stringify({ comment: reportComment.trim() }),
+                        },
+                      );
+                      if (!res.ok) throw new Error();
+                      setReported(true);
+                      setShowReportForm(false);
+                    } catch {
+                      alert("Could not report. Please try again.");
+                    }
+                  }}
+                  className="text-xs font-semibold py-1.5 px-4 rounded-full text-white bg-amber-600 hover:opacity-90 cursor-pointer"
+                >
+                  Report
+                </button>
+              </div>
+            </div>
+          ) : (
             <button
-              onClick={addRound}
-              className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
+              onClick={() => setShowReportForm(true)}
+              className="h-10 rounded-lg border-2 border-dashed border-amber-300 text-[13px] font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer"
             >
-              + Add round
+              Report missing round
             </button>
-          )}
+          )
+        )}
+        {!isHost && reported && (
+          <p className="text-xs text-amber-700">
+            Missing round reported — the host will be notified.
+          </p>
+        )}
 
         <p className="text-xs text-ink-muted">
           {isHost
-            ? "Results only count when all 4 players submit the same scores."
-            : "Results are auto-confirmed after 24 h. Dispute now if something is wrong."}
+            ? "Results only count when all 4 players agree. A disputed round can be corrected once."
+            : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
         </p>
       </div>
     </Modal>

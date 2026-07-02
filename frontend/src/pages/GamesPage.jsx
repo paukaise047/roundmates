@@ -286,22 +286,18 @@ export default function GamesPage() {
   const openGames = games.filter(
     (game) => game.status === "Open" || game.status === "Full",
   );
-  // Games whose results are submitted (still in their 24 h review window) or
-  // were disputed get their own "In review" section — they are no longer live
-  // or upcoming, but not finished either. Sorted newest game first.
-  const reviewGames = sortByTime(
-    openGames.filter((game) => game.resultsPending || game.hasDisputedRounds),
-  );
-  const activeGames = openGames.filter(
-    (game) => !game.resultsPending && !game.hasDisputedRounds,
-  );
-  // Sorted closest-to-now first: the soonest upcoming game and the most recently
-  // started live game each sit at the top of their section.
+  // Games the host submitted results for sit in "InReview" until every round is
+  // settled. They get their own section — no longer live or upcoming, but not
+  // finished either. Sorted newest game first.
+  const reviewGames = games
+    .filter((game) => game.status === "InReview")
+    .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
+  // Live and upcoming games are sorted nearest-first using the user's location.
   const liveGames = sortByTime(
-    activeGames.filter((game) => isLiveNow(game.scheduledAt)),
+    openGames.filter((game) => isLiveNow(game.scheduledAt)),
   );
   const upcomingGames = sortByTime(
-    activeGames.filter((game) => !isLiveNow(game.scheduledAt)),
+    openGames.filter((game) => !isLiveNow(game.scheduledAt)),
   );
   // Past games are all before now, so closest-to-now first means most-recent
   // first (the newest finished game at the top).
@@ -412,12 +408,17 @@ export default function GamesPage() {
                 bringing={bringingText(game)}
                 actionLabel={
                   game.isHost
-                    ? game.hasDisputedRounds
-                      ? "⚠ Correct disputed results"
-                      : "View results"
-                    : game.hasCorrectedRounds
-                      ? "Re-review results"
-                      : "Review results"
+                    ? (() => {
+                        const windowOpen = game.rounds?.some(
+                          (r) => r.phase === "Review" || r.phase === "Recheck"
+                        );
+                        if (windowOpen) return "View results";
+                        if (game.rounds?.some((r) => r.phase === "Disputed") || game.missingRoundReported) {
+                          return "⚠ Action needed";
+                        }
+                        return "View results";
+                      })()
+                    : "Review results"
                 }
                 onAction={() => setActiveGame(game)}
               />
@@ -499,6 +500,8 @@ export default function GamesPage() {
           players={activeGame.players}
           subtitle={activeGame.spot?.name}
           gameId={activeGame.id}
+          missingRoundReported={activeGame.missingRoundReported}
+          missingRoundComment={activeGame.missingRoundComment}
         />
       )}
 

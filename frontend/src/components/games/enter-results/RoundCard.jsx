@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import PlayerSelect from './PlayerSelect'
 
@@ -9,9 +10,10 @@ import PlayerSelect from './PlayerSelect'
 //   onChange     — called with (field, value) when any field changes (host only)
 //   onRemove     — called when the trash button is clicked (host only)
 //   readOnly     — true for non-host: inputs are disabled, a Dispute button is shown instead of trash
-//   disputeCount — how often this round was disputed; > 0 means the host corrected it after a dispute
+//   phase        — the round's lifecycle phase (Draft/Review/Disputed/Recheck/Confirmed/Unresolved)
 //   myResponse   — the current user's own response: false = they disputed, true/null = not
-//   onDecline    — called when the non-host clicks Dispute
+//   disputes     — every dispute on this round { firstName, proposedScoreTeamA, proposedScoreTeamB, comment }, shown to all
+//   onRespond    — called as onRespond(isConfirmed, proposal?) to confirm or dispute (non-host)
 
 // Label under a team's score field. If both of the team's players are picked
 // we show their first names ("Jonas & Tim"); otherwise a fallback ("Team A").
@@ -29,13 +31,53 @@ function teamLabel(round, players, tone) {
   return tone === 'a' ? 'Team A' : 'Team B'
 }
 
-export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, isDraft, status, disputeCount, myResponse, onDecline }) {
+export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, phase, myResponse, disputes = [], onRespond }) {
   // All 4 chosen player IDs — used to prevent picking the same player twice.
   const chosen = [round.aPlayer1, round.aPlayer2, round.bPlayer1, round.bPlayer2]
+
+  // Non-host dispute form: whether it's open, plus the proposed score + comment.
+  const [showForm, setShowForm] = useState(false)
+  const [propA, setPropA] = useState('')
+  const [propB, setPropB] = useState('')
+  const [comment, setComment] = useState('')
+
+  // The review window is open while the round is in 'Review' or 'Recheck'.
+  const windowOpen = phase === 'Review' || phase === 'Recheck'
 
   // For a given slot, return only the players not already picked in another slot.
   function availablePlayers(ownValue) {
     return players.filter((p) => p.id === ownValue || !chosen.includes(p.id))
+  }
+
+  // Open the dispute form, prefilled with the host's score as a starting point.
+  function openForm() {
+    setPropA(round.scoreA)
+    setPropB(round.scoreB)
+    setComment('')
+    setShowForm(true)
+  }
+
+  // Are the proposed scores a valid Spikeball result? (same rules as the host form)
+  function proposalValid() {
+    if (propA === '' || propB === '') return false
+    const a = Number(propA)
+    const b = Number(propB)
+    if (a < 0 || b < 0 || a === b) return false
+    const max = Math.max(a, b)
+    const min = Math.min(a, b)
+    if (max < 21) return false
+    if (max === 21) return min <= 19
+    return max - min === 2
+  }
+
+  // Send the dispute with the proposed score + comment, then close the form.
+  function submitDispute() {
+    onRespond(false, {
+      proposedScoreTeamA: Number(propA),
+      proposedScoreTeamB: Number(propB),
+      comment: comment.trim(),
+    })
+    setShowForm(false)
   }
 
   return (
@@ -46,41 +88,43 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           <span className="text-xs font-bold tracking-wide text-ink-muted">
             Round {roundNumber}
           </span>
-          {/* Non-host hint: the host re-entered scores after a dispute, so the
-              player should look again. disputeCount > 0 means "corrected".
-              Hide it once the player has reacted (myResponse === false), so it
-              doesn't linger after they dispute the corrected round. */}
-          {readOnly && status === 'Pending' && disputeCount > 0 && myResponse !== false && (
-            <span className="bg-amber-100 text-amber-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
-              Host updated after dispute. Please review
-            </span>
-          )}
         </div>
         {readOnly ? (
-          // Non-host: show status badge, their own "you disputed" state, or a
-          // Dispute button while the round is still in its review window.
-          status === 'Confirmed' ? (
+          // Non-host: a status badge, their own dispute state, or a Dispute button
+          // while the review window is open.
+          phase === 'Confirmed' ? (
             <span className="text-xs font-semibold text-green-700">✓ Confirmed</span>
-          ) : status === 'Disputed' ? (
-            <span className="text-xs font-semibold text-red-700">✗ Disputed</span>
-          ) : isDraft !== false ? null : myResponse === false ? (
+          ) : phase === 'Unresolved' ? (
+            <span className="text-xs font-semibold text-red-700">✗ Unresolved</span>
+          ) : phase === 'Disputed' ? (
+            <span className="text-xs font-semibold text-amber-700">Awaiting host</span>
+          ) : !windowOpen ? null : myResponse === false ? (
             <button
-              onClick={onDecline}
+              onClick={() => onRespond(true)}
               title="Tap to undo your dispute"
               className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
             >
-              ✗ Disputed
+              ✗ Undo dispute
+            </button>
+          ) : phase === 'Recheck' ? (
+            // Second window: simple dispute button, no score proposal.
+            <button
+              onClick={() => onRespond(false, {})}
+              className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
+            >
+              Dispute
             </button>
           ) : (
             <button
-              onClick={onDecline}
+              onClick={openForm}
               className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
             >
               Dispute
             </button>
           )
         ) : (
-          // Host: trash button to remove the round. Hidden when disabled (waiting state).
+          // Host: trash button to remove the round. Hidden when this round can't
+          // be edited (waiting for responses, or already settled).
           disabled ? null : (
           <button
             onClick={onRemove}
@@ -166,6 +210,76 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             </p>
           </div>
         </div>
+
+        {/* Everyone sees the proposed changes: who suggested what, and why.
+            Only shown when the dispute actually includes a score proposal
+            (Recheck disputes have no proposal). */}
+        {disputes.some((d) => d.proposedScoreTeamA != null) && (
+          <div className="mt-4 flex flex-col gap-2">
+            {disputes
+              .filter((d) => d.proposedScoreTeamA != null)
+              .map((d, i) => (
+              <div key={i} className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-[13px]">
+                <span className="font-semibold text-red-700">{d.firstName}</span>
+                <span className="text-ink-muted"> proposes </span>
+                <span className="font-semibold text-ink">
+                  {d.proposedScoreTeamA} – {d.proposedScoreTeamB}
+                </span>
+                {d.comment && (
+                  <p className="text-ink-muted mt-0.5">“{d.comment}”</p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Non-host dispute form: propose a corrected score + optional reason. */}
+        {readOnly && windowOpen && showForm && (
+          <div className="mt-4 border-t border-border pt-4 flex flex-col gap-3">
+            <p className="text-[13px] font-semibold text-ink">Propose the correct score</p>
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                value={propA}
+                onChange={(e) => setPropA(e.target.value)}
+                className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-[#f8faf9] outline-none"
+              />
+              <span className="text-ink-muted">–</span>
+              <input
+                type="number"
+                value={propB}
+                onChange={(e) => setPropB(e.target.value)}
+                className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-[#f8faf9] outline-none"
+              />
+            </div>
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Add a reason (optional)"
+              rows={2}
+              className="w-full rounded-lg border border-border px-3 py-2 text-sm outline-none resize-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowForm(false)}
+                className="text-xs font-semibold py-1.5 px-4 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitDispute}
+                disabled={!proposalValid()}
+                className={`text-xs font-semibold py-1.5 px-4 rounded-full text-white ${
+                  proposalValid()
+                    ? 'bg-loss hover:opacity-90 cursor-pointer'
+                    : 'bg-loss/40 cursor-not-allowed'
+                }`}
+              >
+                Submit dispute
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
