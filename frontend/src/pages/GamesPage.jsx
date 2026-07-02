@@ -373,7 +373,13 @@ export default function GamesPage() {
                 players={withYouFlag(game.players, userId)}
                 spot={game.spot}
                 bringing={bringingText(game)}
-                actionLabel={game.isHost ? "View results" : "Review results"}
+                actionLabel={
+                  game.isHost
+                    ? game.rounds?.some((r) => r.phase === "Disputed")
+                      ? "⚠ Correct disputed results"
+                      : "View results"
+                    : "Review results"
+                }
                 onAction={() => setActiveGame(game)}
               />
             ))}
