@@ -7,10 +7,11 @@ import User from '../models/User.js';
 import { applyEloForRound } from './eloService.js';
 import { sendReviewSummaryNotification } from './emailService.js';
 
-const NO_RESULTS_DEADLINE_MS = 24 * 60 * 60 * 1000;
+const NO_RESULTS_DEADLINE_MS =  15 * 60 * 1000;
 
 // Mark Full games as NoResultsSubmitted when the host hasn't submitted any
 // rounds within the deadline after the scheduled start time.
+//15 minutes is the deadline for testing; in production it should be 24 hours (24 * 60 * 60 * 1000).
 export async function markNoResultsGames() {
   const cutoff = new Date(Date.now() - NO_RESULTS_DEADLINE_MS);
 
