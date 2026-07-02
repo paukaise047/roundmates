@@ -31,6 +31,8 @@ export default function CreateAccountPage() {
 
   const [password, setPassword] = useState("");
 
+  const [confirmPassword, setConfirmPassword] = useState("");
+
   const [file, setFile] = useState(null);
 
   const [previewUrl, setPreviewUrl] = useState("");
@@ -49,6 +51,16 @@ export default function CreateAccountPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    // The backend never sees the confirm field, so this match is the one rule
+    // we must check ourselves before sending.
+    if (password !== confirmPassword) {
+      setErrors((prev) => ({
+        ...prev,
+        confirmPassword: "Passwords do not match",
+      }));
+      return;
+    }
 
     let data = new FormData();
     data.append("firstName", firstName);
@@ -226,6 +238,25 @@ export default function CreateAccountPage() {
                 }))
               }
               error={errors.password}
+              maxLength={72}
+              required
+            />
+            <TextField
+              type="password"
+              placeholder="Confirm Password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              onBlur={() =>
+                setErrors((prev) => ({
+                  ...prev,
+                  confirmPassword:
+                    confirmPassword === password
+                      ? null
+                      : "Passwords do not match",
+                }))
+              }
+              error={errors.confirmPassword}
               maxLength={72}
               required
             />
