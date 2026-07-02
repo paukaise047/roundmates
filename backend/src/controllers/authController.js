@@ -52,26 +52,45 @@ export async function register(req, res) {
   try {
     const { firstName, lastName, email, password, phoneNr } = req.body;
 
-    // Check the file field we actually read below (req.files.file), not just req.files.
-    if (
-      !firstName ||
-      !lastName ||
-      !email ||
-      !password ||
-      !phoneNr ||
-      !req.files ||
-      !req.files.file
-    ) {
-      return res
-        .status(400)
-        .json({ message: "Provided user information is incomplete." });
+    // Check each required field on its own so we can tell the user exactly
+    // which one is missing instead of one generic "information is incomplete".
+    // The profile picture is optional, so it is not checked here.
+    if (!firstName) {
+      return res.status(400).json({ message: "First name is required." });
+    }
+    if (!lastName) {
+      return res.status(400).json({ message: "Last name is required." });
+    }
+    if (!email) {
+      return res.status(400).json({ message: "Email is required." });
+    }
+    if (!password) {
+      return res.status(400).json({ message: "Password is required." });
+    }
+    if (!phoneNr) {
+      return res.status(400).json({ message: "Phone number is required." });
     }
 
     // Reuse the same validators the settings endpoints use, so a name, email
     // or phone number that is rejected later cannot get in here either.
+    // firstName and lastName share validateName, whose message starts with
+    // "Name". We swap that word so the user knows which name field failed.
+    const firstNameError = validateName(firstName);
+    if (firstNameError) {
+      return res
+        .status(400)
+        .json({ message: firstNameError.replace("Name", "First name") });
+    }
+    const lastNameError = validateName(lastName);
+    if (lastNameError) {
+      return res
+        .status(400)
+        .json({ message: lastNameError.replace("Name", "Last name") });
+    }
+
+    // These messages already name their field ("Email...", "Phone number...",
+    // "Password..."), so the first non-null one can be sent back as-is.
     const inputError =
-      validateName(firstName) ||
-      validateName(lastName) ||
       validateEmail(email) ||
       validatePhoneNr(phoneNr) ||
       validatePassword(password);
@@ -86,20 +105,29 @@ export async function register(req, res) {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
-    const { data, mimetype, size } = req.files.file;
 
-    // Only allow images, and cap the size at 5 MB.
-    // mimetype looks like "image/png" / "image/jpeg"; size is in bytes.
-    const MAX_PICTURE_SIZE = 5 * 1024 * 1024;
-    if (!mimetype.startsWith("image/")) {
-      return res
-        .status(400)
-        .json({ message: "Profile picture must be an image." });
-    }
-    if (size > MAX_PICTURE_SIZE) {
-      return res
-        .status(400)
-        .json({ message: "Profile picture must be 5 MB or smaller." });
+    // The profile picture is optional. Only build it when a file was actually
+    // uploaded; otherwise profilePicture stays undefined and the account is
+    // created without one. If a file IS sent, it still has to be a valid image.
+    let profilePicture = undefined;
+    if (req.files && req.files.file) {
+      const { data, mimetype, size } = req.files.file;
+
+      // Only allow images, and cap the size at 5 MB.
+      // mimetype looks like "image/png" / "image/jpeg"; size is in bytes.
+      const MAX_PICTURE_SIZE = 5 * 1024 * 1024;
+      if (!mimetype.startsWith("image/")) {
+        return res
+          .status(400)
+          .json({ message: "Profile picture must be an image." });
+      }
+      if (size > MAX_PICTURE_SIZE) {
+        return res
+          .status(400)
+          .json({ message: "Profile picture must be 5 MB or smaller." });
+      }
+
+      profilePicture = { data: data, contentType: mimetype };
     }
 
     const newUser = await User.create({
@@ -108,7 +136,9 @@ export async function register(req, res) {
       email: email,
       password: passwordHash,
       phoneNr: phoneNr,
-      profilePicture: { data: data, contentType: mimetype },
+      // When profilePicture is undefined, Mongoose simply leaves the field
+      // unset instead of storing an empty object.
+      profilePicture: profilePicture,
     });
 
     //Create Free Subscription per default
