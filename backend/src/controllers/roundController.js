@@ -44,11 +44,9 @@ export async function saveRounds(req, res) {
 
     // A review window is still open → the host must wait for it to close.
     if (windowOpen) {
-      return res
-        .status(403)
-        .json({
-          message: "Waiting for players to respond. You cannot save yet.",
-        });
+      return res.status(403).json({
+        message: "Waiting for players to respond. You cannot save yet.",
+      });
     }
     // Results exist and there is nothing to fix (no disputes, no drafts, no
     // reported missing round) → they are final.
@@ -239,12 +237,9 @@ export async function confirmRound(req, res) {
         Number(proposedScoreTeamA) === round.scoreTeamA &&
         Number(proposedScoreTeamB) === round.scoreTeamB
       ) {
-        return res
-          .status(400)
-          .json({
-            message:
-              "Proposed score must be different from the current result.",
-          });
+        return res.status(400).json({
+          message: "Proposed score must be different from the current result.",
+        });
       }
     }
 
@@ -285,6 +280,14 @@ export async function getRounds(req, res) {
   try {
     const { gameId } = req.params;
 
+    // Whether the requester is the host, used below to hide disputes from
+    // them while a round's review window is still open.
+    const participation = await GameParticipation.findOne({
+      gameSession: gameId,
+      user: req.userId,
+    });
+    const requesterIsHost = participation?.isHost ?? false;
+
     const rawrounds = await Round.find({ gameSession: gameId })
       .sort({ roundNumber: 1 })
       .populate({
@@ -322,6 +325,13 @@ export async function getRounds(req, res) {
     });
 
     const rounds = rawrounds.map((round) => {
+      // The window is still open while the round is in Review or Recheck.
+      // Hide disputes from the host until it closes, so they can't start
+      // reacting before every player has had their full window to respond.
+      const windowOpenForRound =
+        round.phase === "Review" || round.phase === "Recheck";
+      const hideDisputes = requesterIsHost && windowOpenForRound;
+
       return {
         id: round._id,
         roundNumber: round.roundNumber,
@@ -331,8 +341,11 @@ export async function getRounds(req, res) {
         // The current user's own response: true = confirmed, false = disputed,
         // null = hasn't responded yet. (?? null turns "undefined" into null.)
         myResponse: myResponseByRound[round._id.toString()] ?? null,
-        // Every dispute on this round, visible to everyone.
-        disputes: disputesByRound[round._id.toString()] ?? [],
+        // Every dispute on this round, visible to everyone except the host
+        // while the review window is still open (see hideDisputes above).
+        disputes: hideDisputes
+          ? []
+          : (disputesByRound[round._id.toString()] ?? []),
         teamA: round.teams
           .find((team) => team.side === "A")
           ?.players.map((player) => ({
@@ -389,11 +402,9 @@ export async function reportMissingRound(req, res) {
     });
     res.status(201).json({ message: "Missing round reported" });
   } catch (error) {
-    res
-      .status(500)
-      .json({
-        message: "Failed to report missing round",
-        error: error.message,
-      });
+    res.status(500).json({
+      message: "Failed to report missing round",
+      error: error.message,
+    });
   }
 }
