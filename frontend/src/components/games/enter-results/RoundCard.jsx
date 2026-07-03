@@ -17,6 +17,13 @@ import PlayerSelect from './PlayerSelect'
 
 // Label under a team's score field. If both of the team's players are picked
 // we show their first names ("Jonas & Tim"); otherwise a fallback ("Team A").
+// Removes everything except digits 0-9, so score fields can never end up with
+// letters, minus signs, or decimal points — just whole numbers.
+// \D means "any character that is NOT a digit"; replace with '' deletes it.
+function toDigitsOnly(value) {
+  return value.replace(/\D/g, '')
+}
+
 function teamLabel(round, players, tone) {
   const ids = tone === 'a' ? [round.aPlayer1, round.aPlayer2] : [round.bPlayer1, round.bPlayer2]
   // Turn each chosen id into that player's first name, dropping empty slots.
@@ -194,10 +201,10 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
         <div className="flex items-start gap-3">
           <div className="flex-1">
             <input
-              type="number"
-              min="0"
+              type="text"
+              inputMode="numeric"
               value={round.scoreA}
-              onChange={(event) => onChange('scoreA', event.target.value)}
+              onChange={(event) => onChange('scoreA', toDigitsOnly(event.target.value))}
               disabled={readOnly || disabled}
               className={`w-full h-10 rounded-lg text-center text-xl font-bold text-ink outline-none ${
                 readOnly || disabled ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-[#f8faf9]'
@@ -210,10 +217,10 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           <span className="text-ink-muted mt-2.5">–</span>
           <div className="flex-1">
             <input
-              type="number"
-              min="0"
+              type="text"
+              inputMode="numeric"
               value={round.scoreB}
-              onChange={(event) => onChange('scoreB', event.target.value)}
+              onChange={(event) => onChange('scoreB', toDigitsOnly(event.target.value))}
               disabled={readOnly || disabled}
               className={`w-full h-10 rounded-lg text-center text-xl font-bold text-ink outline-none ${
                 readOnly || disabled ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-[#f8faf9]'
@@ -253,16 +260,18 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             <p className="text-[13px] font-semibold text-ink">Propose the correct score</p>
             <div className="flex items-center gap-3">
               <input
-                type="number"
+                type="text"
+                inputMode="numeric"
                 value={propA}
-                onChange={(e) => setPropA(e.target.value)}
+                onChange={(e) => setPropA(toDigitsOnly(e.target.value))}
                 className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-[#f8faf9] outline-none"
               />
               <span className="text-ink-muted">–</span>
               <input
-                type="number"
+                type="text"
+                inputMode="numeric"
                 value={propB}
-                onChange={(e) => setPropB(e.target.value)}
+                onChange={(e) => setPropB(toDigitsOnly(e.target.value))}
                 className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-[#f8faf9] outline-none"
               />
             </div>

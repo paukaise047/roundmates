@@ -225,7 +225,9 @@ export default function EnterResultsModal({
 
   // Correcting: the window has closed and there is something to fix (disputed
   // rounds or a reported missing round). Only shown AFTER the window closes.
-  const hostCorrecting = isHost && !hostIsWaiting && (
+  // !loadingRounds guards against the flash: missingRoundReported arrives as a
+  // prop before the round data (with its phases) has finished loading.
+  const hostCorrecting = isHost && !loadingRounds && !hostIsWaiting && (
     rounds.some((r) => r.phase === "Disputed") || missingRoundReported
   );
 
@@ -245,7 +247,7 @@ export default function EnterResultsModal({
   // disputed round, a single Re-submit button. Otherwise (waiting/done) nothing.
   const footer = (
     <div className="flex justify-end gap-3">
-      {isHost && !hostSubmitted && (
+      {isHost && !loadingRounds && !hostSubmitted && (
         <>
           <button
             onClick={onClose}
@@ -393,7 +395,7 @@ export default function EnterResultsModal({
 
         {/* Host only: "Add round" while drafting, and again while correcting a
             dispute so the host can add a round a player said was missing. */}
-        {isHost && (!hostSubmitted || hostCorrecting) && (
+        {isHost && !loadingRounds && (!hostSubmitted || hostCorrecting) && (
           <button
             onClick={addRound}
             className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
@@ -456,9 +458,14 @@ export default function EnterResultsModal({
           )
         )}
         {!isHost && reported && (
-          <p className="text-xs text-amber-700">
-            Missing round reported — the host will be notified.
-          </p>
+          <div className="text-xs text-amber-700">
+            <p>Missing round reported — the host will be notified.</p>
+            {/* reportComment is what was just typed this session; missingRoundComment
+                is the persisted value from the backend (used after reopening the modal). */}
+            {(reportComment || missingRoundComment) && (
+              <p className="mt-1 italic">"{reportComment || missingRoundComment}"</p>
+            )}
+          </div>
         )}
 
         <p className="text-xs text-ink-muted">
