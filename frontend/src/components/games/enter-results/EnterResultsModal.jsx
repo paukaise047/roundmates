@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import Modal from "../../ui/Modal";
 import RoundCard from "./RoundCard";
+import ConfirmSubmitModal from "./ConfirmSubmitModal";
 import { API_BASE_URL } from "../../../config";
 
 // Popup where the players of a finished game type in the score(s).
@@ -63,6 +64,8 @@ export default function EnterResultsModal({
   // Report-form state: whether it is open and the comment text.
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportComment, setReportComment] = useState("");
+  // Host: whether the "Are you sure?" popup is open before a final submit.
+  const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
 
   // When the modal opens, load any rounds the host already saved.
   // If there are none yet (empty array), keep the default empty round.
@@ -242,7 +245,7 @@ export default function EnterResultsModal({
             Save draft
           </button>
           <button
-            onClick={() => saveToBackend(false)}
+            onClick={() => setShowConfirmSubmit(true)}
             disabled={!allRoundsValid}
             className={`text-sm font-semibold py-2 px-5 rounded-full text-white ${
               allRoundsValid
@@ -263,7 +266,7 @@ export default function EnterResultsModal({
             Cancel
           </button>
           <button
-            onClick={() => saveToBackend(false)}
+            onClick={() => setShowConfirmSubmit(true)}
             disabled={!allRoundsValid}
             className={`text-sm font-semibold py-2 px-5 rounded-full text-white ${
               allRoundsValid
@@ -436,6 +439,16 @@ export default function EnterResultsModal({
             : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
         </p>
       </div>
+
+      <ConfirmSubmitModal
+        open={showConfirmSubmit}
+        onClose={() => setShowConfirmSubmit(false)}
+        onConfirm={() => {
+          setShowConfirmSubmit(false);
+          saveToBackend(false);
+        }}
+        isCorrection={hostCorrecting}
+      />
     </Modal>
   );
 }
