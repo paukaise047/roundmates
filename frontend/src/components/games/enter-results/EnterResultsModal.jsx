@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import Modal from "../../ui/Modal";
 import RoundCard from "./RoundCard";
 import ConfirmSubmitModal from "./ConfirmSubmitModal";
@@ -66,6 +67,9 @@ export default function EnterResultsModal({
   const [reportComment, setReportComment] = useState("");
   // Host: whether the "Are you sure?" popup is open before a final submit.
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
+  // Host: which save request (if any) is in flight — 'draft', 'submit', or null.
+  // Drives the spinner + disables both buttons so a double-click can't fire twice.
+  const [saving, setSaving] = useState(null);
 
   // When the modal opens, load any rounds the host already saved.
   // If there are none yet (empty array), keep the default empty round.
@@ -150,6 +154,7 @@ export default function EnterResultsModal({
         scoreTeamB: Number(round.scoreB),
       })),
     };
+    setSaving(isDraft ? "draft" : "submit");
     try {
       const res = await fetch(`${API_BASE_URL}/api/games/${gameId}/rounds`, {
         method: "POST",
@@ -161,6 +166,7 @@ export default function EnterResultsModal({
       onClose();
     } catch {
       alert("Could not save rounds. Please try again.");
+      setSaving(null);
     }
   }
 
@@ -234,26 +240,30 @@ export default function EnterResultsModal({
         <>
           <button
             onClick={onClose}
-            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+            disabled={!!saving}
+            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             onClick={() => saveToBackend(true)}
-            className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer"
+            disabled={!!saving}
+            className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            Save draft
+            {saving === "draft" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "draft" ? "Saving…" : "Save draft"}
           </button>
           <button
             onClick={() => setShowConfirmSubmit(true)}
-            disabled={!allRoundsValid}
-            className={`text-sm font-semibold py-2 px-5 rounded-full text-white ${
-              allRoundsValid
+            disabled={!allRoundsValid || !!saving}
+            className={`text-sm font-semibold py-2 px-5 rounded-full text-white flex items-center gap-2 ${
+              allRoundsValid && !saving
                 ? 'bg-green-dark hover:opacity-90 cursor-pointer'
                 : 'bg-green-dark/40 cursor-not-allowed'
             }`}
           >
-            Enter results →
+            {saving === "submit" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "submit" ? "Submitting…" : "Enter results →"}
           </button>
         </>
       )}
@@ -261,20 +271,22 @@ export default function EnterResultsModal({
         <>
           <button
             onClick={onClose}
-            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+            disabled={!!saving}
+            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             onClick={() => setShowConfirmSubmit(true)}
-            disabled={!allRoundsValid}
-            className={`text-sm font-semibold py-2 px-5 rounded-full text-white ${
-              allRoundsValid
+            disabled={!allRoundsValid || !!saving}
+            className={`text-sm font-semibold py-2 px-5 rounded-full text-white flex items-center gap-2 ${
+              allRoundsValid && !saving
                 ? 'bg-green-dark hover:opacity-90 cursor-pointer'
                 : 'bg-green-dark/40 cursor-not-allowed'
             }`}
           >
-            Re-submit results →
+            {saving === "submit" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "submit" ? "Submitting…" : "Re-submit results →"}
           </button>
         </>
       )}
