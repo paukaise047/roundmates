@@ -177,6 +177,14 @@ export async function confirmRound(req, res) {
       if (scoreError) {
         return res.status(400).json({ message: scoreError });
       }
+      // Proposing the exact current score isn't a dispute — it wouldn't change
+      // anything, so reject it here too (the frontend already blocks this).
+      if (
+        Number(proposedScoreTeamA) === round.scoreTeamA &&
+        Number(proposedScoreTeamB) === round.scoreTeamB
+      ) {
+        return res.status(400).json({ message: 'Proposed score must be different from the current result.' });
+      }
     }
 
     // Record the response. When disputing we store the proposal + comment; when
