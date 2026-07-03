@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../config";
 import StatCard from "../components/profile/StatCard";
 import Avatar from "../components/ui/Avatar";
+import EloInfoModal from "../components/profile/EloInfoModal";
 import RecentGameRow from "../components/profile/RecentGameRow";
 import { useUser } from "../hooks/userHooks";
 import { useSubscription, useRefreshUser } from "../hooks/userHooks";
@@ -46,6 +47,10 @@ export default function ProfilePage() {
   // The user's games, from /api/games/mine. Starts as an empty list so we can
   // map over it before the request comes back.
   const [recentGames, setRecentGames] = useState([]);
+
+  // Whether the "How ELO Works" modal is open. Opened by clicking the info
+  // icon on the ELO rating stat card below.
+  const [showEloInfo, setShowEloInfo] = useState(false);
 
   // Load the stats once when the page first renders. credentials:'include'
   // sends our login cookie, which the endpoint requires.
@@ -150,6 +155,8 @@ export default function ProfilePage() {
           <StatCard
             value={user?.elo ?? "—"}
             label="ELO rating"
+            info="How does ELO work?"
+            onInfoClick={() => setShowEloInfo(true)}
           />
           <StatCard
             value={user?.peakElo ?? "—"}
@@ -245,6 +252,8 @@ export default function ProfilePage() {
           )}
         </div>
       </div>
+
+      <EloInfoModal open={showEloInfo} onClose={() => setShowEloInfo(false)} />
     </main>
   );
 }

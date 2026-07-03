@@ -22,14 +22,18 @@ const MUNICH = { latitude: 48.137, longitude: 11.575, label: 'München' }
 // so it survives a page reload (and future visits) until they change it again.
 const SAVED_LOCATION_KEY = 'discoverLocation'
 
-// Read the user's saved location from localStorage, or null if there isn't a
-// valid one. Wrapped in try/catch so a corrupt value can never crash the page.
+// Read the user's saved location choice from localStorage. Returns a location
+// object, `null` if they explicitly cleared it (via Reset — that should stick,
+// not auto-refill from the browser), or `undefined` if they've never made a
+// choice yet (then we still auto-detect once). Wrapped in try/catch so a
+// corrupt value can never crash the page.
 function readSavedLocation() {
+  const raw = localStorage.getItem(SAVED_LOCATION_KEY)
+  if (raw === null) return undefined
   try {
-    const raw = localStorage.getItem(SAVED_LOCATION_KEY)
-    return raw ? JSON.parse(raw) : null
+    return JSON.parse(raw)
   } catch {
-    return null
+    return undefined
   }
 }
 
@@ -111,17 +115,24 @@ export default function DiscoverPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // The point we measure distances from: { latitude, longitude, label }. It
-  // always has a value so the distance filter always works. The lazy initializer
-  // (a function passed to useState, run once on mount) picks up a location the
-  // user saved earlier, and otherwise starts at Munich.
-  const [location, setLocation] = useState(() => readSavedLocation() ?? MUNICH)
+  // The point we measure distances from: { latitude, longitude, label }, or null
+  // when there's none to measure from (then every game passes the distance
+  // check — see gameDistance). The lazy initializer (a function passed to
+  // useState, run once on mount) picks up a location the user chose earlier
+  // (which may itself be null, if they'd cleared it via Reset), and otherwise
+  // starts at Munich while we wait to ask the browser for their real position.
+  const [location, setLocation] = useState(() => {
+    const saved = readSavedLocation()
+    return saved === undefined ? MUNICH : saved
+  })
 
-  // True once the user has set their own location (now, or on an earlier visit).
-  // While true, the browser-geolocation effect below leaves `location` alone, so
-  // their choice is not overwritten. useRef holds a value across renders without
-  // causing one. We start it true if we loaded a saved location above.
-  const manualRef = useRef(readSavedLocation() !== null)
+  // True once the user has made their own choice — picked a location, or
+  // cleared it via Reset — now or on an earlier visit. While true, the
+  // browser-geolocation effect below leaves `location` alone, so their choice
+  // is never silently overwritten. False only means "never chosen yet", which
+  // is when we still auto-detect once. useRef holds a value across renders
+  // without causing one.
+  const manualRef = useRef(readSavedLocation() !== undefined)
 
   // A counter we bump to re-run the fetch effect below. Starts at 0; changing it
   // is how the Join modal asks us to reload after a successful join, so the game
@@ -163,30 +174,39 @@ export default function DiscoverPage() {
     loadGames()
   }, [refreshKey, pending])
 
-  // Ask the browser where the user is, once, to replace the Munich default with
-  // their real position (and a matching label). We skip this entirely if they've
-  // already set their own location, and re-check that flag before applying the
-  // result so a slow geolocation answer can't overwrite a choice they made while
-  // it was still loading. If they block the prompt we keep whatever we have.
-  useEffect(() => {
-    async function loadLocation() {
-      if (manualRef.current) return
-      try {
-        const { latitude, longitude } = await getCurrentLocation()
-        const place = await reverseGeocode(longitude, latitude)
-        if (place && !manualRef.current) {
-          setLocation({ latitude, longitude, label: place.name })
-        }
-      } catch {
-        // No location available — keep the current (Munich or saved) location.
+  // Ask the browser where the user is, to replace the current location with
+  // their real position (and a matching label). We skip this entirely if
+  // they've manually set their own location, and re-check that flag before
+  // applying the result so a slow geolocation answer can't overwrite a choice
+  // they made while it was still loading. If they block the prompt we keep
+  // whatever we have. Used on mount below, and again from handleLocationReset
+  // so Reset re-asks the browser right away instead of waiting for a reload.
+  async function loadBrowserLocation() {
+    if (manualRef.current) return
+    try {
+      const { latitude, longitude } = await getCurrentLocation()
+      const place = await reverseGeocode(longitude, latitude)
+      if (place && !manualRef.current) {
+        setLocation({ latitude, longitude, label: place.name })
       }
+    } catch {
+      // No location available — keep the current (Munich, saved, or null) location.
     }
-    loadLocation()
+  }
+
+  // Try the browser location once when the page first loads.
+  useEffect(() => {
+    async function tryBrowserLocation() {
+      await loadBrowserLocation()
+    }
+    tryBrowserLocation()
   }, [])
 
-  // Switch to a location the user typed, remember it (so it survives a reload),
-  // and mark it manual so the geolocation effect won't override it. `place` is a
-  // { name, latitude, longitude } from the location filter's autocomplete.
+  // Switch to a location the user picked, remember it (so it survives a
+  // reload), and mark it manual so the geolocation effect won't override it.
+  // `place` is a { name, latitude, longitude } — either a suggestion from the
+  // location filter's autocomplete, or the browser's own position (from its
+  // "Use my current location" button).
   function handleLocationChange(place) {
     const next = { latitude: place.latitude, longitude: place.longitude, label: place.name }
     setLocation(next)
@@ -194,12 +214,25 @@ export default function DiscoverPage() {
     localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(next))
   }
 
-  // Distance in km from our location to a game's spot, or null when the spot has
-  // no usable coordinates. Number.isFinite rejects undefined/NaN, so a spot
-  // missing latitude/longitude is treated as "unknown" instead of producing a
-  // NaN distance that would silently slip past the filter.
+  // Clear the location filter. With no location to measure from, every game
+  // passes the distance check (see gameDistance) and shows up. We remember
+  // this as an explicit choice (storing `null`, not just removing the key) and
+  // mark it manual, so a reload won't quietly ask the browser again — from here
+  // the user has to pick a location themselves, via search or the "Use my
+  // current location" button, to turn distance filtering back on.
+  function handleLocationReset() {
+    setLocation(null)
+    manualRef.current = true
+    localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(null))
+  }
+
+  // Distance in km from our location to a game's spot, or null when there's no
+  // location to measure from, or the spot has no usable coordinates.
+  // Number.isFinite rejects undefined/NaN, so a spot missing latitude/longitude
+  // is treated as "unknown" instead of producing a NaN distance that would
+  // silently slip past the filter.
   function gameDistance(game) {
-    if (!game.spot || !Number.isFinite(game.spot.latitude) || !Number.isFinite(game.spot.longitude)) {
+    if (!location || !game.spot || !Number.isFinite(game.spot.latitude) || !Number.isFinite(game.spot.longitude)) {
       return null
     }
     return distanceInKm(location, game.spot)
@@ -268,8 +301,9 @@ export default function DiscoverPage() {
   function matchesFilters(game) {
     const openSlots = MAX_PLAYERS - game.players.length
 
-    // Distance: we always have a location (Munich by default), so this always
-    // applies. Games whose spot has no coordinates (distance null) are kept.
+    // Distance: applies whenever we have a location to measure from (Munich by
+    // default). Games whose spot has no coordinates, or where the location
+    // filter was cleared (distance null either way), are kept.
     const distance = gameDistance(game)
     if (distance !== null && distance > filters.distance) {
       return false
@@ -374,6 +408,7 @@ export default function DiscoverPage() {
         showReset={filtersModified}
         location={location}
         onLocationChange={handleLocationChange}
+        onLocationReset={handleLocationReset}
       />
 
       {/* While loading, on error, then either the games grid or empty state. */}

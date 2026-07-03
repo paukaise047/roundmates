@@ -95,9 +95,11 @@ function FilterPill({ label, active, isOpen, onToggle, children }) {
 //   onChange         – called with (key, value) when a control changes
 //   onReset          – called when the "Reset all" link is clicked
 //   showReset        – whether to render the "Reset all" link
-//   location         – the point we measure distances from: { latitude, longitude, label }
+//   location         – the point we measure distances from: { latitude, longitude, label },
+//                       or null when no location is set (then distance doesn't filter at all)
 //   onLocationChange – called with a chosen place when the user picks a new location
-export default function FilterBar({ filters, onChange, onReset, showReset, location, onLocationChange }) {
+//   onLocationReset  – called when the user clears the location
+export default function FilterBar({ filters, onChange, onReset, showReset, location, onLocationChange, onLocationReset }) {
   // Which dropdown is open right now ('distance' | 'date' | 'slots' | 'type'),
   // or null when none is open. Only one can be open at a time.
   const [openKey, setOpenKey] = useState(null);
@@ -128,7 +130,7 @@ export default function FilterBar({ filters, onChange, onReset, showReset, locat
       {/* Location — the point distances are measured from. Picking a suggestion
           reports it up and closes the dropdown. */}
       <FilterPill
-        label={location.label}
+        label={location ? location.label : "Add location"}
         active={false}
         isOpen={openKey === "location"}
         onToggle={() => toggle("location")}
@@ -136,6 +138,10 @@ export default function FilterBar({ filters, onChange, onReset, showReset, locat
         <LocationFilter
           onSelect={(place) => {
             onLocationChange(place);
+            setOpenKey(null);
+          }}
+          onReset={() => {
+            onLocationReset();
             setOpenKey(null);
           }}
         />
