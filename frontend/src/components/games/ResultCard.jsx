@@ -27,7 +27,11 @@ function roundBg(result) {
 // `expandable` (default true) shows the "Show rounds" toggle and starts
 // collapsed — the My Games behavior. The landing-page showcase passes false, so
 // there's no button and the rounds are always visible.
-export default function ResultCard({ place, datetime, players, wins, losses, eloDelta, rounds, expandable = true }) {
+// `isElo` (default true) is false for Casual games, which don't affect ELO: we
+// then hide the per-round and total-ELO bits and show a "Casual" chip instead.
+// `noResults` (default false) is true when the host never entered results: the
+// whole card greys out and shows a "No results submitted" chip.
+export default function ResultCard({ place, datetime, players, wins, losses, eloDelta, rounds, expandable = true, isElo = true, noResults = false }) {
   // Whether the per-round detail section is open.
   const [expanded, setExpanded] = useState(false)
 
@@ -45,14 +49,20 @@ export default function ResultCard({ place, datetime, players, wins, losses, elo
   }
 
   // Top bar: green for a winning record, red for a losing one, grey otherwise.
+  // A no-result game has no record to color, so its bar stays grey.
   let barColor = 'bg-border'
-  // Total-ELO text color matches the record, or stays muted when neutral.
-  let deltaColor = 'text-ink-muted'
-  if (overall === 'win') {
+  if (!noResults && overall === 'win') {
     barColor = 'bg-green-dark'
-    deltaColor = 'text-green-dark'
-  } else if (overall === 'loss') {
+  } else if (!noResults && overall === 'loss') {
     barColor = 'bg-loss'
+  }
+
+  // Total-ELO text color follows the SIGN of the total (positive → green,
+  // negative → red, zero → muted), matching how each round colors its own ELO.
+  let deltaColor = 'text-ink-muted'
+  if (eloDelta > 0) {
+    deltaColor = 'text-green-dark'
+  } else if (eloDelta < 0) {
     deltaColor = 'text-loss'
   }
 
@@ -61,26 +71,48 @@ export default function ResultCard({ place, datetime, players, wins, losses, elo
   const names = players.map((player) => player.name).join(', ')
 
   return (
-    <article className="bg-card border border-border rounded-card overflow-hidden shadow-card">
+    // A no-result game is muted: grey surface and no shadow so it reads as
+    // "nothing to show here" next to the normal cards.
+    <article
+      className={`border border-border rounded-card overflow-hidden ${
+        noResults ? 'bg-surface' : 'bg-card shadow-card'
+      }`}
+    >
       {/* Top bar: colored by the overall win/loss record. */}
       <div className={`h-1 ${barColor}`} />
 
       <div className="p-4.5">
         <div className="flex justify-between items-start gap-2">
           <div>
-            <h3 className="font-semibold">{place}</h3>
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold">{place}</h3>
+              {/* Casual games don't affect ELO, so we tag them here and drop the
+                  ELO footer entirely (rather than leaving an empty footer bar). */}
+              {!isElo && !noResults && (
+                <span className="text-[11px] font-medium py-0.5 px-2 rounded-full border bg-surface border-ink-muted/20 text-ink-muted">
+                  Casual
+                </span>
+              )}
+            </div>
             <p className="text-[13px] text-ink-muted mt-1">{datetime}</p>
           </div>
-          {/* Win/loss record pills — only when the game actually has rounds. */}
-          {rounds.length > 0 && (
-            <div className="flex gap-1.5 shrink-0">
-              <span className="text-xs font-medium py-1 px-2.5 rounded-full border text-green-dark border-green-dark">
-                {wins} W
-              </span>
-              <span className="text-xs font-medium py-1 px-2.5 rounded-full border text-loss border-loss">
-                {losses} L
-              </span>
-            </div>
+          {/* No-result game: a grey chip in place of the record pills. */}
+          {noResults ? (
+            <span className="text-xs font-medium py-1 px-2.5 rounded-full border bg-surface border-ink-muted/20 text-ink-muted shrink-0">
+              No results submitted
+            </span>
+          ) : (
+            /* Win/loss record pills — only when the game actually has rounds. */
+            rounds.length > 0 && (
+              <div className="flex gap-1.5 shrink-0">
+                <span className="text-xs font-medium py-1 px-2.5 rounded-full border text-green-dark border-green-dark">
+                  {wins} {wins === 1 ? 'Win' : 'Wins'}
+                </span>
+                <span className="text-xs font-medium py-1 px-2.5 rounded-full border text-loss border-loss">
+                  {losses} {losses === 1 ? 'Loss' : 'Losses'}
+                </span>
+              </div>
+            )
           )}
         </div>
 
@@ -121,16 +153,36 @@ export default function ResultCard({ place, datetime, players, wins, losses, elo
           and the whole row is tinted green (won) or red (lost). */}
       {showRounds && rounds.length > 0 && (
         <div className="px-4.5 py-3 flex flex-col gap-2">
-          {rounds.map((round) => (
-            <div key={round.number} className={`rounded-lg p-3 ${roundBg(round.result)}`}>
+          {rounds.map((round) => {
+            // A round the players never agreed on: no win/loss, so it's greyed
+            // out and labelled instead of tinted green/red.
+            const isUnresolved = round.phase === 'Unresolved'
+            // Score text stays muted for an unresolved round; otherwise it
+            // follows the win/loss color.
+            const scoreColor = isUnresolved ? 'text-ink-muted' : roundColor(round.result)
+            return (
+            <div
+              key={round.number}
+              className={`rounded-lg p-3 ${isUnresolved ? 'bg-surface' : roundBg(round.result)}`}
+            >
               <div className="flex justify-between items-center mb-1.5">
                 <span className="text-[13px] font-medium text-ink-muted">
                   Round {round.number}
                 </span>
-                {/* formatEloDelta returns null until the backend sends it → "—". */}
-                <span className={`text-[13px] font-semibold ${roundColor(round.result)}`}>
-                  {formatEloDelta(round.eloDelta) ?? '—'}
-                </span>
+                {/* Right slot: "Unresolved round" for an unsettled round, the
+                    per-round ELO for an ELO game, or nothing for a Casual one. */}
+                {isUnresolved ? (
+                  <span className="text-[13px] font-semibold text-ink-muted">
+                    Unresolved round
+                  </span>
+                ) : (
+                  isElo && (
+                    /* formatEloDelta returns null until the backend sends it → "—". */
+                    <span className={`text-[13px] font-semibold ${roundColor(round.result)}`}>
+                      {formatEloDelta(round.eloDelta) ?? '—'}
+                    </span>
+                  )
+                )}
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex -space-x-2">
@@ -145,7 +197,7 @@ export default function ResultCard({ place, datetime, players, wins, losses, elo
                   ))}
                 </div>
                 {/* en dash between the scores; the left score is "your" team. */}
-                <span className={`text-sm font-bold ${roundColor(round.result)}`}>
+                <span className={`text-sm font-bold ${scoreColor}`}>
                   {round.leftScore} – {round.rightScore}
                 </span>
                 <div className="flex -space-x-2">
@@ -161,16 +213,22 @@ export default function ResultCard({ place, datetime, players, wins, losses, elo
                 </div>
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
-      {/* Total ELO change across all rounds (placeholder until the backend sends it). */}
-      <div className="border-t border-border py-3 px-4.5">
-        <span className={`text-sm font-semibold ${deltaColor}`}>
-          {eloDelta == null ? 'ELO —' : `${formatEloDelta(eloDelta)} ELO`}
-        </span>
-      </div>
+      {/* Total ELO change across all rounds — only for ELO games. Casual games
+          are tagged next to the spot name instead, and a no-result game has no
+          total, so both skip the footer. */}
+      {isElo && !noResults && (
+        <div className="border-t border-border py-3 px-4.5">
+          {/* Colored by the sign of the total ELO; placeholder until the backend sends it. */}
+          <span className={`text-sm font-semibold ${deltaColor}`}>
+            {eloDelta == null ? 'ELO —' : `${formatEloDelta(eloDelta)} ELO`}
+          </span>
+        </div>
+      )}
     </article>
   )
 }

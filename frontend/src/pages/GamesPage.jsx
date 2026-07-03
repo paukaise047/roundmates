@@ -112,11 +112,15 @@ function toResultProps(game, userId) {
       rightScore = round.scoreTeamA;
     }
 
-    // From the user's perspective: 'win' / 'loss' / null (tie, or the user
-    // wasn't on either team in this round — e.g. they subbed out). Now that the
-    // user's team is on the left, leftScore is "your" score.
+    // A round whose result the players never agreed on. It has no valid
+    // outcome, so we don't color it or count it toward the record.
+    const isUnresolved = round.phase === "Unresolved";
+
+    // From the user's perspective: 'win' / 'loss' / null (tie, unresolved, or
+    // the user wasn't on either team in this round — e.g. they subbed out). Now
+    // that the user's team is on the left, leftScore is "your" score.
     let result = null;
-    if (onTeamA || onTeamB) {
+    if ((onTeamA || onTeamB) && !isUnresolved) {
       if (leftScore > rightScore) {
         result = "win";
         wins += 1;
@@ -144,6 +148,8 @@ function toResultProps(game, userId) {
       // ?? keeps a real 0 but turns null/undefined into null for the placeholder.
       eloDelta: round.eloChange ?? null,
       result,
+      // The round's lifecycle phase, so the card can grey out unresolved rounds.
+      phase: round.phase,
     };
   });
 
@@ -155,6 +161,10 @@ function toResultProps(game, userId) {
     losses,
     eloDelta: game.eloChange ?? null,
     rounds,
+    // Casual games don't affect ELO, so the card hides all ELO bits.
+    isElo: game.gameType === "Elo",
+    // The host never entered results — the card greys itself out.
+    noResults: game.status === "NoResultsSubmitted",
   };
 }
 
@@ -302,7 +312,10 @@ export default function GamesPage() {
   // Past games are all before now, so closest-to-now first means most-recent
   // first (the newest finished game at the top).
   const pastGames = sortByTime(
-    games.filter((game) => game.status === "Finished"),
+    games.filter(
+      (game) =>
+        game.status === "Finished" || game.status === "NoResultsSubmitted",
+    ),
   );
 
   // Flags for the empty states below. "Active" = anything live, in review, or
