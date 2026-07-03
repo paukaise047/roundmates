@@ -1,12 +1,15 @@
-import Round from '../models/Round.js';
-import Team from '../models/Team.js';
-import GameParticipation from '../models/GameParticipation.js';
-import RoundResponse from '../models/RoundResponse.js';
-import GameSession from '../models/GameSession.js';
-import User from '../models/User.js';
-import { finishGameIfDone } from '../services/gameProgress.js';
-import { sendCorrectionNotification, sendResultsSubmittedNotification } from '../services/emailService.js';
-import { validateSpikeballScore } from '../utils/validators.js';
+import Round from "../models/Round.js";
+import Team from "../models/Team.js";
+import GameParticipation from "../models/GameParticipation.js";
+import RoundResponse from "../models/RoundResponse.js";
+import GameSession from "../models/GameSession.js";
+import User from "../models/User.js";
+import { finishGameIfDone } from "../services/gameProgress.js";
+import {
+  sendCorrectionNotification,
+  sendResultsSubmittedNotification,
+} from "../services/emailService.js";
+import { validateSpikeballScore } from "../utils/validators.js";
 
 // POST /api/games/:gameId/rounds
 // The host saves all rounds for a game at once.
@@ -26,25 +29,38 @@ export async function saveRounds(req, res) {
     });
 
     if (!participation || !participation.isHost) {
-      return res.status(403).json({ message: 'You are not part of this game or not the host' });
+      return res
+        .status(403)
+        .json({ message: "You are not part of this game or not the host" });
     }
 
     const existingRounds = await Round.find({ gameSession: gameId });
     const game = await GameSession.findById(gameId);
     const windowOpen = existingRounds.some(
-      (r) => r.phase === 'Review' || r.phase === 'Recheck'
+      (r) => r.phase === "Review" || r.phase === "Recheck",
     );
-    const hasDisputed = existingRounds.some((r) => r.phase === 'Disputed');
-    const onlyDrafts = existingRounds.every((r) => r.phase === 'Draft');
+    const hasDisputed = existingRounds.some((r) => r.phase === "Disputed");
+    const onlyDrafts = existingRounds.every((r) => r.phase === "Draft");
 
     // A review window is still open → the host must wait for it to close.
     if (windowOpen) {
-      return res.status(403).json({ message: 'Waiting for players to respond. You cannot save yet.' });
+      return res
+        .status(403)
+        .json({
+          message: "Waiting for players to respond. You cannot save yet.",
+        });
     }
     // Results exist and there is nothing to fix (no disputes, no drafts, no
     // reported missing round) → they are final.
-    if (existingRounds.length > 0 && !hasDisputed && !onlyDrafts && !game.missingRoundReported) {
-      return res.status(403).json({ message: 'These results are final and cannot be changed.' });
+    if (
+      existingRounds.length > 0 &&
+      !hasDisputed &&
+      !onlyDrafts &&
+      !game.missingRoundReported
+    ) {
+      return res
+        .status(403)
+        .json({ message: "These results are final and cannot be changed." });
     }
 
     // Which rounds get replaced by the host's new input?
@@ -53,14 +69,14 @@ export async function saveRounds(req, res) {
     //   First time (all Draft): replace every round.
     const isCorrection = !isDraft && (hasDisputed || game.missingRoundReported);
     const roundsToReplace = hasDisputed
-      ? existingRounds.filter((r) => r.phase === 'Disputed')
+      ? existingRounds.filter((r) => r.phase === "Disputed")
       : onlyDrafts
         ? existingRounds
         : [];
     const keptNumbers = new Set(
       existingRounds
         .filter((r) => !roundsToReplace.includes(r))
-        .map((r) => r.roundNumber)
+        .map((r) => r.roundNumber),
     );
 
     // Delete the rounds we are replacing, plus their teams and responses.
@@ -75,13 +91,28 @@ export async function saveRounds(req, res) {
     if (!isDraft) {
       for (const round of rounds) {
         if (keptNumbers.has(round.roundNumber)) continue;
-        if (!round.teamA || round.teamA.length !== 2 || round.teamA.some((id) => !id)) {
-          return res.status(400).json({ message: 'Each team must have 2 players.' });
+        if (
+          !round.teamA ||
+          round.teamA.length !== 2 ||
+          round.teamA.some((id) => !id)
+        ) {
+          return res
+            .status(400)
+            .json({ message: "Each team must have 2 players." });
         }
-        if (!round.teamB || round.teamB.length !== 2 || round.teamB.some((id) => !id)) {
-          return res.status(400).json({ message: 'Each team must have 2 players.' });
+        if (
+          !round.teamB ||
+          round.teamB.length !== 2 ||
+          round.teamB.some((id) => !id)
+        ) {
+          return res
+            .status(400)
+            .json({ message: "Each team must have 2 players." });
         }
-        const scoreError = validateSpikeballScore(round.scoreTeamA, round.scoreTeamB);
+        const scoreError = validateSpikeballScore(
+          round.scoreTeamA,
+          round.scoreTeamB,
+        );
         if (scoreError) {
           return res.status(400).json({ message: scoreError });
         }
@@ -93,22 +124,32 @@ export async function saveRounds(req, res) {
     // The phase every newly created round starts in.
     let newPhase;
     if (isDraft) {
-      newPhase = 'Draft';
-    } else if (game.gameType === 'Casual') {
-      newPhase = 'Confirmed'; // Casual skips the review window.
+      newPhase = "Draft";
+    } else if (game.gameType === "Casual") {
+      newPhase = "Confirmed"; // Casual skips the review window.
     } else if (isCorrection) {
-      newPhase = 'Recheck'; // final review window after a correction.
+      newPhase = "Recheck"; // final review window after a correction.
     } else {
-      newPhase = 'Review'; // first review window.
+      newPhase = "Review"; // first review window.
     }
 
     const saved = await Promise.all(
       rounds
-        .filter((round, index) => !keptNumbers.has(round.roundNumber ?? index + 1))
+        .filter(
+          (round, index) => !keptNumbers.has(round.roundNumber ?? index + 1),
+        )
         .map(async (round, index) => {
-          // Create the two teams for this round.
-          const teamA = await Team.create({ side: 'A', players: round.teamA ?? [] });
-          const teamB = await Team.create({ side: 'B', players: round.teamB ?? [] });
+          // Create the two teams for this round. A draft round may have an
+          // empty slot (player not picked yet) —> filter those out, since an
+          // empty string isn't a valid player id and would crash Team.create.
+          const teamA = await Team.create({
+            side: "A",
+            players: (round.teamA ?? []).filter(Boolean),
+          });
+          const teamB = await Team.create({
+            side: "B",
+            players: (round.teamB ?? []).filter(Boolean),
+          });
 
           return Round.create({
             gameSession: gameId,
@@ -117,28 +158,35 @@ export async function saveRounds(req, res) {
             scoreTeamB: round.scoreTeamB,
             teams: [teamA._id, teamB._id],
             phase: newPhase,
-            confirmedAt: newPhase === 'Confirmed' ? now : undefined,
+            confirmedAt: newPhase === "Confirmed" ? now : undefined,
           });
-        })
+        }),
     );
 
-    if (newPhase === 'Confirmed') {
+    if (newPhase === "Confirmed") {
       // Casual submit: every round is settled, close the game and record stats.
       await finishGameIfDone(gameId);
-    } else if (newPhase === 'Review' || newPhase === 'Recheck') {
+    } else if (newPhase === "Review" || newPhase === "Recheck") {
       // Open (or keep) the review window at the game level.
-      await GameSession.findByIdAndUpdate(gameId, { status: 'InReview' });
+      await GameSession.findByIdAndUpdate(gameId, { status: "InReview" });
     }
 
     // Tell the non-hosts what happened. First submit → "results are in, review them".
     // Correction → "the host corrected disputed rounds, review again".
-    if (newPhase === 'Review' || isCorrection) {
-      const nonHostParticipations = await GameParticipation.find({ gameSession: gameId, isHost: false });
+    if (newPhase === "Review" || isCorrection) {
+      const nonHostParticipations = await GameParticipation.find({
+        gameSession: gameId,
+        isHost: false,
+      });
       const [host, nonHostUsers] = await Promise.all([
-        User.findById(req.userId).select('firstName lastName'),
-        User.find({ _id: { $in: nonHostParticipations.map((p) => p.user) } }).select('firstName email'),
+        User.findById(req.userId).select("firstName lastName"),
+        User.find({
+          _id: { $in: nonHostParticipations.map((p) => p.user) },
+        }).select("firstName email"),
       ]);
-      const notify = isCorrection ? sendCorrectionNotification : sendResultsSubmittedNotification;
+      const notify = isCorrection
+        ? sendCorrectionNotification
+        : sendResultsSubmittedNotification;
       notify(nonHostUsers, host, game).catch(() => {});
     }
 
@@ -146,36 +194,57 @@ export async function saveRounds(req, res) {
     if (isCorrection && game.missingRoundReported) {
       await GameSession.findByIdAndUpdate(gameId, {
         missingRoundReported: false,
-        missingRoundComment: '',
+        missingRoundComment: "",
         missingRoundReportedAt: null,
       });
     }
 
     res.status(201).json(saved);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to save rounds', error: error.message });
+    res
+      .status(500)
+      .json({ message: "Failed to save rounds", error: error.message });
   }
 }
 
 export async function confirmRound(req, res) {
   try {
     const { roundId } = req.params;
-    const { isConfirmed, proposedScoreTeamA, proposedScoreTeamB, comment } = req.body;
+    const { isConfirmed, proposedScoreTeamA, proposedScoreTeamB, comment } =
+      req.body;
 
     const round = await Round.findById(roundId);
-    if (!round) return res.status(404).json({ message: 'Round not found' });
+    if (!round) return res.status(404).json({ message: "Round not found" });
 
     // Players can only respond while a review window is open (Review or Recheck).
-    if (round.phase !== 'Review' && round.phase !== 'Recheck') {
-      return res.status(403).json({ message: 'This round is not open for responses.' });
+    if (round.phase !== "Review" && round.phase !== "Recheck") {
+      return res
+        .status(403)
+        .json({ message: "This round is not open for responses." });
     }
 
     // A dispute in the first window (Review) must include a valid proposed score.
     // In the second window (Recheck) the player can only dispute without a proposal.
-    if (!isConfirmed && round.phase === 'Review') {
-      const scoreError = validateSpikeballScore(proposedScoreTeamA, proposedScoreTeamB);
+    if (!isConfirmed && round.phase === "Review") {
+      const scoreError = validateSpikeballScore(
+        proposedScoreTeamA,
+        proposedScoreTeamB,
+      );
       if (scoreError) {
         return res.status(400).json({ message: scoreError });
+      }
+      // Proposing the exact current score isn't a dispute — it wouldn't change
+      // anything, so reject it here too (the frontend already blocks this).
+      if (
+        Number(proposedScoreTeamA) === round.scoreTeamA &&
+        Number(proposedScoreTeamB) === round.scoreTeamB
+      ) {
+        return res
+          .status(400)
+          .json({
+            message:
+              "Proposed score must be different from the current result.",
+          });
       }
     }
 
@@ -191,85 +260,102 @@ export async function confirmRound(req, res) {
         respondedAt: new Date(),
         // In the Recheck window players can only dispute without a proposal,
         // so proposedScore fields stay null. In the Review window they are required.
-        proposedScoreTeamA: (!isConfirmed && proposedScoreTeamA != null) ? Number(proposedScoreTeamA) : null,
-        proposedScoreTeamB: (!isConfirmed && proposedScoreTeamB != null) ? Number(proposedScoreTeamB) : null,
-        comment: isConfirmed ? null : (comment ?? ''),
+        proposedScoreTeamA:
+          !isConfirmed && proposedScoreTeamA != null
+            ? Number(proposedScoreTeamA)
+            : null,
+        proposedScoreTeamB:
+          !isConfirmed && proposedScoreTeamB != null
+            ? Number(proposedScoreTeamB)
+            : null,
+        comment: isConfirmed ? null : (comment ?? ""),
       },
-      { upsert: true, new: true }
+      { upsert: true, new: true },
     );
 
     res.status(201).json(response);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to save round response', error: error.message });
+    res
+      .status(500)
+      .json({ message: "Failed to save round response", error: error.message });
   }
 }
 
 export async function getRounds(req, res) {
-    try {
-        const { gameId } = req.params;
+  try {
+    const { gameId } = req.params;
 
-        const rawrounds = await Round.find({ gameSession: gameId })
-            .sort({ roundNumber: 1 })
-            .populate({path: 'teams', populate: { path: 'players', select: 'firstName lastName' }
-            });
+    const rawrounds = await Round.find({ gameSession: gameId })
+      .sort({ roundNumber: 1 })
+      .populate({
+        path: "teams",
+        populate: { path: "players", select: "firstName lastName" },
+      });
 
-        const roundIds = rawrounds.map((r) => r._id);
+    const roundIds = rawrounds.map((r) => r._id);
 
-        // Load every response for these rounds, with the responder's name. We use
-        // it for two things: this user's own state (myResponse) AND the list of
-        // disputes (proposals + comments), which is shown to ALL players.
-        const responses = await RoundResponse.find({ round: { $in: roundIds } })
-            .populate('user', 'firstName lastName');
+    // Load every response for these rounds, with the responder's name. We use
+    // it for two things: this user's own state (myResponse) AND the list of
+    // disputes (proposals + comments), which is shown to ALL players.
+    const responses = await RoundResponse.find({
+      round: { $in: roundIds },
+    }).populate("user", "firstName lastName");
 
-        const myResponseByRound = {};
-        const disputesByRound = {};
-        responses.forEach((r) => {
-            const key = r.round.toString();
-            if (r.user._id.toString() === req.userId) {
-                myResponseByRound[key] = r.isConfirmed;
-            }
-            // A dispute (isConfirmed false) carries the player's proposed score.
-            if (!r.isConfirmed) {
-                if (!disputesByRound[key]) disputesByRound[key] = [];
-                disputesByRound[key].push({
-                    firstName: r.user.firstName,
-                    lastName: r.user.lastName,
-                    proposedScoreTeamA: r.proposedScoreTeamA,
-                    proposedScoreTeamB: r.proposedScoreTeamB,
-                    comment: r.comment,
-                });
-            }
+    const myResponseByRound = {};
+    const disputesByRound = {};
+    responses.forEach((r) => {
+      const key = r.round.toString();
+      if (r.user._id.toString() === req.userId) {
+        myResponseByRound[key] = r.isConfirmed;
+      }
+      // A dispute (isConfirmed false) carries the player's proposed score.
+      if (!r.isConfirmed) {
+        if (!disputesByRound[key]) disputesByRound[key] = [];
+        disputesByRound[key].push({
+          firstName: r.user.firstName,
+          lastName: r.user.lastName,
+          proposedScoreTeamA: r.proposedScoreTeamA,
+          proposedScoreTeamB: r.proposedScoreTeamB,
+          comment: r.comment,
         });
+      }
+    });
 
-        const rounds = rawrounds.map((round) => {
-        return {
-            id: round._id,
-            roundNumber: round.roundNumber,
-            scoreTeamA: round.scoreTeamA,
-            scoreTeamB: round.scoreTeamB,
-            phase: round.phase,
-            // The current user's own response: true = confirmed, false = disputed,
-            // null = hasn't responded yet. (?? null turns "undefined" into null.)
-            myResponse: myResponseByRound[round._id.toString()] ?? null,
-            // Every dispute on this round, visible to everyone.
-            disputes: disputesByRound[round._id.toString()] ?? [],
-            teamA: round.teams.find(team => team.side === 'A')?.players.map(player => ({
-                id: player._id,
-                firstName: player.firstName,
-                lastName: player.lastName,
-            })),
-            teamB: round.teams.find(team => team.side === 'B')?.players.map(player => ({
-                id: player._id,
-                firstName: player.firstName,
-                lastName: player.lastName,
-            })),
-        };
-        });
+    const rounds = rawrounds.map((round) => {
+      return {
+        id: round._id,
+        roundNumber: round.roundNumber,
+        scoreTeamA: round.scoreTeamA,
+        scoreTeamB: round.scoreTeamB,
+        phase: round.phase,
+        // The current user's own response: true = confirmed, false = disputed,
+        // null = hasn't responded yet. (?? null turns "undefined" into null.)
+        myResponse: myResponseByRound[round._id.toString()] ?? null,
+        // Every dispute on this round, visible to everyone.
+        disputes: disputesByRound[round._id.toString()] ?? [],
+        teamA: round.teams
+          .find((team) => team.side === "A")
+          ?.players.map((player) => ({
+            id: player._id,
+            firstName: player.firstName,
+            lastName: player.lastName,
+          })),
+        teamB: round.teams
+          .find((team) => team.side === "B")
+          ?.players.map((player) => ({
+            id: player._id,
+            firstName: player.firstName,
+            lastName: player.lastName,
+          })),
+      };
+    });
 
-        res.status(200).json(rounds);
-    } catch (error) {
-        res.status(500).json({ message: 'Failed to load rounds', error: error.message });
-    }
+    res.status(200).json(rounds);
+  } catch (error) {
+    res
+      .status(500)
+      .json({ message: "Failed to load rounds", error: error.message });
+  }
 }
 
 // POST /api/games/:gameId/report-missing-round
@@ -280,22 +366,34 @@ export async function reportMissingRound(req, res) {
     const { gameId } = req.params;
     const { comment } = req.body;
 
-    const participation = await GameParticipation.findOne({ gameSession: gameId, user: req.userId });
+    const participation = await GameParticipation.findOne({
+      gameSession: gameId,
+      user: req.userId,
+    });
     if (!participation || participation.isHost) {
-      return res.status(403).json({ message: 'Only non-hosts can report a missing round' });
+      return res
+        .status(403)
+        .json({ message: "Only non-hosts can report a missing round" });
     }
 
     const game = await GameSession.findById(gameId);
-    if (!game || game.status !== 'InReview') {
-      return res.status(403).json({ message: 'Results are not open for review' });
+    if (!game || game.status !== "InReview") {
+      return res
+        .status(403)
+        .json({ message: "Results are not open for review" });
     }
 
     await GameSession.findByIdAndUpdate(gameId, {
       missingRoundReported: true,
-      missingRoundComment: comment ?? '',
+      missingRoundComment: comment ?? "",
     });
-    res.status(201).json({ message: 'Missing round reported' });
+    res.status(201).json({ message: "Missing round reported" });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to report missing round', error: error.message });
+    res
+      .status(500)
+      .json({
+        message: "Failed to report missing round",
+        error: error.message,
+      });
   }
 }
