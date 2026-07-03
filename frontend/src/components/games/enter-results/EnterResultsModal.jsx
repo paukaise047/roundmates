@@ -235,6 +235,12 @@ export default function EnterResultsModal({
   const hostIsEditing =
     !isHost && !loadingRounds && rounds.every((r) => !r.id || r.phase === "Draft");
 
+  // Non-host, second (final) review window: a round in 'Recheck' has already
+  // been corrected once. Disputing it again skips a second correction — it
+  // just goes straight to 'Unresolved' (see autoConfirmExpiredRounds in the
+  // backend), so we warn them before they click Dispute.
+  const inFinalReview = !isHost && rounds.some((r) => r.phase === "Recheck");
+
   // Host footer: while drafting, Save draft / Enter results. While correcting a
   // disputed round, a single Re-submit button. Otherwise (waiting/done) nothing.
   const footer = (
@@ -346,6 +352,13 @@ export default function EnterResultsModal({
         {hostIsEditing && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2 text-sm text-blue-700">
             The host is entering the results.
+          </div>
+        )}
+        {/* Non-host: this is the final review window — a second dispute won't
+            give the host another chance to correct it. */}
+        {inFinalReview && (
+          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
+            ⚠ This is the final review round. If you dispute a round now, it goes straight to <strong>unresolved</strong> and won't count. The host won't get another chance to fix it.
           </div>
         )}
 
