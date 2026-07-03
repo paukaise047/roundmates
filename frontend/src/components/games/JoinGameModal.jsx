@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 // react-map-gl v8 splits its engines: the Mapbox map lives under /mapbox.
 // NavigationControl is the small +/− zoom button box.
 import Map, { NavigationControl } from 'react-map-gl/mapbox'
@@ -48,6 +48,9 @@ function InfoField({ icon: Icon, children }) {
 export default function JoinGameModal({ open, onClose, game, blurPlayers = false, onJoined }) {
   // The shared toast popup, so we can confirm success or show an error.
   const showToast = useToast()
+  // Lets us send the user to another page in code (react-router). After a
+  // successful join we redirect to "My Games" so they see the game they joined.
+  const navigate = useNavigate()
   // The logged-in user's subscription, to tell Pro from Free.
   const subscription = useSubscription()
   // The two interactive inputs in this modal.
@@ -118,6 +121,7 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
       if (res.ok) {
         onClose() // joined — close the modal
         onJoined?.() // tell the page to refetch so the list updates at once
+        navigate('/games') // send the user to "My Games" to see the joined game
       }
     } catch {
       // Network error, or a response that wasn't JSON — show a red fallback.
