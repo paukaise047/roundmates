@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import Modal from "../../ui/Modal";
 import RoundCard from "./RoundCard";
 import ConfirmSubmitModal from "./ConfirmSubmitModal";
+import { useToast } from "../../../hooks/useToast";
 import { API_BASE_URL } from "../../../config";
 
 // Popup where the players of a finished game type in the score(s).
@@ -55,6 +56,7 @@ export default function EnterResultsModal({
   missingRoundReported = false,
   missingRoundComment = "",
 }) {
+  const showToast = useToast();
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()]);
   // True while the initial fetch is in flight. Prevents banners from flashing
@@ -163,6 +165,7 @@ export default function EnterResultsModal({
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error("Failed");
+      if (!isDraft) showToast("Results submitted", true);
       onClose();
     } catch {
       alert("Could not save rounds. Please try again.");
