@@ -47,6 +47,11 @@ export default function ProfilePage() {
   // The user's games, from /api/games/mine. Starts as an empty list so we can
   // map over it before the request comes back.
   const [recentGames, setRecentGames] = useState([]);
+  // True while that request is in flight. Without this, an empty list looks
+  // the same as "still loading", so "No games yet." flashes before the real
+  // games arrive — /api/games/mine does more work (spots, players) than the
+  // stats endpoint, so it consistently lands a bit later.
+  const [loadingGames, setLoadingGames] = useState(true);
 
   // Whether the "How ELO Works" modal is open. Opened by clicking the info
   // icon on the ELO rating stat card below.
@@ -118,6 +123,8 @@ export default function ProfilePage() {
         setRecentGames(newestFirst.slice(0, 5));
       } catch {
         // Leave recentGames as an empty list; we show a message below.
+      } finally {
+        setLoadingGames(false);
       }
     }
     loadGames();
@@ -223,7 +230,9 @@ export default function ProfilePage() {
         <h2 className="text-lg font-semibold mt-10 mb-4">Recent Games</h2>
 
         <div className="flex flex-col gap-3 mb-16 max-w-3xl">
-          {recentGames.length === 0 ? (
+          {loadingGames ? (
+            <p className="text-sm text-ink-muted">Loading recent games…</p>
+          ) : recentGames.length === 0 ? (
             <p className="text-sm text-ink-muted">No games yet.</p>
           ) : (
             recentGames.map((game) => {
