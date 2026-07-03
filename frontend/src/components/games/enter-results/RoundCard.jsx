@@ -57,8 +57,14 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
     setShowForm(true)
   }
 
-  // Are the proposed scores a valid Spikeball result? (same rules as the host form)
+  // True once the proposed score is a valid Spikeball score AND differs from
+  // the current result — proposing the same score wouldn't be a dispute.
   function proposalValid() {
+    return isValidSpikeballScore() && !matchesCurrentScore()
+  }
+
+  // Spikeball score validation only (same rules as the host form).
+  function isValidSpikeballScore() {
     if (propA === '' || propB === '') return false
     const a = Number(propA)
     const b = Number(propB)
@@ -68,6 +74,12 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
     if (max < 21) return false
     if (max === 21) return min <= 19
     return max - min === 2
+  }
+
+  // Is the proposed score identical to the round's current (disputed) score?
+  function matchesCurrentScore() {
+    if (propA === '' || propB === '') return false
+    return Number(propA) === Number(round.scoreA) && Number(propB) === Number(round.scoreB)
   }
 
   // Send the dispute with the proposed score + comment, then close the form.
@@ -254,6 +266,11 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
                 className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-[#f8faf9] outline-none"
               />
             </div>
+            {matchesCurrentScore() && (
+              <p className="text-xs text-loss">
+                That's the current result — propose a different score to dispute it.
+              </p>
+            )}
             <textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}

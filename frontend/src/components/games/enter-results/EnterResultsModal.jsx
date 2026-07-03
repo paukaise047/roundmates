@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
+import { Loader2 } from "lucide-react";
 import Modal from "../../ui/Modal";
 import RoundCard from "./RoundCard";
+import ConfirmSubmitModal from "./ConfirmSubmitModal";
+import { useToast } from "../../../hooks/useToast";
 import { API_BASE_URL } from "../../../config";
 
 // Popup where the players of a finished game type in the score(s).
@@ -53,6 +56,7 @@ export default function EnterResultsModal({
   missingRoundReported = false,
   missingRoundComment = "",
 }) {
+  const showToast = useToast();
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()]);
   // True while the initial fetch is in flight. Prevents banners from flashing
@@ -63,6 +67,11 @@ export default function EnterResultsModal({
   // Report-form state: whether it is open and the comment text.
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportComment, setReportComment] = useState("");
+  // Host: whether the "Are you sure?" popup is open before a final submit.
+  const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
+  // Host: which save request (if any) is in flight — 'draft', 'submit', or null.
+  // Drives the spinner + disables both buttons so a double-click can't fire twice.
+  const [saving, setSaving] = useState(null);
 
   // When the modal opens, load any rounds the host already saved.
   // If there are none yet (empty array), keep the default empty round.
@@ -147,6 +156,7 @@ export default function EnterResultsModal({
         scoreTeamB: Number(round.scoreB),
       })),
     };
+    setSaving(isDraft ? "draft" : "submit");
     try {
       const res = await fetch(`${API_BASE_URL}/api/games/${gameId}/rounds`, {
         method: "POST",
@@ -155,9 +165,11 @@ export default function EnterResultsModal({
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error("Failed");
+      if (!isDraft) showToast("Results submitted", true);
       onClose();
     } catch {
       alert("Could not save rounds. Please try again.");
+      setSaving(null);
     }
   }
 
@@ -223,6 +235,12 @@ export default function EnterResultsModal({
   const hostIsEditing =
     !isHost && !loadingRounds && rounds.every((r) => !r.id || r.phase === "Draft");
 
+  // Non-host, second (final) review window: a round in 'Recheck' has already
+  // been corrected once. Disputing it again skips a second correction — it
+  // just goes straight to 'Unresolved' (see autoConfirmExpiredRounds in the
+  // backend), so we warn them before they click Dispute.
+  const inFinalReview = !isHost && rounds.some((r) => r.phase === "Recheck");
+
   // Host footer: while drafting, Save draft / Enter results. While correcting a
   // disputed round, a single Re-submit button. Otherwise (waiting/done) nothing.
   const footer = (
@@ -231,26 +249,30 @@ export default function EnterResultsModal({
         <>
           <button
             onClick={onClose}
-            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+            disabled={!!saving}
+            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             onClick={() => saveToBackend(true)}
-            className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer"
+            disabled={!!saving}
+            className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            Save draft
+            {saving === "draft" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "draft" ? "Saving…" : "Save draft"}
           </button>
           <button
-            onClick={() => saveToBackend(false)}
-            disabled={!allRoundsValid}
-            className={`text-sm font-semibold py-2 px-5 rounded-full text-white ${
-              allRoundsValid
+            onClick={() => setShowConfirmSubmit(true)}
+            disabled={!allRoundsValid || !!saving}
+            className={`text-sm font-semibold py-2 px-5 rounded-full text-white flex items-center gap-2 ${
+              allRoundsValid && !saving
                 ? 'bg-green-dark hover:opacity-90 cursor-pointer'
                 : 'bg-green-dark/40 cursor-not-allowed'
             }`}
           >
-            Enter results →
+            {saving === "submit" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "submit" ? "Submitting…" : "Enter results →"}
           </button>
         </>
       )}
@@ -258,20 +280,22 @@ export default function EnterResultsModal({
         <>
           <button
             onClick={onClose}
-            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer"
+            disabled={!!saving}
+            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
-            onClick={() => saveToBackend(false)}
-            disabled={!allRoundsValid}
-            className={`text-sm font-semibold py-2 px-5 rounded-full text-white ${
-              allRoundsValid
+            onClick={() => setShowConfirmSubmit(true)}
+            disabled={!allRoundsValid || !!saving}
+            className={`text-sm font-semibold py-2 px-5 rounded-full text-white flex items-center gap-2 ${
+              allRoundsValid && !saving
                 ? 'bg-green-dark hover:opacity-90 cursor-pointer'
                 : 'bg-green-dark/40 cursor-not-allowed'
             }`}
           >
-            Re-submit results →
+            {saving === "submit" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "submit" ? "Submitting…" : "Re-submit results →"}
           </button>
         </>
       )}
@@ -328,6 +352,13 @@ export default function EnterResultsModal({
         {hostIsEditing && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2 text-sm text-blue-700">
             The host is entering the results.
+          </div>
+        )}
+        {/* Non-host: this is the final review window — a second dispute won't
+            give the host another chance to correct it. */}
+        {inFinalReview && (
+          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
+            ⚠ This is the final review round. If you dispute a round now, it goes straight to <strong>unresolved</strong> and won't count. The host won't get another chance to fix it.
           </div>
         )}
 
@@ -436,6 +467,16 @@ export default function EnterResultsModal({
             : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
         </p>
       </div>
+
+      <ConfirmSubmitModal
+        open={showConfirmSubmit}
+        onClose={() => setShowConfirmSubmit(false)}
+        onConfirm={() => {
+          setShowConfirmSubmit(false);
+          saveToBackend(false);
+        }}
+        isCorrection={hostCorrecting}
+      />
     </Modal>
   );
 }
