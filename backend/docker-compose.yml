@@ -1,0 +1,45 @@
+# Starts the whole local stack with one command:
+#   - backend  : the Express API (this repo)
+#   - frontend : the built React app served by nginx (../Frontend repo)
+#   - stripe   : the Stripe CLI, forwarding webhook events to the backend
+#
+# MongoDB is NOT a service here — the app uses MongoDB Atlas (see MONGODB_URI
+# in src/config.js), so it connects out to the cloud.
+#
+# Assumes the Frontend repo is checked out next to Backend:
+#   SEBA/
+#     Backend/    <- this file lives here
+#     Frontend/
+#
+# Run it with:  docker compose up --build
+
+services:
+  backend:
+    build: .
+    ports:
+      # The browser AND the Stripe CLI reach the API on 8080.
+      - "8080:8080"
+
+  frontend:
+    build: ../Frontend
+    ports:
+      # nginx serves on container port 80. We map it to host 5173 so the browser
+      # origin stays http://localhost:5173 — which is exactly what the backend's
+      # CORS origin and FRONTEND_URL expect, so nothing in the backend changes.
+      - "5173:80"
+    depends_on:
+      - backend
+
+  stripe:
+    image: stripe/stripe-cli:latest
+    # Forward incoming Stripe webhook events to the backend container. On the
+    # compose network the backend is reachable by its service name, "backend".
+    # --api-key is the same TEST secret key that is in src/config.js.
+    command:
+      - listen
+      - --api-key
+      - <YOUR_STRIPE_SECRET_KEY>
+      - --forward-to
+      - http://backend:8080/api/payments/webhook
+    depends_on:
+      - backend
