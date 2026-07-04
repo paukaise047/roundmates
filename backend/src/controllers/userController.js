@@ -46,10 +46,10 @@ export async function deleteMe(req, res) {
 
     try {
       if (user.stripeSubscriptionId) {
-        await stripe.subscriptions.cancel(user.stripeCustomerId);
+        await stripe.subscriptions.cancel(user.stripeSubscriptionId);
       }
     } catch {
-      //ignore
+      // Subscription already cancelled/gone on Stripe's side — safe to ignore.
     }
 
     const participations = await GameParticipation.find({

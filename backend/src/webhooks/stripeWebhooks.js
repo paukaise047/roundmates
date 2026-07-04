@@ -65,7 +65,12 @@ async function handleSubscriptionUpdated(subscription) {
   const item = subscription.items.data[0];
   user.isPremium =
     subscription.status === "active" || subscription.status === "past_due";
-  user.cancelAtPeriodEnd = subscription.cancel_at_period_end;
+
+  // A scheduled cancellation shows up as cancel_at_period_end === true on older
+  // Stripe API versions, or as a cancel_at timestamp on newer ones.
+  user.cancelAtPeriodEnd =
+    subscription.cancel_at_period_end === true ||
+    subscription.cancel_at != null;
   user.currentPeriodEnd = toDate(item.current_period_end);
 
   await user.save();
