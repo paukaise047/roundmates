@@ -1,22 +1,22 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 // react-map-gl v8 splits its engines: the Mapbox map lives under /mapbox.
 // NavigationControl is the small +/− zoom button box.
-import Map, { NavigationControl } from 'react-map-gl/mapbox'
+import Map, { NavigationControl } from "react-map-gl/mapbox";
 // The map's own stylesheet — without it the tiles render broken.
-import 'mapbox-gl/dist/mapbox-gl.css'
-import { Calendar, Clock, MapPin } from 'lucide-react'
-import { API_BASE_URL, MAPBOX_TOKEN } from '../../config'
-import { initials, avatarColor } from '../../lib/games'
-import { useToast } from '../../hooks/useToast'
-import { useSubscription } from '../../hooks/userHooks'
-import { setPendingAction } from '../../lib/pendingAction'
-import Modal from '../ui/Modal'
-import Avatar from '../ui/Avatar'
-import Toggle from '../ui/Toggle'
+import "mapbox-gl/dist/mapbox-gl.css";
+import { Calendar, Clock, MapPin } from "lucide-react";
+import { API_BASE_URL, MAPBOX_TOKEN } from "../../config";
+import { initials, avatarColor } from "../../lib/games";
+import { useToast } from "../../hooks/useToast";
+import { useUser } from "../../hooks/userHooks";
+import { setPendingAction } from "../../lib/pendingAction";
+import Modal from "../ui/Modal";
+import Avatar from "../ui/Avatar";
+import Toggle from "../ui/Toggle";
 
 // Roundnet is played 2 vs 2, so a game holds 4 players. Same constant the cards use.
-const MAX_PLAYERS = 4
+const MAX_PLAYERS = 4;
 
 // A small read-only field that LOOKS like the inputs in "Host a game" (icon on
 // the left, bordered box), but is just text — there is nothing to type here.
@@ -25,12 +25,15 @@ const MAX_PLAYERS = 4
 function InfoField({ icon: Icon, children }) {
   return (
     <div className="relative">
-      <Icon className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" size={20} />
+      <Icon
+        className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted"
+        size={20}
+      />
       <div className="w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink">
         {children}
       </div>
     </div>
-  )
+  );
 }
 
 // The "Join this game" popup. The mirror image of HostGameModal: where that one
@@ -45,87 +48,106 @@ function InfoField({ icon: Icon, children }) {
 //   blurPlayers — true to blur the player photos (kept for reuse; the Discover
 //                 page is the only caller right now and leaves it false)
 //   onJoined    — optional; called after a successful join so the page can refetch
-export default function JoinGameModal({ open, onClose, game, blurPlayers = false, onJoined }) {
+export default function JoinGameModal({
+  open,
+  onClose,
+  game,
+  blurPlayers = false,
+  onJoined,
+}) {
+  const user = useUser();
   // The shared toast popup, so we can confirm success or show an error.
-  const showToast = useToast()
+  const showToast = useToast();
   // Lets us send the user to another page in code (react-router). After a
   // successful join we redirect to "My Games" so they see the game they joined.
-  const navigate = useNavigate()
-  // The logged-in user's subscription, to tell Pro from Free.
-  const subscription = useSubscription()
+  const navigate = useNavigate();
   // The two interactive inputs in this modal.
-  const [bringsSet, setBringsSet] = useState(false)
-  const [shareNumber, setShareNumber] = useState(true)
+  const [bringsSet, setBringsSet] = useState(false);
+  const [shareNumber, setShareNumber] = useState(true);
 
   // Nothing to render without a game. We return AFTER the hooks above so they
   // run in the same order on every render (the rules-of-hooks rule).
-  if (!game) return null
+  if (!game) return null;
 
   // A Pro-only game can only be joined by a Pro (active Premium) member. For
   // everyone else we replace the Join button with an upgrade link below.
-  const isPro = subscription?.tier === 'Premium' && subscription?.status === 'active'
-  const proLocked = game.proOnly && !isPro
+  const isPro = user?.isPremium;
+  const proLocked = game.proOnly && !isPro;
 
   // "When" — the host stores one moment; we split it back into a date + a time
   // line for display. en-GB matches the rest of the app (see lib/games
   // formatDayTime): date as DD/MM/YYYY, time as 24-hour "17:00".
-  const when = new Date(game.scheduledAt)
-  const dateLabel = when.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const timeLabel = when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const when = new Date(game.scheduledAt);
+  const dateLabel = when.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  const timeLabel = when.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   // ELO range string for Elo games ("950–1250"), or null for Casual games —
   // same shape the game cards use.
-  const eloRange = game.gameType === 'Elo' ? `${game.minElo}–${game.maxElo}` : null
+  const eloRange =
+    game.gameType === "Elo" ? `${game.minElo}–${game.maxElo}` : null;
 
   // Players already in the game, and how many empty seats are left.
-  const joined = game.players.length
-  const openSlots = MAX_PLAYERS - joined
+  const joined = game.players.length;
+  const openSlots = MAX_PLAYERS - joined;
   // A throwaway array [0, 1, …] so we can render one dashed "+" per open seat.
-  const emptySlots = Array.from({ length: openSlots }, (_, index) => index)
+  const emptySlots = Array.from({ length: openSlots }, (_, index) => index);
 
   // .find returns the first matching player, or undefined if none match.
-  const carrier = game.players.find((player) => player.bringsSet)
-  const host = game.players.find((player) => player.isHost)
+  const carrier = game.players.find((player) => player.bringsSet);
+  const host = game.players.find((player) => player.isHost);
 
   // Does the spot carry real coordinates? GET /api/games sends them, but we guard
   // so a malformed game never centers the map on `undefined` and breaks it.
   const hasCoords =
-    game.spot && typeof game.spot.latitude === 'number' && typeof game.spot.longitude === 'number'
+    game.spot &&
+    typeof game.spot.latitude === "number" &&
+    typeof game.spot.longitude === "number";
 
   // Every game needs at least one set. If nobody in the game brings one yet AND
   // we'd be taking the last open slot, the game would start with no set — so we
   // block joining until the user turns "I'm bringing a set" on. With more slots
   // still open, bringing one stays optional (a later player can bring it).
-  const someoneBringsSet = Boolean(carrier)
-  const isLastSlot = openSlots === 1
-  const mustBringSet = isLastSlot && !someoneBringsSet
-  const canJoin = !mustBringSet || bringsSet
+  const someoneBringsSet = Boolean(carrier);
+  const isLastSlot = openSlots === 1;
+  const mustBringSet = isLastSlot && !someoneBringsSet;
+  const canJoin = !mustBringSet || bringsSet;
 
   // Join the game. async so we can await the network request.
   async function handleJoin() {
     // Same guard as the disabled button below, so the two paths can't disagree.
-    if (!canJoin) return
+    if (!canJoin) return;
     try {
       const res = await fetch(`${API_BASE_URL}/api/games/${game.id}/join`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // send the session cookie so the backend knows who joined
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include", // send the session cookie so the backend knows who joined
         body: JSON.stringify({ bringsSet, sharesPhoneNumber: shareNumber }),
-      })
+      });
       // The backend replies with a JSON body that carries a `message` in both
       // the success and the error case, so we read it once here.
-      const data = await res.json()
+      const data = await res.json();
       // res.ok is true for any 2xx: green toast on success, red otherwise.
       // ?? gives a fallback if no message came back.
-      showToast(data.message ?? (res.ok ? 'You joined the game.' : 'Something went wrong.'), res.ok)
+      showToast(
+        data.message ??
+          (res.ok ? "You joined the game." : "Something went wrong."),
+        res.ok,
+      );
       if (res.ok) {
-        onClose() // joined — close the modal
-        onJoined?.() // tell the page to refetch so the list updates at once
-        navigate('/games') // send the user to "My Games" to see the joined game
+        onClose(); // joined — close the modal
+        onJoined?.(); // tell the page to refetch so the list updates at once
+        navigate("/games"); // send the user to "My Games" to see the joined game
       }
     } catch {
       // Network error, or a response that wasn't JSON — show a red fallback.
-      showToast('Could not join the game. Please try again.', false)
+      showToast("Could not join the game. Please try again.", false);
     }
   }
 
@@ -138,7 +160,9 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
       footer={
         <div className="flex items-center justify-between">
           {/* Left: summary about the seat you'd take. */}
-          <p className="text-sm text-ink-muted">{MAX_PLAYERS} players · 1 slot is yours</p>
+          <p className="text-sm text-ink-muted">
+            {MAX_PLAYERS} players · 1 slot is yours
+          </p>
           {/* Right: cancel (ghost) + join (dark green pill). */}
           <div className="flex items-center gap-3">
             <button
@@ -155,7 +179,9 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             {proLocked ? (
               <Link
                 to="/choose-subscription"
-                onClick={() => setPendingAction({ type: 'join', gameId: game.id })}
+                onClick={() =>
+                  setPendingAction({ type: "join", gameId: game.id })
+                }
                 className="text-sm font-semibold py-2.5 px-6 rounded-full bg-yellow text-gold hover:opacity-90 cursor-pointer whitespace-nowrap"
               >
                 🔒 Pro only
@@ -166,16 +192,20 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
               // wrapping span and give the button `pointer-events-none` while
               // disabled, so the hover passes through to the span.
               <span
-                title={canJoin ? undefined : 'You’re taking the last spot — switch on “I’m bringing a set” first'}
-                className={canJoin ? undefined : 'cursor-not-allowed'}
+                title={
+                  canJoin
+                    ? undefined
+                    : "You’re taking the last spot — switch on “I’m bringing a set” first"
+                }
+                className={canJoin ? undefined : "cursor-not-allowed"}
               >
                 <button
                   onClick={handleJoin}
                   disabled={!canJoin}
                   className={`text-sm font-semibold py-2.5 px-6 rounded-full ${
                     canJoin
-                      ? 'bg-green-dark text-white hover:opacity-90 cursor-pointer'
-                      : 'bg-border text-ink-muted pointer-events-none'
+                      ? "bg-green-dark text-white hover:opacity-90 cursor-pointer"
+                      : "bg-border text-ink-muted pointer-events-none"
                   }`}
                 >
                   Join game →
@@ -219,7 +249,7 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
               doubleClickZoom={false}
               touchZoomRotate={false}
               mapStyle="mapbox://styles/mapbox/streets-v12"
-              style={{ width: '100%', height: '100%' }}
+              style={{ width: "100%", height: "100%" }}
             >
               {/* The +/− zoom buttons, top-right. showCompass={false} hides the
                   rotate compass since we don't allow rotating. */}
@@ -228,7 +258,12 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             {/* Fixed centre pin marking the spot. pointer-events-none so it never
                 steals clicks; -translate-y-full puts the tip on the centre point. */}
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full pointer-events-none">
-              <MapPin size={40} fill="currentColor" stroke="none" className="text-green-dark drop-shadow-md" />
+              <MapPin
+                size={40}
+                fill="currentColor"
+                stroke="none"
+                className="text-green-dark drop-shadow-md"
+              />
               <span className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-white" />
             </div>
           </div>
@@ -239,8 +274,13 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
           <div className="rounded-lg bg-green-soft px-4 py-4">
             {/* How full the game is. */}
             <p className="text-sm">
-              <span className="font-bold text-ink">{joined} of {MAX_PLAYERS}</span>
-              <span className="text-ink-muted"> · {openSlots} slot{openSlots === 1 ? '' : 's'} open</span>
+              <span className="font-bold text-ink">
+                {joined} of {MAX_PLAYERS}
+              </span>
+              <span className="text-ink-muted">
+                {" "}
+                · {openSlots} slot{openSlots === 1 ? "" : "s"} open
+              </span>
             </p>
 
             {/* Avatars on the left, the game-type tag on the right. */}
@@ -272,7 +312,7 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
               {/* Game-type tag: Elo games show their rating range, casual games a
                   neutral pill. h-10 matches the 40px avatars; shrink-0 +
                   inline-flex keep the pill full height and its text centered. */}
-              {game.gameType === 'Elo' ? (
+              {game.gameType === "Elo" ? (
                 <span className="shrink-0 inline-flex items-center h-10 px-4 rounded-full text-sm font-semibold bg-green-dark text-white">
                   ELO {eloRange}
                 </span>
@@ -286,8 +326,12 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             {/* "✓ … is bringing the set" — only when an existing player brings one. */}
             {carrier && (
               <div className="flex items-center gap-2.5 mt-4 rounded-lg bg-white px-4 py-3">
-                <span className="flex items-center justify-center w-5 h-5 rounded-full bg-green-dark text-white text-xs">✓</span>
-                <span className="text-ink">{carrier.firstName} is bringing the set</span>
+                <span className="flex items-center justify-center w-5 h-5 rounded-full bg-green-dark text-white text-xs">
+                  ✓
+                </span>
+                <span className="text-ink">
+                  {carrier.firstName} is bringing the set
+                </span>
               </div>
             )}
           </div>
@@ -298,9 +342,12 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             already derived above (isLastSlot && !someoneBringsSet). */}
         {mustBringSet && (
           <div className="flex items-center gap-2.5 rounded-lg bg-red-50 px-4 py-3">
-            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-loss text-white text-xs shrink-0">!</span>
+            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-loss text-white text-xs shrink-0">
+              !
+            </span>
             <span className="font-semibold text-loss">
-              Set is still missing. You’re the last to join, so you need to bring it.
+              Set is still missing. You’re the last to join, so you need to
+              bring it.
             </span>
           </div>
         )}
@@ -310,7 +357,9 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             the last slot, this must be on to join — see `mustBringSet` above. */}
         {!someoneBringsSet && (
           <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3.5">
-            <span className="font-semibold text-ink">I’m bringing a roundnet set</span>
+            <span className="font-semibold text-ink">
+              I’m bringing a roundnet set
+            </span>
             <Toggle checked={bringsSet} onChange={setBringsSet} />
           </div>
         )}
@@ -324,7 +373,9 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
             onChange={(e) => setShareNumber(e.target.checked)}
             className="h-5 w-5 rounded accent-green-dark cursor-pointer"
           />
-          <span className="text-ink">Share my phone number with other players in the same game</span>
+          <span className="text-ink">
+            Share my phone number with other players in the same game
+          </span>
         </label>
 
         <div>
@@ -339,12 +390,16 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
                   src={`${API_BASE_URL}/api/users/${host.id}/picture`}
                   blur={blurPlayers}
                 />
-                <span className="font-semibold text-ink">{host.firstName} {host.lastName}</span>
+                <span className="font-semibold text-ink">
+                  {host.firstName} {host.lastName}
+                </span>
                 {/* Show the PRO badge only when the host is premium. NOTE: confirm
                     the real field name in the GET /api/games response — `isPro` is
                     a guess, so the badge stays hidden until the backend sends it. */}
                 {host.isPro && (
-                  <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">★ PRO</span>
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">
+                    ★ PRO
+                  </span>
                 )}
               </>
             ) : (
@@ -354,5 +409,5 @@ export default function JoinGameModal({ open, onClose, game, blurPlayers = false
         </div>
       </div>
     </Modal>
-  )
+  );
 }

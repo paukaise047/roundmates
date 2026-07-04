@@ -9,7 +9,7 @@ import DatePicker from "react-datepicker";
 // The picker's own stylesheet — without it the calendar renders unstyled.
 import "react-datepicker/dist/react-datepicker.css";
 import { API_BASE_URL } from "../../config";
-import { useUser, useSubscription } from "../../hooks/userHooks";
+import { useUser } from "../../hooks/userHooks";
 import { useToast } from "../../hooks/useToast";
 import Modal from "../ui/Modal";
 import LocationPicker from "./LocationPicker";
@@ -24,16 +24,16 @@ import { Calendar, Clock } from "lucide-react";
 //                     the page can refetch its list and show the new game
 //   defaultLocation — optional { latitude, longitude }; where the map starts
 //                     (the user's own location). Falls back to Munich if absent.
-export default function HostGameModal({ open, onClose, onCreated, defaultLocation }) {
+export default function HostGameModal({
+  open,
+  onClose,
+  onCreated,
+  defaultLocation,
+}) {
   // The logged-in user from the shared context (null until /me resolves).
   // We only read their ELO to show the automatic range for ELO games.
   const user = useUser();
-  // The user's subscription, used to gate the "Premium profiles only" option.
-  // A user is Pro when they have an active Premium subscription — same check the
-  // Profile page uses (?. guards while the subscription is still loading/null).
-  const subscription = useSubscription();
-  const isPro =
-    subscription?.tier === "Premium" && subscription?.status === "active";
+  const isPro = user?.isPremium;
   // Lets us send a free user to the subscription page when they click ★ PRO.
   const navigate = useNavigate();
   // The shared toast popup, so we can confirm success or show an error.

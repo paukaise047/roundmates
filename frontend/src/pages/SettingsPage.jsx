@@ -1,41 +1,26 @@
-import {
-  useSubscription,
-  useUpdateSubscription,
-  useUser,
-  useUserLoading,
-} from "../hooks/userHooks";
-import { useState, useEffect } from "react";
+import { useUser, useUserLoading } from "../hooks/userHooks";
+import { useState } from "react";
 import { Edit, Trash } from "lucide-react";
 import { BACKEND_URL } from "../config";
 import Button from "../components/ui/Button";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import EditProfileModal from "../components/settingsComponents/EditProfileModal";
-import CancelSubscriptionModal from "../components/settingsComponents/CancelSubscriptionModal";
 import DeleteAccountModal from "../components/settingsComponents/DeleteAccountModal";
 import EditProfilePictureModal from "../components/settingsComponents/EditProfilePictureModal";
 import Avatar from "../components/ui/Avatar";
 import { useToast } from "../hooks/useToast";
-const premiumPlanNames = {
-  monthly: "Premium Monthly Plan",
-  yearly: "Premium Yearly Plan",
-};
 
 export default function SettingsPage() {
   const user = useUser();
-  const subscription = useSubscription();
-  const updateSubscription = useUpdateSubscription();
   const loadingUser = useUserLoading();
 
-  const premium = subscription?.tier === "Premium";
-  const subscriptionCancelled = subscription?.cancelAtPeriodEnd;
+  const premium = user?.isPremium;
+  const subscriptionCancelled = user?.cancelAtPeriodEnd;
 
   const navigate = useNavigate();
   const showToast = useToast();
 
-  const [plans, setPlans] = useState(null);
-
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
   const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
   const [pictureModalOpen, setPictureModalOpen] = useState(false);
 
@@ -48,63 +33,26 @@ export default function SettingsPage() {
     navigate("/choose-subscription");
   };
 
-  const handleResume = () => {
-    // Remember the current subscription so we can undo if the server says no.
-    const previous = subscription;
-
-    // Optimistic update: flip the button to "active" right away so the UI
-    // feels instant. The spread (...) copies the old subscription and only
-    // overwrites cancelAtPeriodEnd, which is what drives the two views.
-    updateSubscription({ ...subscription, cancelAtPeriodEnd: false });
-
-    const resumeSub = async () => {
-      const res = await fetch(
-        `${BACKEND_URL}/subscriptions/resumeSubscription`,
-        {
-          method: "POST",
-          credentials: "include",
-        },
+  // Send the user to Stripe's own billing portal, where they can change,
+  // cancel or resume their plan and update payment details. The backend
+  // creates the session and returns the URL we redirect the browser to.
+  const handleManageSubscription = async () => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/payments/create-portal-session`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const { url } = await res.json();
+      window.location.href = url;
+    } catch (error) {
+      console.error(error);
+      showToast(
+        "Could not open the subscription portal. Please try again.",
+        false,
       );
-
-      if (!res.ok) {
-        console.log(res.status);
-        updateSubscription(previous); // roll back to the cancelled state
-        showToast("Could not resume subscription. Please try again.", false);
-      }
-    };
-
-    resumeSub();
+    }
   };
-
-  useEffect(() => {
-    const fetchPlans = async () => {
-      try {
-        const [monthlyRes, yearlyRes] = await Promise.all([
-          fetch(
-            `${BACKEND_URL}/plans/getPlanByName?name=${encodeURIComponent(premiumPlanNames.monthly)}`,
-            { credentials: "include" },
-          ),
-          fetch(
-            `${BACKEND_URL}/plans/getPlanByName?name=${encodeURIComponent(premiumPlanNames.yearly)}`,
-            { credentials: "include" },
-          ),
-        ]);
-
-        if (!monthlyRes.ok)
-          throw new Error(`Server returned ${monthlyRes.status}`);
-        if (!yearlyRes.ok)
-          throw new Error(`Server returned ${yearlyRes.status}`);
-
-        setPlans({
-          monthly: await monthlyRes.json(),
-          yearly: await yearlyRes.json(),
-        });
-      } catch (err) {
-        console.error("Failed to fetch plans:", err);
-      }
-    };
-    fetchPlans();
-  }, []);
 
   return (
     <div className="flex justify-center">
@@ -118,9 +66,7 @@ export default function SettingsPage() {
             {/* Round profile picture with a link underneath to change it. */}
             <div className="flex flex-col items-center gap-2 mt-8 w-full">
               <Avatar
-                initials={
-                  user ? `${user.firstName[0]}${user.lastName[0]}` : ""
-                }
+                initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ""}
                 src={`${BACKEND_URL}/users/${user?.id}/picture?t=${pictureVersion}`}
                 size={96}
               />
@@ -218,14 +164,13 @@ export default function SettingsPage() {
 
                     <div>
                       <p className="font-bold text-lg">
-                        {plans?.monthly?.price} {plans?.monthly?.currency}
+                        2,99 €
                         <span className="text-ink-muted font-medium text-sm">
                           {" / "}Month
                         </span>
                       </p>
                       <p className="text-ink-muted text font-medium text-sm">
-                        or {plans?.yearly?.price} {plans?.yearly?.currency} /
-                        Year
+                        or 24,99 € / Year
                       </p>
                     </div>
 
@@ -248,56 +193,35 @@ export default function SettingsPage() {
 
             {premium && (
               <>
-                {!subscriptionCancelled && (
-                  <>
-                    <h1 className="text-2xl font-bold mt-10">Subscription</h1>
-                    <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
-                      <div className="flex flex-col">
-                        <p className="text-ink-muted text-xs">Current Plan</p>
-                        <p className="text-ink font-bold">Premium</p>
-                      </div>
-                      <p className="text-ink-muted text-xs">
-                        {subscription.billingCycle} billing
-                      </p>
-                    </div>
-                    <div className="mt-8">
-                      <button
-                        className="flex items-center text-loss text-sm border-loss border-2 rounded-2xl px-3 py-2 hover:opacity-90 cursor-pointer"
-                        onClick={() => setSubscriptionModalOpen(true)}
-                      >
-                        <Edit className="mr-2 w-4 h-4" />
-                        Cancel Subscription
-                      </button>
-                    </div>
-                  </>
-                )}
+                <div className="flex w-full justify-between items-center mt-10">
+                  <h1 className="text-2xl font-bold">Subscription</h1>
+                  <button
+                    className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 px-3 py-2 hover:opacity-90 cursor-pointer"
+                    onClick={handleManageSubscription}
+                  >
+                    Manage Subscription
+                  </button>
+                </div>
+                <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
+                  <div className="flex flex-col">
+                    <p className="text-ink-muted text-xs">Current Plan</p>
+                    <p className="text-ink font-bold">Premium</p>
+                  </div>
+                  {subscriptionCancelled ? (
+                    <p className="text-xs bg-loss text-white font-bold rounded-full px-2 py-1">
+                      Cancelled
+                    </p>
+                  ) : (
+                    <p className="text-ink-muted text-xs">Active</p>
+                  )}
+                </div>
                 {subscriptionCancelled && (
-                  <>
-                    <div className="flex w-full justify-between items-center  mt-10">
-                      <h1 className="text-2xl font-bold">Subscription</h1>
-                      <button
-                        className="rounded-2xl text-sm font-bold text-white bg-green-dark border-2 text px-3 py-2 hover:opacity-90 cursor-pointer"
-                        onClick={handleResume}
-                      >
-                        Resume
-                      </button>
-                    </div>
-                    <div className="bg-[#f0f0f0] w-full rounded-2xl flex items-center justify-between px-4 py-2 mt-4">
-                      <div className="flex flex-col">
-                        <p className="text-ink-muted text-xs">Current Plan</p>
-                        <p className="text-ink font-bold">Premium</p>
-                      </div>
-                      <p className="text-xs bg-loss text-white font-bold rounded-full px-2 py-1">
-                        Cancelled
-                      </p>
-                    </div>
-                    <div className="mt-4 text-sm text-loss font-bold border-loss text px-3 py-2">
-                      The current subscription expires on the{" "}
-                      {new Date(
-                        subscription?.currentPeriodEnd,
-                      ).toLocaleDateString("en-Gb")}
-                    </div>
-                  </>
+                  <div className="mt-4 text-sm text-loss font-bold px-3 py-2">
+                    The current subscription expires on the{" "}
+                    {new Date(user?.currentPeriodEnd).toLocaleDateString(
+                      "en-Gb",
+                    )}
+                  </div>
                 )}
               </>
             )}
@@ -309,11 +233,6 @@ export default function SettingsPage() {
         onClose={() => setEditModalOpen(false)}
         user={user}
       />
-      <CancelSubscriptionModal
-        open={subscriptionModalOpen}
-        onClose={() => setSubscriptionModalOpen(false)}
-        subscription={subscription}
-      ></CancelSubscriptionModal>
       <DeleteAccountModal
         open={deleteAccountModalOpen}
         onClose={() => setDeleteAccountModalOpen(false)}
