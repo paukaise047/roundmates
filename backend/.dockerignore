@@ -1,0 +1,9 @@
+# Don't copy these into the image. node_modules especially must be excluded so
+# the "COPY . ." step can't overwrite the dependencies installed by "npm ci"
+# (your local ones may be built for a different OS/architecture).
+node_modules
+npm-debug.log
+.git
+.gitignore
+Dockerfile
+.dockerignore
