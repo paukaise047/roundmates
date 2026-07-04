@@ -102,7 +102,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
   return (
     <div className="border border-border rounded-xl overflow-hidden">
       {/* Round header: "Round 1" + trash icon (host) or Confirm/Decline buttons (non-host). */}
-      <div className="flex items-center justify-between bg-[#f8faf9] px-4 py-1.5">
+      <div className="flex items-center justify-between bg-[#f8faf9] px-3 py-1.5 sm:px-4">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold tracking-wide text-ink-muted">
             Round {roundNumber}
@@ -121,7 +121,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             <button
               onClick={() => onRespond(true)}
               title="Tap to undo your dispute"
-              className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
+              className="text-xs font-semibold py-1 px-2 sm:px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
             >
               ✗ Undo dispute
             </button>
@@ -129,14 +129,14 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             // Second window: simple dispute button, no score proposal.
             <button
               onClick={() => onRespond(false, {})}
-              className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
+              className="text-xs font-semibold py-1 px-2 sm:px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
             >
               Dispute
             </button>
           ) : (
             <button
               onClick={openForm}
-              className="text-xs font-semibold py-1 px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
+              className="text-xs font-semibold py-1 px-2 sm:px-3 rounded-full border border-loss text-loss hover:bg-red-50 cursor-pointer"
             >
               Dispute
             </button>
@@ -156,10 +156,10 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
       </div>
 
       {/* Body: team labels, the 4 player dropdowns, and the two scores. */}
-      <div className="px-4 py-4">
-        <div className="flex items-center gap-3 mb-3">
-          <p className="w-16 shrink-0 text-[13px] font-semibold text-green-dark">Team A</p>
-          <div className="flex-1 grid grid-cols-2 gap-3">
+      <div className="px-3 py-3 sm:px-4 sm:py-4">
+        <div className="flex flex-col gap-3 mb-3 sm:flex-row sm:items-center sm:gap-3">
+          <p className="shrink-0 text-[13px] font-semibold text-green-dark sm:w-16">Team A</p>
+          <div className="flex-1 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
             <PlayerSelect
               value={round.aPlayer1}
               onChange={(value) => onChange('aPlayer1', value)}
@@ -177,9 +177,9 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           </div>
         </div>
 
-        <div className="flex items-center gap-3 mb-4">
-          <p className="w-16 shrink-0 text-[13px] font-semibold text-[#d97706]">Team B</p>
-          <div className="flex-1 grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:gap-3">
+          <p className="shrink-0 text-[13px] font-semibold text-[#d97706] sm:w-16">Team B</p>
+          <div className="flex-1 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
             <PlayerSelect
               value={round.bPlayer1}
               onChange={(value) => onChange('bPlayer1', value)}

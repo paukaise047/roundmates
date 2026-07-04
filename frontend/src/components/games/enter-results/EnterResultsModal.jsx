@@ -246,20 +246,20 @@ export default function EnterResultsModal({
   // Host footer: while drafting, Save draft / Enter results. While correcting a
   // disputed round, a single Re-submit button. Otherwise (waiting/done) nothing.
   const footer = (
-    <div className="flex justify-end gap-3">
+    <div className="flex flex-col gap-2 sm:flex-row sm:justify-end sm:gap-3">
       {isHost && !loadingRounds && !hostSubmitted && (
         <>
           <button
             onClick={onClose}
             disabled={!!saving}
-            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="text-xs font-semibold py-2 px-4 rounded-full text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed sm:text-sm sm:py-2 sm:px-5"
           >
             Cancel
           </button>
           <button
             onClick={() => saveToBackend(true)}
             disabled={!!saving}
-            className="text-sm font-semibold py-2 px-5 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+            className="text-xs font-semibold py-2 px-4 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 sm:text-sm sm:py-2 sm:px-5"
           >
             {saving === "draft" && <Loader2 size={14} className="animate-spin" />}
             {saving === "draft" ? "Saving…" : "Save draft"}
@@ -267,7 +267,7 @@ export default function EnterResultsModal({
           <button
             onClick={() => setShowConfirmSubmit(true)}
             disabled={!allRoundsValid || !!saving}
-            className={`text-sm font-semibold py-2 px-5 rounded-full text-white flex items-center gap-2 ${
+            className={`text-xs font-semibold py-2 px-4 rounded-full text-white flex items-center justify-center gap-2 sm:text-sm sm:py-2 sm:px-5 ${
               allRoundsValid && !saving
                 ? 'bg-green-dark hover:opacity-90 cursor-pointer'
                 : 'bg-green-dark/40 cursor-not-allowed'
@@ -283,14 +283,14 @@ export default function EnterResultsModal({
           <button
             onClick={onClose}
             disabled={!!saving}
-            className="text-sm font-semibold py-2 px-5 rounded-full text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="text-xs font-semibold py-2 px-4 rounded-full text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed sm:text-sm sm:py-2 sm:px-5"
           >
             Cancel
           </button>
           <button
             onClick={() => setShowConfirmSubmit(true)}
             disabled={!allRoundsValid || !!saving}
-            className={`text-sm font-semibold py-2 px-5 rounded-full text-white flex items-center gap-2 ${
+            className={`text-xs font-semibold py-2 px-4 rounded-full text-white flex items-center justify-center gap-2 sm:text-sm sm:py-2 sm:px-5 ${
               allRoundsValid && !saving
                 ? 'bg-green-dark hover:opacity-90 cursor-pointer'
                 : 'bg-green-dark/40 cursor-not-allowed'
