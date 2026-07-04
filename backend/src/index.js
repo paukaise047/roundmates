@@ -20,6 +20,13 @@ import { handleStripeWebhook } from "./webhooks/stripeWebhooks.js";
 
 const app = express();
 
+app.use(
+  cors({
+    origin: "http://localhost:5173", // the Vite dev server
+    credentials: true, // allow the session cookie to be sent
+  }),
+);
+
 app.post(
   "/api/payments/webhook",
   express.raw({ type: "application/json" }),
