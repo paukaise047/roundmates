@@ -1,9 +1,9 @@
 import User from "../models/User.js";
 import Friendship from "../models/Friendship.js";
-import Subscription from "../models/Payment/Subscription.js";
 import { serialize } from "cookie";
 import GameParticipation from "../models/GameParticipation.js";
 import leaveGameById from "../services/leaveGame.js";
+import { stripe } from "../config.js";
 
 // GET /api/users/me
 // Returns the logged-in user's profile fields (no password). The id is not in
@@ -26,6 +26,9 @@ export async function getMe(req, res) {
       peakElo: userdata.peakElo,
       city: userdata.city,
       createdAt: userdata.createdAt,
+      isPremium: userdata.isPremium,
+      cancelAtPeriodEnd: userdata.cancelAtPeriodEnd,
+      currentPeriodEnd: userdata.currentPeriodEnd,
     });
   } catch (error) {
     res
@@ -41,6 +44,14 @@ export async function deleteMe(req, res) {
       return res.status(404).json({ message: "User was not found" });
     }
 
+    try {
+      if (user.stripeSubscriptionId) {
+        await stripe.subscriptions.cancel(user.stripeCustomerId);
+      }
+    } catch {
+      //ignore
+    }
+
     const participations = await GameParticipation.find({
       user: req.userId,
     });
@@ -53,7 +64,6 @@ export async function deleteMe(req, res) {
       }
     }
 
-    await Subscription.deleteMany({ user: req.userId });
     await Friendship.deleteMany({
       $or: [{ requester: req.userId }, { recipient: req.userId }],
     });

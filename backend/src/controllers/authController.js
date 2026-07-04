@@ -4,9 +4,7 @@ import jwt from "jsonwebtoken";
 import { serialize } from "cookie";
 
 import User from "../models/User.js";
-import Plan from "../models/Payment/Plan.js";
 import { FRONTEND_URL, JWT_SECRET, TOKEN_EXPIRES_IN } from "../config.js";
-import Subscription from "../models/Payment/Subscription.js";
 import {
   validateName,
   validateEmail,
@@ -109,24 +107,6 @@ export async function register(req, res) {
       password: passwordHash,
       phoneNr: phoneNr,
       profilePicture: { data: data, contentType: mimetype },
-    });
-
-    //Create Free Subscription per default
-    const freePlan = await Plan.findOne({ name: "Free Plan" });
-    if (!freePlan) {
-      return res
-        .status(500)
-        .json({ message: 'Default "Free" plan is not configured.' });
-    }
-
-    await Subscription.create({
-      user: newUser._id,
-      plan: freePlan._id,
-      tier: freePlan.tier,
-      billingCycle: freePlan.billingCycle,
-      pricePaid: 0,
-      currentPeriodStart: new Date(),
-      currentPeriodEnd: new Date("2099-01-01"),
     });
 
     const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN);

@@ -1,5 +1,5 @@
 import GameParticipation from "../models/GameParticipation.js";
-import Subscription from "../models/Payment/Subscription.js";
+import User from "../models/User.js";
 
 // Free users may host (create) at most this many games per calendar month.
 // Premium users have no limit.
@@ -12,16 +12,9 @@ const FREE_MONTHLY_HOST_LIMIT = 3;
 // Shape: { isPremium, canHost, limit, hostedThisMonth, remaining }
 // For premium users hostedThisMonth/remaining are null (the count isn't needed).
 export async function getHostEligibility(userId) {
-  // Premium = an active (or past_due) subscription whose tier is "Premium".
-  // This mirrors getActiveSubscription in subscriptionController.js. A user with
-  // no subscription document at all gets null here and counts as Free.
-  const subscription = await Subscription.findOne({
-    user: userId,
-    status: { $in: ["active", "past_due"] },
-  });
-  const isPremium = subscription?.tier === "Premium";
+  const user = await User.findById(userId);
 
-  if (isPremium) {
+  if (user?.isPremium) {
     return {
       isPremium: true,
       canHost: true,

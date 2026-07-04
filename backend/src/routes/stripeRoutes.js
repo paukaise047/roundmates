@@ -1,6 +1,9 @@
 import express from "express";
 import requireAuth from "../middleware/authMiddleware.js";
-import { createCheckoutSession } from "../controllers/stripeController.js";
+import {
+  createCheckoutSession,
+  createPortalSession,
+} from "../controllers/stripeController.js";
 
 const router = express.Router();
 
@@ -38,4 +41,6 @@ const router = express.Router();
  *                  description: Stripe failed to create the checkout session.
  */
 router.post("/create-checkout-session", requireAuth, createCheckoutSession);
+
+router.post("/create-portal-session", requireAuth, createPortalSession);
 export default router;

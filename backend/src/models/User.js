@@ -60,14 +60,28 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    stripeCustomerId: {
-      type: String,
-    },
     resetPasswordToken: {
       type: String,
     },
     resetPasswordTokenExpires: {
       type: Date,
+    },
+    stripeCustomerId: {
+      type: String,
+    },
+    isPremium: {
+      type: Boolean,
+      default: false,
+    },
+    cancelAtPeriodEnd: {
+      type: Boolean,
+      default: false,
+    },
+    currentPeriodEnd: {
+      type: Date,
+    },
+    stripeSubscriptionId: {
+      type: String,
     },
   },
   { timestamps: true },

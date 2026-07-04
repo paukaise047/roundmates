@@ -4,27 +4,27 @@ import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import fileUpload from "express-fileupload";
 
-import {
-  FRONTEND_URL,
-  MONGODB_URI,
-  PORT,
-  ENABLE_PLAN_ROUTES,
-} from "./config.js";
+import { FRONTEND_URL, MONGODB_URI, PORT } from "./config.js";
 import { swaggerSpec } from "./swagger.js";
 import gameRoutes from "./routes/gameRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
-import subscriptionRoutes from "./routes/subscriptionRoutes.js";
 import settingsRoutes from "./routes/settingsRoutes.js";
 import stripeRoutes from "./routes/stripeRoutes.js";
-import planRoutes from "./routes/planRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import statsRoutes from "./routes/statsRoutes.js";
 import roundRoutes from "./routes/roundRoutes.js";
 import roundConfirmationRoutes from "./routes/roundConfirmationRoutes.js";
 import friendRoutes from "./routes/friendRoutes.js";
 import leaderboardRoutes from "./routes/leaderboardRoutes.js";
+import { handleStripeWebhook } from "./webhooks/stripeWebhooks.js";
 
 const app = express();
+
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  handleStripeWebhook,
+);
 
 // Middleware, die es deinem Server erlaubt, JSON-Daten zu empfangen (sehr wichtig für React!)
 app.use(express.json());
@@ -36,12 +36,7 @@ app.use(
 app.use(cors({ origin: FRONTEND_URL, credentials: true }));
 
 // API routes
-app.use("/api/auth", authRoutes); // turned of by default
-if (ENABLE_PLAN_ROUTES) {
-  app.use("/api/plans", planRoutes);
-}
-
-app.use("/api/subscriptions/", subscriptionRoutes);
+app.use("/api/auth", authRoutes);
 app.use("/api/settings/", settingsRoutes);
 app.use("/api/payments/", stripeRoutes);
 app.use("/api/games", gameRoutes);
