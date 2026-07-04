@@ -3,13 +3,13 @@
 export default function RecentGameRow({ spot, time, eloChange }) {
 
   return (
-    <div className="flex items-center justify-between bg-card border border-border rounded-card px-4 py-3">
-      <div>
+    <div className="flex flex-col gap-2 rounded-card border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
         <p className="text-sm font-medium text-ink">{spot}</p>
-        <p className="text-xs text-ink-muted mt-0.5">{time}</p>
+        <p className="mt-0.5 text-xs text-ink-muted">{time}</p>
       </div>
       {eloChange != null && (
-        <span className={`text-sm font-bold ${eloChange >= 0 ? 'text-green-dark' : 'text-loss'}`}>
+        <span className={`self-start text-sm font-bold sm:self-auto ${eloChange >= 0 ? 'text-green-dark' : 'text-loss'}`}>
           {eloChange >= 0 ? `+${eloChange} ELO` : `${eloChange} ELO`}
         </span>
       )}

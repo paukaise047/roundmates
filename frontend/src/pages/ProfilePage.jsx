@@ -132,36 +132,36 @@ export default function ProfilePage() {
   }, []);
 
   return (
-    <main>
-      <div className="h-32 bg-green-dark" />
+    <main className="min-h-screen">
+      <div className="h-24 bg-green-dark sm:h-32" />
 
-      <div className="px-16">
-        <div className="-mt-12 mb-4">
+      <div className="max-w-content mx-auto px-6">
+        <div className="-mt-10 mb-4 sm:-mt-12">
           <Avatar
             initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ""}
             src={
               user ? `${BACKEND_URL}/users/${user.id}/picture` : undefined
             }
-            size={96}
+            size={84}
           />
-          <div className="flex items-center gap-2 mt-2">
-            <h1 className="text-xl font-bold text-ink">
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h1 className="text-lg font-bold text-ink sm:text-xl">
               {user ? `${user.firstName} ${user.lastName}` : "…"}
             </h1>
             {isPro && (
-              <span className="text-xs font-semibold text-gold bg-yellow rounded-full px-1.5 py-1">
+              <span className="rounded-full bg-yellow px-1.5 py-1 text-xs font-semibold text-gold">
                 ★ Pro
               </span>
             )}
           </div>
-          <p className="text-sm text-ink-muted mt-1">
+          <p className="mt-1 text-sm text-ink-muted">
             {user
               ? `Member since ${new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`
               : "…"}
           </p>
         </div>
 
-        <div className="grid grid-cols-4 gap-3 mt-6">
+        <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
           <StatCard
             value={user?.elo ?? "—"}
             label="ELO rating"
@@ -179,7 +179,7 @@ export default function ProfilePage() {
         <div className="relative mt-3">
           {/* Pro stat cards — blurred with lock overlay when user is not Pro */}
           <div
-            className={`grid grid-cols-4 gap-3 ${!isPro ? "blur-sm select-none pointer-events-none" : ""}`}
+            className={`grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4 ${!isPro ? "blur-sm select-none pointer-events-none" : ""}`}
           >
             <StatCard
               value={
@@ -213,12 +213,12 @@ export default function ProfilePage() {
 
           {/* Overlay badge — only shown when user is not Pro */}
           {!isPro && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="flex items-center gap-2 bg-white border border-border rounded-full px-4 py-2 shadow-sm">
+            <div className="absolute inset-0 flex items-center justify-center px-2 py-4">
+              <div className="flex flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-white px-3 py-2 shadow-sm sm:px-4">
                 <span className="text-sm text-ink-muted">Pro stats locked</span>
                 <button
                   onClick={() => navigate("/choose-subscription")}
-                  className="flex items-center gap-1 text-sm font-semibold text-gold bg-yellow border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 cursor-pointer"
+                  className="flex items-center gap-1 rounded-full border border-amber-200 bg-yellow px-3 py-1 text-sm font-semibold text-gold hover:bg-amber-100 cursor-pointer"
                 >
                   ★ Go Pro
                 </button>
@@ -227,9 +227,9 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <h2 className="text-lg font-semibold mt-10 mb-4">Recent Games</h2>
+        <h2 className="mt-8 mb-3 text-lg font-semibold sm:mt-10 sm:mb-4">Recent Games</h2>
 
-        <div className="flex flex-col gap-3 mb-16 max-w-3xl">
+        <div className="mb-16 flex w-full max-w-3xl flex-col gap-3">
           {loadingGames ? (
             <p className="text-sm text-ink-muted">Loading recent games…</p>
           ) : recentGames.length === 0 ? (

@@ -1,15 +1,15 @@
 export default function StatCard({ value, label, isPro, info, onInfoClick }) {
   return (
-    <div className="relative bg-card border border-border rounded-card flex flex-col gap-[3px] shadow-card" style={{ padding: '14px 14px 16px' }}>
-      <div className="flex gap-1 top-2 right-2 absolute">
+    <div className="relative flex flex-col gap-[3px] rounded-card border border-border bg-card p-3 shadow-card sm:p-[14px_14px_16px]">
+      <div className="absolute right-2 top-2 flex gap-1">
         {isPro && (
-        <span className="text-[9px] font-semibold uppercase tracking-wide text-gold bg-yellow px-1.5 py-0.5 rounded-full">
-          ★ Pro
-        </span>
+          <span className="rounded-full bg-yellow px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-gold">
+            ★ Pro
+          </span>
         )}
       </div>
-      <span className="font-bold text-green-dark" style={{ fontSize: '22px' }}>{value}</span>
-      <span className="font-medium text-ink-muted flex items-center gap-1" style={{ fontSize: '11px' }}>
+      <span className="text-lg font-bold text-green-dark sm:text-[22px]">{value}</span>
+      <span className="flex items-center gap-1 text-[10px] font-medium text-ink-muted sm:text-[11px]">
         {label}
         {info && (onInfoClick ? (
           <button
