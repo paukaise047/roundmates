@@ -6,7 +6,7 @@ import Avatar from "../components/ui/Avatar";
 import EloInfoModal from "../components/profile/EloInfoModal";
 import RecentGameRow from "../components/profile/RecentGameRow";
 import { useUser } from "../hooks/userHooks";
-import { useSubscription, useRefreshUser } from "../hooks/userHooks";
+import { useRefreshUser } from "../hooks/userHooks";
 
 //This component still contains dummy data -> To be replaced
 
@@ -14,13 +14,14 @@ export default function ProfilePage() {
   // The logged-in user's master data comes from the shared UserContext.
   // No need to fetch /api/users/me here — it's already loaded once at the top.
   const user = useUser();
-  const subscription = useSubscription();
   const refreshUser = useRefreshUser();
 
   // Refresh the cached user on every visit so ELO and other fields are current.
-  useEffect(() => { refreshUser(); }, []);
+  useEffect(() => {
+    refreshUser();
+  }, []);
   // A user is Pro when they have an active Premium subscription.
-  const isPro = subscription?.tier === "Premium" && subscription?.status === "active";
+  const isPro = user?.isPremium;
   const navigate = useNavigate();
 
   // How many games the logged-in user has played, from /api/users/me/stats.
@@ -145,12 +146,14 @@ export default function ProfilePage() {
           />
           <div className="flex items-center gap-2 mt-2">
             <h1 className="text-xl font-bold text-ink">
-            {user ? `${user.firstName} ${user.lastName}` : "…"}
+              {user ? `${user.firstName} ${user.lastName}` : "…"}
             </h1>
             {isPro && (
-              <span className="text-xs font-semibold text-gold bg-yellow rounded-full px-1.5 py-1">★ Pro</span>
+              <span className="text-xs font-semibold text-gold bg-yellow rounded-full px-1.5 py-1">
+                ★ Pro
+              </span>
             )}
-            </div>
+          </div>
           <p className="text-sm text-ink-muted mt-1">
             {user
               ? `Member since ${new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`
@@ -165,10 +168,7 @@ export default function ProfilePage() {
             info="How does ELO work?"
             onInfoClick={() => setShowEloInfo(true)}
           />
-          <StatCard
-            value={user?.peakElo ?? "—"}
-            label="Peak ELO"
-          />
+          <StatCard value={user?.peakElo ?? "—"} label="Peak ELO" />
           <StatCard value={gamesPlayed ?? "—"} label="Games played" />
           <StatCard
             value={mostGamesInOneDay ?? "—"}

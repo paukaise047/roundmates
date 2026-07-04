@@ -1,46 +1,40 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Card from "../components/ui/Card.jsx";
-import { BACKEND_URL } from "../config.js";
-import { useRefreshUser } from "../hooks/userHooks.jsx";
+import { useRefreshUser, useUser } from "../hooks/userHooks.jsx";
 
 const REDIRECT_DELAY_MS = 5000;
 
 export default function SuccessfulSubscriptionPage() {
-  const [status, setStatus] = useState("loading"); // "loading" | "success" | "error"
+  const [tries, setTries] = useState(0);
   const navigate = useNavigate();
   const refreshUser = useRefreshUser();
+  const user = useUser();
 
-  //Confirm the subscription with the backend (runs once on mount).
+  // status is derived, not stored: it follows directly from the user and how
+  // many times we've polled. ?. guards against user being null while the first
+  // fetch is in flight. "success" once Premium is active, "pending" if it still
+  // hasn't landed after 5 tries, otherwise "loading".
+  const status = user?.isPremium
+    ? "success"
+    : tries >= 5
+      ? "pending" // "Payment received — activating shortly"
+      : "loading";
+
+  // The Stripe webhook that flips the user to Premium can land a second or two
+  // after we arrive here. So we refetch the user a few times (up to 5) and stop
+  // as soon as it turns Premium. This effect re-runs whenever `user` or `tries`
+  // changes, so it always sees the latest user — no stale closure.
   useEffect(() => {
-    const confirmSubscription = async () => {
-      const sessionId = new URLSearchParams(window.location.search).get(
-        "sessionId",
-      );
-      if (!sessionId) {
-        setStatus("error");
-        return;
-      }
-      try {
-        const res = await fetch(
-          `${BACKEND_URL}/subscriptions/upgradeSubscription/${sessionId}`,
-          {
-            method: "POST",
-            credentials: "include",
-          },
-        );
-        if (!res.ok) {
-          throw new Error(`Server returned ${res.status}`);
-        }
-        setStatus("success");
-        refreshUser();
-      } catch (error) {
-        console.error(error.message);
-        setStatus("error");
-      }
-    };
-    confirmSubscription();
-  }, [refreshUser]);
+    if (user?.isPremium || tries >= 5) return; // nothing left to poll for
+    // First attempt fires immediately; later ones wait a second between polls.
+    const delay = tries === 0 ? 0 : 1000;
+    const timer = setTimeout(() => {
+      refreshUser();
+      setTries((t) => t + 1); // functional update: safe without `tries` closure
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [user, tries, refreshUser]);
 
   // Once we're successful, auto-forward to /discover after a short wait.
   useEffect(() => {
@@ -94,6 +88,21 @@ export default function SuccessfulSubscriptionPage() {
             </h1>
             <p className="mt-3 text-ink-muted">
               Your upgrade was successful. Taking you to Discover…
+            </p>
+          </>
+        )}
+
+        {status === "pending" && (
+          <>
+            <h1 className="mt-6 text-2xl font-bold text-green-dark">
+              Payment received
+            </h1>
+            <p className="mt-3 text-ink-muted">
+              We're activating your Premium now — it should only take a moment.
+              You can continue and it will appear shortly.
+            </p>
+            <p className="mt-6 text-sm font-medium text-ink-muted underline">
+              <Link to="/discover">Continue to Discover</Link>
             </p>
           </>
         )}

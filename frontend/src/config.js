@@ -11,3 +11,6 @@ export const MAPBOX_TOKEN =
   "<YOUR_MAPBOX_TOKEN>";
 
 export const BACKEND_URL = "http://localhost:8080/api";
+
+export const STRIPE_PRICE_MONTHLY = "price_1TlOWAPqXaW7K21hKiDpCoWF";
+export const STRIPE_PRICE_YEARLY = "price_1TlOWBPqXaW7K21hul0w1ZMF";

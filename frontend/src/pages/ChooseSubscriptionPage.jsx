@@ -1,75 +1,43 @@
 import { Link } from "react-router-dom";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
-import { useEffect, useState } from "react";
-import { BACKEND_URL } from "../config.JS";
+import { useState } from "react";
+import {
+  BACKEND_URL,
+  STRIPE_PRICE_MONTHLY,
+  STRIPE_PRICE_YEARLY,
+} from "../config";
 
-const premiumPlanNames = {
-  monthly: "Premium Monthly Plan",
-  yearly: "Premium Yearly Plan",
+// Hardcoded Premium plans. The plan objects no longer live on the backend,
+// so the display price and the Stripe priceId (needed for checkout) are set
+// here. Prices are shown as-is; only the priceId is sent to the server.
+const plans = {
+  monthly: { price: "2,99 €", billingCycle: "Month", priceId: STRIPE_PRICE_MONTHLY },
+  yearly: { price: "24,99 €", billingCycle: "Year", priceId: STRIPE_PRICE_YEARLY },
 };
 
 export default function ChooseSubscriptionPage() {
-  const [plans, setPlans] = useState(null);
   const [yearly, setYearly] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    const fetchPlans = async () => {
-      try {
-        const [monthlyRes, yearlyRes] = await Promise.all([
-          fetch(
-            `${BACKEND_URL}/plans/getPlanByName?name=${encodeURIComponent(premiumPlanNames.monthly)}`,
-            { credentials: "include" },
-          ),
-          fetch(
-            `${BACKEND_URL}/plans/getPlanByName?name=${encodeURIComponent(premiumPlanNames.yearly)}`,
-            { credentials: "include" },
-          ),
-        ]);
-
-        if (!monthlyRes.ok)
-          throw new Error(`Server returned ${monthlyRes.status}`);
-        if (!yearlyRes.ok)
-          throw new Error(`Server returned ${yearlyRes.status}`);
-
-        setPlans({
-          monthly: await monthlyRes.json(),
-          yearly: await yearlyRes.json(),
-        });
-      } catch (err) {
-        console.error("Failed to fetch plans:", err);
-        setError(true);
-      }
-    };
-    fetchPlans();
-  }, []);
-
-  if (!plans) {
-    return <Card className="max-w-4xl">Loading</Card>;
-  }
 
   const currentPlan = yearly ? plans.yearly : plans.monthly;
 
   const handleUpgrade = async () => {
-    if (!plans) return;
     setLoading(true);
     try {
-      const priceId = currentPlan.priceId;
       const res = await fetch(
         BACKEND_URL + "/payments/create-checkout-session",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ priceId: priceId }),
+          body: JSON.stringify({ priceId: currentPlan.priceId }),
         },
       );
 
       if (!res.ok) {
         throw new Error(
-          `Failed to create checkout session. Server returned ${res.status}}`,
+          `Failed to create checkout session. Server returned ${res.status}`,
         );
       }
 
@@ -82,9 +50,8 @@ export default function ChooseSubscriptionPage() {
     }
   };
 
-  if (!error) {
-    return (
-      <div className="flex justify-center px-4  py-10">
+  return (
+    <div className="flex justify-center px-4  py-10">
         <Card className="max-w-4xl">
           <h1 className="text-center font-bold text-4xl mb-6">
             Choose Subscription
@@ -164,17 +131,5 @@ export default function ChooseSubscriptionPage() {
           </div>
         </Card>
       </div>
-    );
-  } else {
-    return (
-      <Card className="max-w-4xl">
-        <h1 className="text-center font-bold text-4xl mb-6">
-          An Error occured while loading the available plans
-        </h1>
-        <p className="text-center text-sm text-ink-muted font-medium underline">
-          <Link to="/discover">Continue with free subscription</Link>
-        </p>
-      </Card>
-    );
-  }
+  );
 }
