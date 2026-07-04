@@ -6,7 +6,7 @@ import TextField from "../components/ui/TextField";
 import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
 
-import { API_BASE_URL } from "../config";
+import { BACKEND_URL } from "../config";
 import { useRefreshUser } from "../hooks/userHooks";
 import { useToast } from "../hooks/useToast";
 import {
@@ -71,7 +71,7 @@ export default function CreateAccountPage() {
     if (file) data.append("file", file);
 
     try {
-      const rep = await fetch(`${API_BASE_URL}/api/auth/register`, {
+      const rep = await fetch(`${BACKEND_URL}/auth/register`, {
         method: "POST",
         credentials: "include",
         body: data,

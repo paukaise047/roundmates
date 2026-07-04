@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { API_BASE_URL } from '../../config'
+import { BACKEND_URL } from '../../config'
 import { formatDayTime, initials, avatarColor, pictureUrl } from '../../lib/games'
 import { getCurrentLocation } from '../../lib/location'
 import { reverseGeocode, forwardGeocode, searchCities } from '../../lib/geocode'
@@ -34,7 +34,7 @@ function toCardProps(game) {
       initials: initials(player),
       color: avatarColor(player.id),
       // The picture endpoint is public; Avatar blurs it on the landing page.
-      src: `${API_BASE_URL}/api/users/${player.id}/picture`,
+      src: `${BACKEND_URL}/users/${player.id}/picture`,
     })),
     bringing: carrier ? `${carrier.firstName} is bringing the set` : null,
     // Every game has a host, but guard with a fallback just in case.
@@ -104,7 +104,7 @@ function LiveGames() {
       setLoading(true)
       try {
         const response = await fetch(
-          `${API_BASE_URL}/api/games/live?lat=${location.latitude}&lng=${location.longitude}`
+          `${BACKEND_URL}/games/live?lat=${location.latitude}&lng=${location.longitude}`
         )
         if (!response.ok) {
           throw new Error('Request failed')

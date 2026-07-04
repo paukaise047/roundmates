@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { API_BASE_URL } from "../config";
+import { BACKEND_URL } from "../config";
 import { useUser } from "../hooks/userHooks";
 import { useHostEligibility } from "../hooks/useHostEligibility";
 import { formatDayTime, initials, avatarColor, pictureUrl } from "../lib/games";
@@ -198,7 +198,7 @@ export default function GamesPage() {
   // closes so the page reflects any status changes (e.g. game finished).
   async function loadGames() {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/games/mine`, {
+      const response = await fetch(`${BACKEND_URL}/games/mine`, {
         credentials: "include",
       });
       if (!response.ok) {
@@ -224,7 +224,7 @@ export default function GamesPage() {
   async function confirmLeaveGame() {
     const game = gameToLeave;
     setGameToLeave(null); // close the dialog right away
-    await fetch(`${API_BASE_URL}/api/games/${game.id}/leave`, {
+    await fetch(`${BACKEND_URL}/games/${game.id}/leave`, {
       method: "POST",
       credentials: "include", // session cookie tells the backend who is leaving
     });

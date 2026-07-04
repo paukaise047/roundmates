@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { API_BASE_URL } from "../config";
+import { BACKEND_URL } from "../config";
 import StatCard from "../components/profile/StatCard";
 import Avatar from "../components/ui/Avatar";
 import EloInfoModal from "../components/profile/EloInfoModal";
@@ -63,7 +63,7 @@ export default function ProfilePage() {
   useEffect(() => {
     async function loadStats() {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/users/me/stats`, {
+        const response = await fetch(`${BACKEND_URL}/users/me/stats`, {
           credentials: "include",
         });
         if (!response.ok) {
@@ -85,7 +85,7 @@ export default function ProfilePage() {
     async function loadPremiumStats() {
       try {
         const response = await fetch(
-          `${API_BASE_URL}/api/users/me/premium-stats`,
+          `${BACKEND_URL}/users/me/premium-stats`,
           {
             credentials: "include",
           },
@@ -109,7 +109,7 @@ export default function ProfilePage() {
   useEffect(() => {
     async function loadGames() {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/games/mine`, {
+        const response = await fetch(`${BACKEND_URL}/games/mine`, {
           credentials: "include",
         });
         if (!response.ok) {
@@ -140,7 +140,7 @@ export default function ProfilePage() {
           <Avatar
             initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ""}
             src={
-              user ? `${API_BASE_URL}/api/users/${user.id}/picture` : undefined
+              user ? `${BACKEND_URL}/users/${user.id}/picture` : undefined
             }
             size={96}
           />

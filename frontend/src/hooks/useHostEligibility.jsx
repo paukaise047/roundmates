@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { API_BASE_URL } from "../config";
+import { BACKEND_URL } from "../config";
 
 // Asks the backend whether the logged-in user is still allowed to host a game
 // this month. Free users can host a limited number per month; premium users are
@@ -29,7 +29,7 @@ export function useHostEligibility() {
     let active = true;
     async function load() {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/games/host-eligibility`, {
+        const res = await fetch(`${BACKEND_URL}/games/host-eligibility`, {
           credentials: "include", // send the session cookie so the backend knows who is asking
         });
         if (!res.ok) {

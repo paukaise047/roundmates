@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { API_BASE_URL } from "../config";
+import { BACKEND_URL } from "../config";
 import { useUser } from "../hooks/userHooks";
 import { useToast } from "../hooks/useToast";
 import { initials, avatarColor, formatDayTime } from "../lib/games";
@@ -20,7 +20,7 @@ function toCard(user) {
     name: `${user.firstName} ${user.lastName}`,
     initials: initials(user),
     color: avatarColor(String(user.id)),
-    src: `${API_BASE_URL}/api/users/${user.id}/picture`,
+    src: `${BACKEND_URL}/users/${user.id}/picture`,
     elo: user.elo,
   };
 }
@@ -52,7 +52,7 @@ export default function FriendsPage() {
     // The backend only sorts by active|elo; "name" is sorted on the client.
     const sortParam = sortValue === "name" ? "active" : sortValue;
     const listRes = await fetch(
-      `${API_BASE_URL}/api/friends?sort=${sortParam}`,
+      `${BACKEND_URL}/friends?sort=${sortParam}`,
       {
         credentials: "include",
       },
@@ -65,7 +65,7 @@ export default function FriendsPage() {
         const card = toCard(friend);
         try {
           const gamesRes = await fetch(
-            `${API_BASE_URL}/api/friends/${friend.id}/games`,
+            `${BACKEND_URL}/friends/${friend.id}/games`,
             {
               credentials: "include",
             },
@@ -112,7 +112,7 @@ export default function FriendsPage() {
 
   // Load incoming + sent friend requests, shaped for the FriendRequests card.
   const loadRequests = useCallback(async () => {
-    const res = await fetch(`${API_BASE_URL}/api/friends/requests`, {
+    const res = await fetch(`${BACKEND_URL}/friends/requests`, {
       credentials: "include",
     });
     if (!res.ok) throw new Error("Request failed");
@@ -148,7 +148,7 @@ export default function FriendsPage() {
 
   async function acceptRequest(request) {
     await fetch(
-      `${API_BASE_URL}/api/friends/requests/${request.requestId}/accept`,
+      `${BACKEND_URL}/friends/requests/${request.requestId}/accept`,
       {
         method: "POST",
         credentials: "include",
@@ -159,7 +159,7 @@ export default function FriendsPage() {
   }
 
   async function declineRequest(request) {
-    await fetch(`${API_BASE_URL}/api/friends/requests/${request.requestId}`, {
+    await fetch(`${BACKEND_URL}/friends/requests/${request.requestId}`, {
       method: "DELETE",
       credentials: "include",
     });
@@ -173,7 +173,7 @@ export default function FriendsPage() {
     const friend = friendToRemove;
     setFriendToRemove(null); // close the dialog right away
     try {
-      const res = await fetch(`${API_BASE_URL}/api/friends/${friend.id}`, {
+      const res = await fetch(`${BACKEND_URL}/friends/${friend.id}`, {
         method: "DELETE",
         credentials: "include",
       });
@@ -190,7 +190,7 @@ export default function FriendsPage() {
   // Returns the new request's id so the list can cancel it later, and throws on
   // failure so the list can undo its optimistic "Sent" state.
   async function addFriend(userId) {
-    const res = await fetch(`${API_BASE_URL}/api/friends/requests`, {
+    const res = await fetch(`${BACKEND_URL}/friends/requests`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -209,7 +209,7 @@ export default function FriendsPage() {
     const id =
       requestId ?? requests.sent.find((r) => r.id === userId)?.requestId;
     if (!id) return;
-    const res = await fetch(`${API_BASE_URL}/api/friends/requests/${id}`, {
+    const res = await fetch(`${BACKEND_URL}/friends/requests/${id}`, {
       method: "DELETE",
       credentials: "include",
     });

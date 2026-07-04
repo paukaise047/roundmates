@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { API_BASE_URL } from "../config";
+import { BACKEND_URL } from "../config";
 import { UserContext } from "../hooks/userHooks";
 
 // Wrap this around the part of the app that needs user data.
@@ -12,7 +12,7 @@ export function UserProvider({ children }) {
   useEffect(() => {
     async function loadUser() {
       try {
-        const userRes = await fetch(`${API_BASE_URL}/api/users/me`, {
+        const userRes = await fetch(`${BACKEND_URL}/users/me`, {
           credentials: "include",
         });
 

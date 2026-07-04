@@ -1,26 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { API_BASE_URL } from '../config'
-import { useHostEligibility } from '../hooks/useHostEligibility'
-import { formatDayTime, initials, avatarColor, pictureUrl } from '../lib/games'
-import { getCurrentLocation, distanceInKm } from '../lib/location'
-import { reverseGeocode } from '../lib/geocode'
-import { takePendingAction } from '../lib/pendingAction'
-import FilterBar from '../components/discover/FilterBar'
-import GameCard from '../components/landing/GameCard'
-import HostGameModal from '../components/games/HostGameModal'
-import JoinGameModal from '../components/games/JoinGameModal'
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { BACKEND_URL } from "../config";
+import { useHostEligibility } from "../hooks/useHostEligibility";
+import { formatDayTime, initials, avatarColor, pictureUrl } from "../lib/games";
+import { getCurrentLocation, distanceInKm } from "../lib/location";
+import { reverseGeocode } from "../lib/geocode";
+import { takePendingAction } from "../lib/pendingAction";
+import FilterBar from "../components/discover/FilterBar";
+import GameCard from "../components/landing/GameCard";
+import HostGameModal from "../components/games/HostGameModal";
+import JoinGameModal from "../components/games/JoinGameModal";
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
-const MAX_PLAYERS = 4
+const MAX_PLAYERS = 4;
 
 // Where we measure distances from before (or without) a browser/manual location:
 // the middle of Munich. Same coordinates the landing page uses.
-const MUNICH = { latitude: 48.137, longitude: 11.575, label: 'München' }
+const MUNICH = { latitude: 48.137, longitude: 11.575, label: "München" };
 
 // localStorage key for a location the user has picked themselves. We remember it
 // so it survives a page reload (and future visits) until they change it again.
-const SAVED_LOCATION_KEY = 'discoverLocation'
+const SAVED_LOCATION_KEY = "discoverLocation";
 
 // Read the user's saved location choice from localStorage. Returns a location
 // object, `null` if they explicitly cleared it (via Reset — that should stick,
@@ -40,15 +40,15 @@ function readSavedLocation() {
 // Shape one backend game into the props the GameCard component expects.
 function toCardProps(game) {
   // .find returns the first matching player, or undefined if none match.
-  const carrier = game.players.find((player) => player.bringsSet)
-  const host = game.players.find((player) => player.isHost)
+  const carrier = game.players.find((player) => player.bringsSet);
+  const host = game.players.find((player) => player.isHost);
 
   return {
     id: game.id,
     title: game.spot.name,
     time: formatDayTime(game.scheduledAt),
     // ELO range string for Elo games ("950–1250"), or null for Casual games.
-    eloRange: game.gameType === 'Elo' ? `${game.minElo}–${game.maxElo}` : null,
+    eloRange: game.gameType === "Elo" ? `${game.minElo}–${game.maxElo}` : null,
     total: MAX_PLAYERS,
     players: game.players.map((player) => ({
       id: player.id,
@@ -60,12 +60,16 @@ function toCardProps(game) {
     bringing: carrier ? `${carrier.firstName} is bringing the set` : null,
     // Every game has a host, but guard with a fallback just in case.
     host: host
-      ? { initials: initials(host), name: `${host.firstName} ${host.lastName}`, src: pictureUrl(host.id) }
-      : { initials: '?', name: 'Unknown host' },
+      ? {
+          initials: initials(host),
+          name: `${host.firstName} ${host.lastName}`,
+          src: pictureUrl(host.id),
+        }
+      : { initials: "?", name: "Unknown host" },
     // True when the host marked this game as Premium-members-only. The card
     // shows a "Pro only" badge and (for non-Pro users) blocks joining.
     proOnly: game.proOnly,
-  }
+  };
 }
 
 // The selections the page starts with. They are deliberately permissive (max
@@ -73,47 +77,49 @@ function toCardProps(game) {
 // the user narrows down from there. Reset returns to exactly this.
 const DEFAULT_FILTERS = {
   distance: 20,
-  date: 'Any',
-  slots: 'Any',
-  equipment: 'Any',
-  gameType: 'Any',
-}
+  date: "Any",
+  slots: "Any",
+  equipment: "Any",
+  gameType: "Any",
+};
 
 // A "YYYY-MM-DD" calendar-day key for a date, built from the LOCAL parts so two
 // dates on the same local day always match (no timezone slip).
 function localDateKey(date) {
-  const year = date.getFullYear()
+  const year = date.getFullYear();
   // getMonth() is 0-based, so +1. padStart makes "6" into "06".
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 // Rendered inside MainLayout, which already supplies the AppNav and Footer, so
 // this only builds the page body: the filter bar plus the games grid.
 export default function DiscoverPage() {
-  const [filters, setFilters] = useState(DEFAULT_FILTERS)
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   // What a logged-out visitor wanted to do before they signed in: join a
   // specific game, host one, or nothing. We read it once (take = read-and-clear)
   // here with a lazy initializer, so it runs a single time on mount. "Host" is
   // handled right below (it opens the popup immediately); "join" is handled in
   // the effect further down, once the games have loaded.
-  const [pending, setPending] = useState(() => takePendingAction())
+  const [pending, setPending] = useState(() => takePendingAction());
 
   // Whether the "Host a game" popup is open. It starts open when the visitor
   // arrived here wanting to host — so they land straight on the host form.
-  const [isModalOpen, setIsModalOpen] = useState(() => pending?.type === 'host')
+  const [isModalOpen, setIsModalOpen] = useState(
+    () => pending?.type === "host",
+  );
 
   // The game whose "Join this game" popup is open, or null when none is. We keep
   // the whole game object (not just its id) because the Join modal needs all of
   // its details — spot coordinates, players, host — to fill the popup.
-  const [selectedGame, setSelectedGame] = useState(null)
+  const [selectedGame, setSelectedGame] = useState(null);
 
   // State: the fetched open games, a loading flag, and an error message (or null).
-  const [games, setGames] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [games, setGames] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // The point we measure distances from: { latitude, longitude, label }, or null
   // when there's none to measure from (then every game passes the distance
@@ -137,11 +143,11 @@ export default function DiscoverPage() {
   // A counter we bump to re-run the fetch effect below. Starts at 0; changing it
   // is how the Join modal asks us to reload after a successful join, so the game
   // you joined (now full) drops off the list.
-  const [refreshKey, setRefreshKey] = useState(0)
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Whether the user can still host this month (free users have a monthly cap).
   // `refetch` runs after a game is created so the remaining count updates.
-  const { eligibility, refetch: refetchEligibility } = useHostEligibility()
+  const { eligibility, refetch: refetchEligibility } = useHostEligibility();
 
   // Fetch the open games when the page first renders, again each time
   // refreshKey changes, and once more right after we consume a pending "join"
@@ -150,37 +156,39 @@ export default function DiscoverPage() {
   useEffect(() => {
     async function loadGames() {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/games`)
+        const response = await fetch(`${BACKEND_URL}/games`, {
+          method: "GET",
+          credentials: "include",
+        });
         if (!response.ok) {
-          throw new Error('Request failed')
+          throw new Error("Request failed");
         }
-        const data = await response.json()
-        setGames(data)
+        const data = await response.json();
+        setGames(data);
         // If the visitor came from the Landing page wanting to join a specific
         // game, open that game's Join popup now that we have its full details.
         // We clear `pending` either way: if the game isn't in the list anymore
         // (gone or full) there's nothing to open, so we just stop trying.
-        if (pending?.type === 'join') {
-          const game = data.find((item) => item.id === pending.gameId)
-          if (game) setSelectedGame(game)
-          setPending(null)
+        if (pending?.type === "join") {
+          const game = data.find((item) => item.id === pending.gameId);
+          if (game) setSelectedGame(game);
+          setPending(null);
         }
       } catch {
-        setError('Could not load games. Is the backend running?')
+        setError("Could not load games. Is the backend running?");
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
     }
-    loadGames()
-  }, [refreshKey, pending])
+    loadGames();
+  }, [refreshKey, pending]);
 
   // Ask the browser where the user is, to replace the current location with
   // their real position (and a matching label). We skip this entirely if
   // they've manually set their own location, and re-check that flag before
   // applying the result so a slow geolocation answer can't overwrite a choice
   // they made while it was still loading. If they block the prompt we keep
-  // whatever we have. Used on mount below, and again from handleLocationReset
-  // so Reset re-asks the browser right away instead of waiting for a reload.
+  // whatever we have.
   async function loadBrowserLocation() {
     if (manualRef.current) return
     try {
@@ -208,10 +216,14 @@ export default function DiscoverPage() {
   // location filter's autocomplete, or the browser's own position (from its
   // "Use my current location" button).
   function handleLocationChange(place) {
-    const next = { latitude: place.latitude, longitude: place.longitude, label: place.name }
-    setLocation(next)
-    manualRef.current = true
-    localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(next))
+    const next = {
+      latitude: place.latitude,
+      longitude: place.longitude,
+      label: place.name,
+    };
+    setLocation(next);
+    manualRef.current = true;
+    localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(next));
   }
 
   // Clear the location filter. With no location to measure from, every game
@@ -232,10 +244,15 @@ export default function DiscoverPage() {
   // is treated as "unknown" instead of producing a NaN distance that would
   // silently slip past the filter.
   function gameDistance(game) {
-    if (!location || !game.spot || !Number.isFinite(game.spot.latitude) || !Number.isFinite(game.spot.longitude)) {
+    if (
+      !location ||
+      !game.spot ||
+      !Number.isFinite(game.spot.latitude) ||
+      !Number.isFinite(game.spot.longitude)
+    ) {
       return null
     }
-    return distanceInKm(location, game.spot)
+    return distanceInKm(location, game.spot);
   }
 
   // Return a copy of the games ordered for the feed: games hosted by a Premium
@@ -246,102 +263,108 @@ export default function DiscoverPage() {
     return [...list].sort((a, b) => {
       // Pro-hosted games first. !== compares the two booleans; if they differ,
       // the pro one (true) wins.
-      if (a.hostIsPro !== b.hostIsPro) return a.hostIsPro ? -1 : 1
-      const distA = gameDistance(a)
-      const distB = gameDistance(b)
-      if (distA === null) return 1 // a has no distance → put it after b
-      if (distB === null) return -1 // b has no distance → put it after a
-      return distA - distB // both known → the closer one comes first
-    })
+      if (a.hostIsPro !== b.hostIsPro) return a.hostIsPro ? -1 : 1;
+      const distA = gameDistance(a);
+      const distB = gameDistance(b);
+      if (distA === null) return 1; // a has no distance → put it after b
+      if (distB === null) return -1; // b has no distance → put it after a
+      return distA - distB; // both known → the closer one comes first
+    });
   }
 
   // Update one field of the filters object. We spread the existing fields and
   // then overwrite just [key] (a computed property name), so the other filters
   // keep their values and React gets a brand-new object to re-render from.
   function handleChange(key, value) {
-    setFilters({ ...filters, [key]: value })
+    setFilters({ ...filters, [key]: value });
   }
 
   function handleReset() {
-    setFilters(DEFAULT_FILTERS)
+    setFilters(DEFAULT_FILTERS);
   }
 
   // True if a game's date matches the current Date filter (a preset word, "Any",
   // or an exact "YYYY-MM-DD" picked from the date input).
   function matchesDate(game) {
-    if (filters.date === 'Any') {
-      return true
+    if (filters.date === "Any") {
+      return true;
     }
-    const when = new Date(game.scheduledAt)
-    const now = new Date()
+    const when = new Date(game.scheduledAt);
+    const now = new Date();
 
-    if (filters.date === 'Today') {
-      return localDateKey(when) === localDateKey(now)
+    if (filters.date === "Today") {
+      return localDateKey(when) === localDateKey(now);
     }
-    if (filters.date === 'Tomorrow') {
-      const tomorrow = new Date(now)
-      tomorrow.setDate(now.getDate() + 1)
-      return localDateKey(when) === localDateKey(tomorrow)
+    if (filters.date === "Tomorrow") {
+      const tomorrow = new Date(now);
+      tomorrow.setDate(now.getDate() + 1);
+      return localDateKey(when) === localDateKey(tomorrow);
     }
-    if (filters.date === 'This week') {
+    if (filters.date === "This week") {
       // From the start of today until the end of the 7th day from now.
-      const start = new Date(now)
-      start.setHours(0, 0, 0, 0)
-      const end = new Date(now)
-      end.setDate(now.getDate() + 7)
-      end.setHours(23, 59, 59, 999)
-      return when >= start && when <= end
+      const start = new Date(now);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(now);
+      end.setDate(now.getDate() + 7);
+      end.setHours(23, 59, 59, 999);
+      return when >= start && when <= end;
     }
     // Otherwise it's an exact day from the date picker.
-    return localDateKey(when) === filters.date
+    return localDateKey(when) === filters.date;
   }
 
   // True if a game passes every active filter. Each block returns false as soon
   // as the game fails one filter; if it survives them all, it matches.
   function matchesFilters(game) {
-    const openSlots = MAX_PLAYERS - game.players.length
+    const openSlots = MAX_PLAYERS - game.players.length;
 
     // Distance: applies whenever we have a location to measure from (Munich by
     // default). Games whose spot has no coordinates, or where the location
     // filter was cleared (distance null either way), are kept.
     const distance = gameDistance(game)
     if (distance !== null && distance > filters.distance) {
-      return false
+      return false;
     }
 
     if (!matchesDate(game)) {
-      return false
+      return false;
     }
 
     // Open Slots: a number means "at least that many"; "Any" skips the check.
-    if (filters.slots !== 'Any' && openSlots < Number(filters.slots)) {
-      return false
+    if (filters.slots !== "Any" && openSlots < Number(filters.slots)) {
+      return false;
     }
 
     // Equipment: "Set confirmed" needs a player who is bringing the set.
-    if (filters.equipment === 'Set confirmed' && !game.players.some((p) => p.bringsSet)) {
-      return false
+    if (
+      filters.equipment === "Set confirmed" &&
+      !game.players.some((p) => p.bringsSet)
+    ) {
+      return false;
     }
 
     // Game Type: compare case-insensitively ("ELO" pill vs "Elo" in the data).
-    if (filters.gameType !== 'Any' && game.gameType.toLowerCase() !== filters.gameType.toLowerCase()) {
-      return false
+    if (
+      filters.gameType !== "Any" &&
+      game.gameType.toLowerCase() !== filters.gameType.toLowerCase()
+    ) {
+      return false;
     }
 
-    return true
+    return true;
   }
 
   // The games actually shown: still has an open slot to join AND passes the
   // filters. A game holds MAX_PLAYERS, so fewer players means there is room left.
   const visibleGames = games.filter(
-    (game) => game.players.length < MAX_PLAYERS && matchesFilters(game)
-  )
+    (game) => game.players.length < MAX_PLAYERS && matchesFilters(game),
+  );
 
   // True when at least one filter is set to something other than its default —
   // used to decide whether to show the "Reset all" link.
   const filtersModified = Object.keys(DEFAULT_FILTERS).some(
-    (key) => filters[key] !== DEFAULT_FILTERS[key]
-  )
+    (key) => filters[key] !== DEFAULT_FILTERS[key],
+  );
 
   return (
     <div className="px-8 py-8">
@@ -349,7 +372,9 @@ export default function DiscoverPage() {
       <div className="flex justify-between items-start">
         <div>
           <h1 className="text-3xl font-bold">Open games</h1>
-          <p className="text-ink-muted mt-1">{visibleGames.length} games found near you</p>
+          <p className="text-ink-muted mt-1">
+            {visibleGames.length} games found near you
+          </p>
         </div>
         {/* Host button + a limit line right under it. We show the limit as
             visible text (not a hover title) because a disabled button never
@@ -358,26 +383,31 @@ export default function DiscoverPage() {
           <button
             onClick={() => setIsModalOpen(true)}
             disabled={!eligibility?.canHost}
-            className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             + Host a game
           </button>
           {/* Only free users (isPremium false) see a limit line; premium users
               host unlimited, so nothing shows for them. */}
-          {eligibility && !eligibility.isPremium && (
-            eligibility.canHost ? (
+          {eligibility &&
+            !eligibility.isPremium &&
+            (eligibility.canHost ? (
               <p className="text-xs text-ink-muted">
-                {eligibility.remaining} of {eligibility.limit} free games left this month
+                {eligibility.remaining} of {eligibility.limit} free games left
+                this month
               </p>
             ) : (
               <p className="text-xs text-loss">
                 {/* {" "} is a literal space so there's a gap before the link. */}
                 You’ve used all {eligibility.limit} free games this month.{" "}
-                <Link to="/choose-subscription" className="font-semibold underline">
+                <Link
+                  to="/choose-subscription"
+                  className="font-semibold underline"
+                >
                   Upgrade to Pro
                 </Link>
               </p>
-            )
-          )}
+            ))}
         </div>
       </div>
 
@@ -419,7 +449,7 @@ export default function DiscoverPage() {
       ) : visibleGames.length > 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-8">
           {sortByDistance(visibleGames).map((game) => {
-            const cardProps = toCardProps(game)
+            const cardProps = toCardProps(game);
             return (
               <GameCard
                 key={cardProps.id}
@@ -427,12 +457,14 @@ export default function DiscoverPage() {
                 distanceKm={gameDistance(game)}
                 onJoin={() => setSelectedGame(game)}
               />
-            )
+            );
           })}
         </div>
       ) : (
-        <p className="text-ink-muted mt-10">No open games match these filters yet.</p>
+        <p className="text-ink-muted mt-10">
+          No open games match these filters yet.
+        </p>
       )}
     </div>
-  )
+  );
 }

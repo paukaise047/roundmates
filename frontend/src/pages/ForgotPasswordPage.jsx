@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { API_BASE_URL } from "../config";
+import { BACKEND_URL } from "../config";
 import Card from "../components/ui/Card";
 import TextField from "../components/ui/TextField";
 import Button from "../components/ui/Button";
@@ -16,7 +16,7 @@ export default function ForgotPasswordPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     try {
-      const rep = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+      const rep = await fetch(`${BACKEND_URL}/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),

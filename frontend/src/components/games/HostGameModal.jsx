@@ -8,7 +8,7 @@ import { useNavigate } from "react-router-dom";
 import DatePicker from "react-datepicker";
 // The picker's own stylesheet — without it the calendar renders unstyled.
 import "react-datepicker/dist/react-datepicker.css";
-import { API_BASE_URL } from "../../config";
+import { BACKEND_URL } from "../../config";
 import { useUser } from "../../hooks/userHooks";
 import { useToast } from "../../hooks/useToast";
 import Modal from "../ui/Modal";
@@ -98,7 +98,7 @@ export default function HostGameModal({
     };
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/games`, {
+      const res = await fetch(`${BACKEND_URL}/games`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include", // send the session cookie so the backend knows the host

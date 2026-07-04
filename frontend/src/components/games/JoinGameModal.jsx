@@ -6,7 +6,7 @@ import Map, { NavigationControl } from "react-map-gl/mapbox";
 // The map's own stylesheet — without it the tiles render broken.
 import "mapbox-gl/dist/mapbox-gl.css";
 import { Calendar, Clock, MapPin } from "lucide-react";
-import { API_BASE_URL, MAPBOX_TOKEN } from "../../config";
+import { BACKEND_URL, MAPBOX_TOKEN } from "../../config";
 import { initials, avatarColor } from "../../lib/games";
 import { useToast } from "../../hooks/useToast";
 import { useUser } from "../../hooks/userHooks";
@@ -124,7 +124,7 @@ export default function JoinGameModal({
     // Same guard as the disabled button below, so the two paths can't disagree.
     if (!canJoin) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/games/${game.id}/join`, {
+      const res = await fetch(`${BACKEND_URL}/games/${game.id}/join`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include", // send the session cookie so the backend knows who joined
@@ -295,7 +295,7 @@ export default function JoinGameModal({
                     initials={initials(player)}
                     color={avatarColor(player.id)}
                     // Public picture endpoint; Avatar blurs it on the landing page.
-                    src={`${API_BASE_URL}/api/users/${player.id}/picture`}
+                    src={`${BACKEND_URL}/users/${player.id}/picture`}
                     blur={blurPlayers}
                   />
                 ))}
@@ -387,7 +387,7 @@ export default function JoinGameModal({
                   size={36}
                   initials={initials(host)}
                   color={avatarColor(host.id)}
-                  src={`${API_BASE_URL}/api/users/${host.id}/picture`}
+                  src={`${BACKEND_URL}/users/${host.id}/picture`}
                   blur={blurPlayers}
                 />
                 <span className="font-semibold text-ink">

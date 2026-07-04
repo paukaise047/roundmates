@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useState } from "react";
-import { API_BASE_URL } from "../config";
+import { BACKEND_URL } from "../config";
 import Card from "../components/ui/Card";
 import TextField from "../components/ui/TextField";
 import Button from "../components/ui/Button";
@@ -29,7 +29,7 @@ export default function ResetPasswordPage() {
     }
 
     try {
-      const rep = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+      const rep = await fetch(`${BACKEND_URL}/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password }),

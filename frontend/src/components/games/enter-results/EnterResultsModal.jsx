@@ -4,7 +4,7 @@ import Modal from "../../ui/Modal";
 import RoundCard from "./RoundCard";
 import ConfirmSubmitModal from "./ConfirmSubmitModal";
 import { useToast } from "../../../hooks/useToast";
-import { API_BASE_URL } from "../../../config";
+import { BACKEND_URL } from "../../../config";
 
 // Popup where the players of a finished game type in the score(s).
 // A game can have several "rounds" (sets), so the host can add more rounds.
@@ -79,7 +79,7 @@ export default function EnterResultsModal({
     setLoadingRounds(true);
     async function loadRounds() {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/games/${gameId}/rounds`, {
+        const res = await fetch(`${BACKEND_URL}/games/${gameId}/rounds`, {
           credentials: "include",
         });
         if (!res.ok) return;
@@ -101,7 +101,7 @@ export default function EnterResultsModal({
   // list of proposals shown to everyone) reflects the new state.
   async function respondToRound(roundId, isConfirmed, proposal) {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/rounds/${roundId}/confirm`, {
+      const res = await fetch(`${BACKEND_URL}/rounds/${roundId}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -109,7 +109,7 @@ export default function EnterResultsModal({
       });
       if (!res.ok) throw new Error("Failed");
       const updated = await fetch(
-        `${API_BASE_URL}/api/games/${gameId}/rounds`,
+        `${BACKEND_URL}/games/${gameId}/rounds`,
         { credentials: "include" },
       );
       if (updated.ok) {
@@ -158,7 +158,7 @@ export default function EnterResultsModal({
     };
     setSaving(isDraft ? "draft" : "submit");
     try {
-      const res = await fetch(`${API_BASE_URL}/api/games/${gameId}/rounds`, {
+      const res = await fetch(`${BACKEND_URL}/games/${gameId}/rounds`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -427,7 +427,7 @@ export default function EnterResultsModal({
                   onClick={async () => {
                     try {
                       const res = await fetch(
-                        `${API_BASE_URL}/api/games/${gameId}/report-missing-round`,
+                        `${BACKEND_URL}/games/${gameId}/report-missing-round`,
                         {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },

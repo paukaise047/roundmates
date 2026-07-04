@@ -4,6 +4,7 @@ import AvatarDropdown from "./AvatarDropdown";
 import logo from "../../assets/logo.svg";
 import Avatar from "../ui/Avatar";
 import { useUser } from "../../hooks/userHooks";
+import { BACKEND_URL } from "../../config";
 
 // Navigation bar shown on the logged-in app pages (everything except the landing
 // page). Same shell as LandingNav, but shows the user's Avatar instead of a
@@ -76,7 +77,7 @@ export default function AppNav({ pictureVersion }) {
               initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ""}
               src={
                 user
-                  ? `/api/users/${user.id}/picture?t=${pictureVersion}`
+                  ? `${BACKEND_URL}/users/${user.id}/picture?t=${pictureVersion}`
                   : undefined
               }
               size={36}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Search, UserPlus, UserCheck, Clock, Check } from 'lucide-react'
-import { API_BASE_URL } from '../../config'
+import { BACKEND_URL } from '../../config'
 import { initials, avatarColor, formatDayTime } from '../../lib/games'
 import Avatar from '../ui/Avatar'
 import ConfirmDialog from '../ui/ConfirmDialog'
@@ -13,7 +13,7 @@ import { useToast } from '../../hooks/useToast'
 // Players from my recent games I am not yet connected to. Returns [] on any error.
 async function fetchRecentlyPlayedWith() {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/friends/recently-played-with`, {
+    const res = await fetch(`${BACKEND_URL}/friends/recently-played-with`, {
       credentials: 'include',
     })
     if (!res.ok) throw new Error('Request failed')
@@ -27,7 +27,7 @@ async function fetchRecentlyPlayedWith() {
 async function fetchSearch(term) {
   try {
     const res = await fetch(
-      `${API_BASE_URL}/api/users/search?q=${encodeURIComponent(term)}`,
+      `${BACKEND_URL}/users/search?q=${encodeURIComponent(term)}`,
       { credentials: 'include' }
     )
     if (!res.ok) throw new Error('Request failed')
@@ -210,7 +210,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar
-                    src={`${API_BASE_URL}/api/users/${player.id}/picture`}
+                    src={`${BACKEND_URL}/users/${player.id}/picture`}
                     initials={initials(player)}
                     size={40}
                     color={avatarColor(String(player.id))}
@@ -239,7 +239,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Avatar
-                    src={`${API_BASE_URL}/api/users/${player.id}/picture`}
+                    src={`${BACKEND_URL}/users/${player.id}/picture`}
                     initials={initials(player)}
                     size={40}
                     color={avatarColor(String(player.id))}
