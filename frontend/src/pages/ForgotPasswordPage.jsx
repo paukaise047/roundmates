@@ -18,6 +18,7 @@ export default function ForgotPasswordPage() {
     try {
       const rep = await fetch(`${BACKEND_URL}/auth/forgot-password`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });

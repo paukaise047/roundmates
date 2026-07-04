@@ -104,7 +104,8 @@ function LiveGames() {
       setLoading(true)
       try {
         const response = await fetch(
-          `${BACKEND_URL}/games/live?lat=${location.latitude}&lng=${location.longitude}`
+          `${BACKEND_URL}/games/live?lat=${location.latitude}&lng=${location.longitude}`,
+          { credentials: 'include' }
         )
         if (!response.ok) {
           throw new Error('Request failed')
