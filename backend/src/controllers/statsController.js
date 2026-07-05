@@ -72,7 +72,7 @@ export async function getMyPremiumStats(req, res) {
     // session (to read gameType) and the teams and their players (to figure
     // out which side the user was on). Only ranked "Elo" games count towards
     // win rate/streak, so we filter Casual games out in the loop below.
-    const confirmedRounds = await Round.find({ status: "Confirmed" })
+    const confirmedRounds = await Round.find({ phase: "Confirmed" })
       .populate("gameSession")
       .populate({
         path: "teams",
@@ -130,7 +130,9 @@ export async function getMyPremiumStats(req, res) {
       0,
     );
 
-    res.status(200).json({ globalRankPercent, winRate, winStreak, eloThisMonth });
+    res
+      .status(200)
+      .json({ globalRankPercent, winRate, winStreak, eloThisMonth });
   } catch (error) {
     res
       .status(500)
