@@ -6,7 +6,7 @@ export default function CtaSection() {
   return (
     <section className="bg-page py-20 text-center">
       <div className="max-w-content mx-auto px-6">
-        <h2 className="text-[40px] font-bold tracking-[-1px] text-green-dark">
+        <h2 className="text-3xl sm:text-[40px] font-bold tracking-[-1px] text-green-dark">
           Ready for your first match?
         </h2>
         <p className="text-[17px] text-ink mt-3">Join roundmates for free</p>

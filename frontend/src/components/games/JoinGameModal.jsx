@@ -163,11 +163,12 @@ export default function JoinGameModal({
           <p className="text-sm text-ink-muted">
             {MAX_PLAYERS} players · 1 slot is yours
           </p>
-          {/* Right: cancel (ghost) + join (dark green pill). */}
-          <div className="flex items-center gap-3">
+          {/* Right: cancel (ghost) + join (dark green pill). shrink-0 keeps the
+              buttons at full size so the summary text on the left wraps first. */}
+          <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={onClose}
-              className="text-sm font-semibold py-2.5 px-6 rounded-full border border-border text-ink hover:bg-[#f1f4f3] cursor-pointer"
+              className="text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full border border-border text-ink hover:bg-[#f1f4f3] cursor-pointer whitespace-nowrap"
             >
               Cancel
             </button>
@@ -202,13 +203,15 @@ export default function JoinGameModal({
                 <button
                   onClick={handleJoin}
                   disabled={!canJoin}
-                  className={`text-sm font-semibold py-2.5 px-6 rounded-full ${
+                  className={`text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full whitespace-nowrap ${
                     canJoin
                       ? "bg-green-dark text-white hover:opacity-90 cursor-pointer"
                       : "bg-border text-ink-muted pointer-events-none"
                   }`}
                 >
-                  Join game →
+                  {/* "Join" on phones, "Join game" from sm up — keeps the pill on
+                      one line at narrow widths. */}
+                  Join<span className="hidden sm:inline"> game</span> →
                 </button>
               </span>
             )}

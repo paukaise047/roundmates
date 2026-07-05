@@ -326,44 +326,46 @@ export default function GamesPage() {
   const hasAnyGames = hasActiveGames || pastGames.length > 0;
 
   return (
-    <div className="max-w-content mx-auto px-6 py-12">
-      {/* Header: title + subtitle on the left, "Host a game" on the right. */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold">My Games</h1>
-          <p className="text-ink-muted mt-1">
-            Your upcoming and past roundnet games
-          </p>
-        </div>
-        {/* Host button + a limit line right under it. We show the limit as
-            visible text (not a hover title) because a disabled button never
-            fires hover events, so a tooltip would be unreachable. */}
-        <div className="flex flex-col items-end gap-1">
+    <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      {/* Header: title + subtitle on the left, a compact "Host" button on the
+          right (same row at every width). The button reads "+ Host" on phones
+          and "+ Host a game" from sm up. */}
+      <div>
+        <div className="flex justify-between items-start gap-3">
+          <div>
+            <h1 className="text-3xl font-bold">My Games</h1>
+            <p className="text-ink-muted mt-1">
+              Your upcoming and past roundnet games
+            </p>
+          </div>
+          {/* shrink-0 so the button never gets squeezed on a narrow screen. */}
           <button
             onClick={() => setIsModalOpen(true)}
             disabled={!eligibility?.canHost}
-            className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="shrink-0 bg-green-dark text-white text-sm font-semibold py-2 px-3 sm:px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            + Host a game
+            + Host<span className="hidden sm:inline"> a game</span>
           </button>
-          {/* Only free users (isPremium false) see a limit line; premium users
-              host unlimited, so nothing shows for them. */}
-          {eligibility && !eligibility.isPremium && (
-            eligibility.canHost ? (
-              <p className="text-xs text-ink-muted">
-                {eligibility.remaining} of {eligibility.limit} free games left this month
-              </p>
-            ) : (
-              <p className="text-xs text-loss">
-                {/* {" "} is a literal space so there's a gap before the link. */}
-                You’ve used all {eligibility.limit} free games this month.{" "}
-                <Link to="/choose-subscription" className="font-semibold underline">
-                  Upgrade to Premium
-                </Link>
-              </p>
-            )
-          )}
         </div>
+        {/* Limit line: full width below the row. We show the limit as visible
+            text (not a hover title) because a disabled button never fires hover
+            events, so a tooltip would be unreachable. Only free users
+            (isPremium false) see it; premium users host unlimited. */}
+        {eligibility && !eligibility.isPremium && (
+          eligibility.canHost ? (
+            <p className="text-xs text-ink-muted mt-2">
+              {eligibility.remaining} of {eligibility.limit} free games left this month
+            </p>
+          ) : (
+            <p className="text-xs text-loss mt-2">
+              {/* {" "} is a literal space so there's a gap before the link. */}
+              You’ve used all {eligibility.limit} free games this month.{" "}
+              <Link to="/choose-subscription" className="font-semibold underline">
+                Upgrade to Premium
+              </Link>
+            </p>
+          )
+        )}
       </div>
 
       {/* Nothing at all yet — the full two-card empty state. */}
@@ -483,7 +485,7 @@ export default function GamesPage() {
           </p>
           {/* items-start so an expanded card grows taller on its own instead of
               stretching the other two cards in its row (grid defaults to stretch). */}
-          <div className="grid grid-cols-3 gap-5 items-start">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
             {pastGames.map((game) => (
               <ResultCard key={game.id} {...toResultProps(game, userId)} />
             ))}

@@ -23,7 +23,7 @@ export default function HowItWorks() {
   return (
     <section id="how-it-works" className="bg-green-dark text-white py-16">
       <div className="max-w-content mx-auto px-6">
-        <h2 className="text-[40px] font-bold tracking-[-1px]">How it works</h2>
+        <h2 className="text-3xl sm:text-[40px] font-bold tracking-[-1px]">How it works</h2>
         <p className="text-[17px] text-white/70 mt-2">
           From sign-up to your first game in under 5 minutes.
         </p>

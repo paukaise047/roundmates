@@ -35,7 +35,7 @@ export default function FriendsToolbar({
         />
       </div>
 
-      <div className="flex items-center gap-6 mt-4">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-6 mt-4">
         <div className="flex items-center gap-2">
           <button
             type="button"
