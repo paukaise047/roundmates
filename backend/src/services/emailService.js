@@ -235,13 +235,18 @@ export async function sendReviewSummaryNotification(host, game, roundNumbers) {
   // Build the body text depending on what happened.
   const lines = [];
   if (roundNumbers.length > 0) {
-    const label = roundNumbers.length === 1
-      ? `Round ${roundNumbers[0]} was`
-      : `Rounds ${roundNumbers.join(", ")} were`;
-    lines.push(`${label} disputed. See the proposed scores and correct them, otherwise they won't count towards ELO.`);
+    const label =
+      roundNumbers.length === 1
+        ? `Round ${roundNumbers[0]} was`
+        : `Rounds ${roundNumbers.join(", ")} were`;
+    lines.push(
+      `${label} disputed. See the proposed scores and correct them, otherwise they won't count towards ELO.`,
+    );
   }
   if (game.missingRoundReported) {
-    lines.push("A player reported that a round is missing. Add it and re-submit.");
+    lines.push(
+      "A player reported that a round is missing. Add it and re-submit.",
+    );
   }
   const bodyText = lines.join(" ");
 
@@ -322,6 +327,55 @@ export async function sendCorrectionNotification(recipients, host, game) {
       });
     }),
   );
+}
+
+// Sends an email to a host once they've been suspended from hosting for
+// repeatedly leaving games without submitting results.
+//
+// host        — User document (needs .email, .firstName)
+// bannedUntil — Date the suspension lifts
+export async function sendHostBannedNotification(host, bannedUntil) {
+  const untilDate = new Date(bannedUntil).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+
+  const html = `
+    <div style="background-color:#F8FAF9;padding:40px 16px;font-family:'Inter',Arial,sans-serif;">
+      <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 6px 16px rgba(0,0,0,0.06);">
+        <div style="background-color:#1d4436;padding:24px 32px;">
+          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">roundmates</p>
+        </div>
+        <div style="padding:28px 32px;">
+          <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${host.firstName},</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#1a201d;line-height:1.6;">
+            Several games you hosted ended without you submitting a result. To keep games fair for
+            everyone, hosting has been disabled for your account until <strong>${untilDate}</strong>.
+          </p>
+          <p style="margin:0;font-size:15px;color:#5b6b64;line-height:1.6;">
+            You can still join games hosted by others in the meantime.
+          </p>
+        </div>
+        <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
+          <p style="margin:0;font-size:12px;color:#5b6b64;">roundmates · automated notification</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return transporter.sendMail({
+    from: `roundmates <${GMAIL_USER}>`,
+    to: host.email,
+    subject: `Hosting temporarily disabled`,
+    text:
+      `Hi ${host.firstName},\n\n` +
+      `Several games you hosted ended without you submitting a result. To keep games fair for everyone, ` +
+      `hosting has been disabled for your account until ${untilDate}.\n\n` +
+      `You can still join games hosted by others in the meantime.\n\n` +
+      `roundmates`,
+    html,
+  });
 }
 
 // Sends an email to all non-host players when the host first submits the results,
