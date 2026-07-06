@@ -165,8 +165,20 @@ export async function saveRounds(req, res) {
       // Casual submit: every round is settled, close the game and record stats.
       await finishGameIfDone(gameId);
     } else if (newPhase === "Review" || newPhase === "Recheck") {
-      // Open (or keep) the review window at the game level.
-      await GameSession.findByIdAndUpdate(gameId, { status: "InReview" });
+      // A correction can delete a disputed round outright (submit it without
+      // a replacement) instead of fixing it. If nothing is actually left to
+      // review, don't open a review window that never closes — nothing would
+      // ever call finishGameIfDone for this game again, so it would stay
+      // "InReview" forever. Finish it right away instead.
+      const stillNeedsReview = await Round.exists({
+        gameSession: gameId,
+        phase: { $in: ["Draft", "Review", "Disputed", "Recheck"] },
+      });
+      if (stillNeedsReview) {
+        await GameSession.findByIdAndUpdate(gameId, { status: "InReview" });
+      } else {
+        await finishGameIfDone(gameId);
+      }
     }
 
     // Tell the non-hosts what happened. First submit → "results are in, review them".
