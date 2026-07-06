@@ -16,6 +16,11 @@ import {
 
 const NO_RESULTS_DEADLINE_MS = 15 * 60 * 1000;
 
+// How many non-hosts must dispute a round before it can actually end up
+// Unresolved (no ELO). A single dispute in the first review window still
+// flags the round for the host to check — see autoConfirmExpiredRounds below.
+const MIN_DISPUTES_TO_CONTEST = 2;
+
 // Mark Full games as NoResultsSubmitted when the host hasn't submitted any
 // rounds within the deadline after the scheduled start time.
 //15 minutes is the deadline for testing; in production it should be 24 hours (24 * 60 * 60 * 1000).
@@ -129,9 +134,16 @@ export async function finishGameIfDone(gameSessionId) {
 // Resolve rounds whose review window has closed.
 // Called lazily when a user loads their games. During the window non-hosts may
 // dispute; here we read those responses and move the round on:
-//   Review  → Confirmed (no dispute) or Disputed (1+ dispute; host may correct once)
-//   Recheck → Confirmed (no dispute) or Unresolved (1+ dispute; final, no ELO)
-// A Disputed round the host never corrected in time also becomes Unresolved.
+//   Review  → Confirmed (no dispute) or Disputed (1+ dispute; host may correct once).
+//             A single dispute is enough here — it just flags the round for the
+//             host to double-check, it doesn't cost anyone ELO by itself.
+//   Recheck → Confirmed (fewer than MIN_DISPUTES_TO_CONTEST disputes) or
+//             Unresolved (MIN_DISPUTES_TO_CONTEST+ disputes; final, no ELO).
+//             A real majority is required here, so a single sore loser can't
+//             unilaterally overrule the host's correction.
+// A Disputed round the host never corrected in time is resolved the same way:
+// Unresolved only if MIN_DISPUTES_TO_CONTEST+ people originally disputed it,
+// otherwise it falls back to Confirmed with the original (uncorrected) score.
 // One bundled email tells the host which rounds need correcting.
 export async function autoConfirmExpiredRounds() {
   // TEST: review window shortened to 1 minute so we can click through the flow
@@ -170,9 +182,17 @@ export async function autoConfirmExpiredRounds() {
       }
     }
 
-    // Did anyone dispute? One dispute is enough to contest the round.
+    // How many non-hosts disputed? In the first window (Review) any single
+    // dispute is enough to flag the round for the host — cheap to raise, and
+    // catches genuine mistakes even if only one player speaks up. In the
+    // second window (Recheck) we require a real majority, so a single sore
+    // loser can't unilaterally overrule the host's correction.
     const allResponses = await RoundResponse.find({ round: round._id });
-    const wasDisputed = allResponses.some((c) => !c.isConfirmed);
+    const disputeCount = allResponses.filter((c) => !c.isConfirmed).length;
+    const wasDisputed =
+      round.phase === "Review"
+        ? disputeCount >= 1
+        : disputeCount >= MIN_DISPUTES_TO_CONTEST;
 
     if (!wasDisputed) {
       // Accepted → counts for ELO once the whole game finishes.
@@ -196,14 +216,26 @@ export async function autoConfirmExpiredRounds() {
     await finishGameIfDone(round.gameSession);
   }
 
-  // Host correction deadline: a Disputed round the host never corrected in time
-  // closes as Unresolved (contested, no ELO).
+  // Host correction deadline: a Disputed round the host never corrected in
+  // time. Nobody could respond while it sat in "Disputed" (confirmRound only
+  // accepts responses during Review/Recheck), so the RoundResponses are still
+  // the same ones that put it there in the first place — re-count them to
+  // decide its fate the same way Recheck would: only a real majority
+  // (MIN_DISPUTES_TO_CONTEST+) blocks ELO. A single unaddressed complaint
+  // shouldn't cost everyone their ELO just because the host didn't react.
   const expiredDisputes = await Round.find({
     phase: "Disputed",
     updatedAt: { $lte: cutoff },
   });
   for (const round of expiredDisputes) {
-    await Round.findByIdAndUpdate(round._id, { phase: "Unresolved" });
+    const responses = await RoundResponse.find({ round: round._id });
+    const disputeCount = responses.filter((c) => !c.isConfirmed).length;
+    const newPhase =
+      disputeCount >= MIN_DISPUTES_TO_CONTEST ? "Unresolved" : "Confirmed";
+    await Round.findByIdAndUpdate(round._id, {
+      phase: newPhase,
+      confirmedAt: newPhase === "Confirmed" ? new Date() : undefined,
+    });
     await finishGameIfDone(round.gameSession);
   }
 
