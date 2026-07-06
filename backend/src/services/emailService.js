@@ -240,7 +240,7 @@ export async function sendReviewSummaryNotification(host, game, roundNumbers) {
         ? `Round ${roundNumbers[0]} was`
         : `Rounds ${roundNumbers.join(", ")} were`;
     lines.push(
-      `${label} disputed. See the proposed scores and correct them, otherwise they won't count towards ELO.`,
+      `${label} disputed. Check the proposed scores — you have one chance to correct them. Rounds still disputed by a majority of players after that won't count towards ELO.`,
     );
   }
   if (game.missingRoundReported) {
