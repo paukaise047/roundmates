@@ -356,11 +356,12 @@ export default function EnterResultsModal({
             The host is entering the results.
           </div>
         )}
-        {/* Non-host: this is the final review window — a second dispute won't
-            give the host another chance to correct it. */}
+        {/* Non-host: this is the final review window — the host won't get
+            another chance to correct it. A single dispute here isn't enough
+            on its own; it takes at least 2 players disputing the same round. */}
         {inFinalReview && (
           <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
-            ⚠ This is the final review round. If you dispute a round now, it goes straight to <strong>unresolved</strong> and won't count. The host won't get another chance to fix it.
+            ⚠ This is the final review round. If at least 2 players dispute a round, it goes straight to <strong>unresolved</strong> and won't count. The host won't get another chance to fix it.
           </div>
         )}
 
@@ -470,7 +471,7 @@ export default function EnterResultsModal({
 
         <p className="text-xs text-ink-muted">
           {isHost
-            ? "Results only count when all 4 players agree. A disputed round can be corrected once."
+            ? "A round only fails to count if at least 2 players dispute it. A disputed round can be corrected once."
             : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
         </p>
       </div>
