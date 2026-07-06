@@ -311,11 +311,19 @@ export async function createGame(req, res) {
       });
     }
 
-    // --- Freemium limit: free users may host up to 3 games per month ---
+    // --- Freemium limit / host-abuse suspension ---
     // The rule lives in the hostLimit service so this guard and the
-    // /host-eligibility endpoint stay in sync. Premium users always pass.
+    // /host-eligibility endpoint stay in sync. Premium users always pass,
+    // unless they're under a hostBanned suspension (reason === "hostBanned"),
+    // which applies regardless of isPremium.
     const eligibility = await computeHostEligibility(req.userId);
     if (!eligibility.canHost) {
+      if (eligibility.reason === "hostBanned") {
+        const untilDate = new Date(eligibility.hostBannedUntil).toLocaleDateString("en-GB");
+        return res.status(403).json({
+          message: `Hosting is disabled for your account until ${untilDate} because too many of your games ended without submitted results.`,
+        });
+      }
       return res.status(403).json({
         message:
           "Free players can host up to 3 games per month. Upgrade to Premium to host unlimited games.",

@@ -1,13 +1,20 @@
-import Round from '../models/Round.js';
-import GameSession from '../models/GameSession.js';
-import GameParticipation from '../models/GameParticipation.js';
-import RoundResponse from '../models/RoundResponse.js';
-import Spot from '../models/Spot.js';
-import User from '../models/User.js';
-import { applyEloForRound } from './eloService.js';
-import { sendReviewSummaryNotification } from './emailService.js';
+import Round from "../models/Round.js";
+import GameSession from "../models/GameSession.js";
+import GameParticipation from "../models/GameParticipation.js";
+import RoundResponse from "../models/RoundResponse.js";
+import Spot from "../models/Spot.js";
+import User from "../models/User.js";
+import { applyEloForRound } from "./eloService.js";
+import {
+  sendReviewSummaryNotification,
+  sendHostBannedNotification,
+} from "./emailService.js";
+import {
+  NO_RESULTS_HOST_BAN_THRESHOLD,
+  HOST_BAN_DURATION_MS,
+} from "./hostLimit.js";
 
-const NO_RESULTS_DEADLINE_MS =  15 * 60 * 1000;
+const NO_RESULTS_DEADLINE_MS = 15 * 60 * 1000;
 
 // Mark Full games as NoResultsSubmitted when the host hasn't submitted any
 // rounds within the deadline after the scheduled start time.
@@ -17,7 +24,7 @@ export async function markNoResultsGames() {
 
   // Find every game that is still Full and whose scheduled time is past the deadline.
   const overdueSessions = await GameSession.find({
-    status: 'Full',
+    status: "Full",
     scheduledAt: { $lte: cutoff },
   });
 
@@ -25,14 +32,41 @@ export async function markNoResultsGames() {
     // Check whether the host submitted at least one non-draft round.
     const submittedRound = await Round.findOne({
       gameSession: session._id,
-      phase: { $ne: 'Draft' },
+      phase: { $ne: "Draft" },
     });
 
     // No submission found → mark the game accordingly.
     if (!submittedRound) {
       await GameSession.findByIdAndUpdate(session._id, {
-        status: 'NoResultsSubmitted',
+        status: "NoResultsSubmitted",
       });
+
+      // Host abuse prevention: only counts for Elo games, since a missing
+      // result there costs everyone their ELO change. Casual games have
+      // nothing at stake, so a missed submission there doesn't count.
+      if (session.gameType === "Elo") {
+        const hostParticipation = await GameParticipation.findOne({
+          gameSession: session._id,
+          isHost: true,
+        });
+        if (hostParticipation) {
+          const host = await User.findByIdAndUpdate(
+            hostParticipation.user,
+            { $inc: { noResultsSubmittedCount: 1 } },
+            { returnDocument: "after" },
+          );
+          if (
+            host &&
+            host.noResultsSubmittedCount >= NO_RESULTS_HOST_BAN_THRESHOLD
+          ) {
+            const bannedUntil = new Date(Date.now() + HOST_BAN_DURATION_MS);
+            host.hostBannedUntil = bannedUntil;
+            host.noResultsSubmittedCount = 0;
+            await host.save();
+            sendHostBannedNotification(host, bannedUntil).catch(() => {});
+          }
+        }
+      }
     }
   }
 }
@@ -47,7 +81,7 @@ export async function deleteExpiredOpenGames() {
 
   // status "Open" = not full (fewer than 4 players); $lte: now = start time has passed.
   const expiredOpenGames = await GameSession.find({
-    status: 'Open',
+    status: "Open",
     scheduledAt: { $lte: now },
   });
 
@@ -63,7 +97,7 @@ export async function deleteExpiredOpenGames() {
 // something to happen. A Confirmed round counts towards ELO; an Unresolved one
 // stays contested and never does.
 function isTerminal(round) {
-  return round.phase === 'Confirmed' || round.phase === 'Unresolved';
+  return round.phase === "Confirmed" || round.phase === "Unresolved";
 }
 
 // If every round of a game is terminal, mark the game as Finished and apply the
@@ -78,14 +112,14 @@ export async function finishGameIfDone(gameSessionId) {
   if (game && game.missingRoundReported) return;
 
   if (rounds.every(isTerminal)) {
-    await GameSession.findByIdAndUpdate(gameSessionId, { status: 'Finished' });
+    await GameSession.findByIdAndUpdate(gameSessionId, { status: "Finished" });
 
     // The game is over → update everyone's ELO, but ONLY for rounds that ended
     // Confirmed. An Unresolved round stays contested and must not count towards
     // ELO. applyEloForRound also skips Casual games and never applies twice for
     // the same round.
     for (const round of rounds) {
-      if (round.phase === 'Confirmed') {
+      if (round.phase === "Confirmed") {
         await applyEloForRound(round._id);
       }
     }
@@ -107,7 +141,7 @@ export async function autoConfirmExpiredRounds() {
 
   // Rounds whose review window (first or second) has closed.
   const expiredRounds = await Round.find({
-    phase: { $in: ['Review', 'Recheck'] },
+    phase: { $in: ["Review", "Recheck"] },
     updatedAt: { $lte: cutoff },
   });
 
@@ -143,12 +177,12 @@ export async function autoConfirmExpiredRounds() {
     if (!wasDisputed) {
       // Accepted → counts for ELO once the whole game finishes.
       await Round.findByIdAndUpdate(round._id, {
-        phase: 'Confirmed',
+        phase: "Confirmed",
         confirmedAt: new Date(),
       });
-    } else if (round.phase === 'Review') {
+    } else if (round.phase === "Review") {
       // First dispute → the host may correct this round once.
-      await Round.findByIdAndUpdate(round._id, { phase: 'Disputed' });
+      await Round.findByIdAndUpdate(round._id, { phase: "Disputed" });
       const gameId = round.gameSession.toString();
       if (!disputedRoundsByGame[gameId]) {
         disputedRoundsByGame[gameId] = [];
@@ -156,7 +190,7 @@ export async function autoConfirmExpiredRounds() {
       disputedRoundsByGame[gameId].push(round.roundNumber);
     } else {
       // Disputed again after the correction → final, contested, no ELO.
-      await Round.findByIdAndUpdate(round._id, { phase: 'Unresolved' });
+      await Round.findByIdAndUpdate(round._id, { phase: "Unresolved" });
     }
 
     await finishGameIfDone(round.gameSession);
@@ -165,11 +199,11 @@ export async function autoConfirmExpiredRounds() {
   // Host correction deadline: a Disputed round the host never corrected in time
   // closes as Unresolved (contested, no ELO).
   const expiredDisputes = await Round.find({
-    phase: 'Disputed',
+    phase: "Disputed",
     updatedAt: { $lte: cutoff },
   });
   for (const round of expiredDisputes) {
-    await Round.findByIdAndUpdate(round._id, { phase: 'Unresolved' });
+    await Round.findByIdAndUpdate(round._id, { phase: "Unresolved" });
     await finishGameIfDone(round.gameSession);
   }
 
@@ -182,7 +216,7 @@ export async function autoConfirmExpiredRounds() {
   for (const game of expiredReports) {
     await GameSession.findByIdAndUpdate(game._id, {
       missingRoundReported: false,
-      missingRoundComment: '',
+      missingRoundComment: "",
       missingRoundReportedAt: null,
     });
     await finishGameIfDone(game._id);
@@ -208,9 +242,13 @@ export async function autoConfirmExpiredRounds() {
     // Start the host's correction deadline now — this is the first moment the
     // host can act (review window just closed).
     if (game.missingRoundReported && !game.missingRoundReportedAt) {
-      await GameSession.findByIdAndUpdate(gameId, { missingRoundReportedAt: new Date() });
+      await GameSession.findByIdAndUpdate(gameId, {
+        missingRoundReportedAt: new Date(),
+      });
     }
-    const host = await User.findById(hostParticipation.user).select('firstName email');
+    const host = await User.findById(hostParticipation.user).select(
+      "firstName email",
+    );
     if (!host) continue;
     roundNumbers.sort((a, b) => a - b);
     sendReviewSummaryNotification(host, game, roundNumbers).catch(() => {});
