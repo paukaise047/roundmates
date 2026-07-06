@@ -387,9 +387,19 @@ export default function DiscoverPage() {
           >
             + Host a game
           </button>
+          {/* Host-abuse suspension takes priority and shows regardless of
+              isPremium, since it can apply to premium hosts too. */}
+          {eligibility?.reason === "hostBanned" && (
+            <p className="text-xs text-loss">
+              Hosting disabled until{" "}
+              {new Date(eligibility.hostBannedUntil).toLocaleDateString("en-GB")}{" "}
+              - too many of your games ended without submitted results.
+            </p>
+          )}
           {/* Only free users (isPremium false) see a limit line; premium users
               host unlimited, so nothing shows for them. */}
           {eligibility &&
+            eligibility.reason !== "hostBanned" &&
             !eligibility.isPremium &&
             (eligibility.canHost ? (
               <p className="text-xs text-ink-muted">
