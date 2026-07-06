@@ -227,7 +227,7 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <h2 className="mt-8 mb-3 text-lg font-semibold sm:mt-10 sm:mb-4">Recent Games</h2>
+        <h2 className="mt-8 mb-3 text-lg font-semibold sm:mt-10 sm:mb-4">Recent Finished Games</h2>
 
         <div className="mb-16 flex w-full max-w-3xl flex-col gap-3">
           {loadingGames ? (
