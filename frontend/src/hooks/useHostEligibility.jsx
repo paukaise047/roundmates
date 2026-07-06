@@ -7,8 +7,10 @@ import { BACKEND_URL } from "../config";
 //
 // Returns { eligibility, loading, refetch }:
 //   eligibility — the response object, or null until it loads (or if it failed):
-//                 { isPremium, canHost, limit, hostedThisMonth, remaining }.
+//                 { isPremium, canHost, limit, hostedThisMonth, remaining, reason, hostBannedUntil }.
 //                 For premium users hostedThisMonth/remaining come back as null.
+//                 reason/hostBannedUntil are only present when canHost is false
+//                 because of a hosting-abuse suspension (applies to premium too).
 //   loading     — true while the first request is in flight.
 //   refetch     — re-runs the request; call it after hosting so the count updates.
 export function useHostEligibility() {
