@@ -9,10 +9,6 @@ import { useToast } from "../hooks/useToast";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const location = useLocation();
-  // Where to go after login: the page RequireAuth bounced us from, or /discover
-  // if the user came to /login directly.
-  const from = location.state?.from?.pathname || "/discover";
   const refreshUser = useRefreshUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,7 +31,7 @@ export default function LoginPage() {
       }
 
       refreshUser();
-      navigate(from, { replace: true });
+      navigate("/discover", { replace: true });
     } catch {
       // fetch only throws on a network-level failure (backend down, offline),
       // not on a 4xx/5xx — those are handled by the !rep.ok check above.
