@@ -159,9 +159,10 @@ export default function JoinGameModal({
       title="Join this game"
       footer={
         <div className="flex items-center justify-between">
-          {/* Left: summary about the seat you'd take. */}
+          {/* Left: summary about the seat you'd take. Logged-out visitors (the
+              shared-link preview) get a nudge to log in instead. */}
           <p className="text-sm text-ink-muted">
-            {MAX_PLAYERS} players · 1 slot is yours
+            {user ? `${MAX_PLAYERS} players · 1 slot is yours` : "Log in to grab a spot"}
           </p>
           {/* Right: cancel (ghost) + join (dark green pill). shrink-0 keeps the
               buttons at full size so the summary text on the left wraps first. */}
@@ -172,12 +173,26 @@ export default function JoinGameModal({
             >
               Cancel
             </button>
-            {/* Pro-only game and a non-Pro user: swap the Join button for a link
+            {/* Logged-out preview (shared link): there's no one to join as yet,
+                so the button sends them to log in. We remember the game first
+                (sessionStorage), so DiscoverPage opens this game's Join modal
+                once they're back. This comes first so it wins over proLocked. */}
+            {!user ? (
+              <button
+                onClick={() => {
+                  setPendingAction({ type: "join", gameId: game.id });
+                  navigate("/login");
+                }}
+                className="text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer whitespace-nowrap"
+              >
+                Log in to join →
+              </button>
+            ) : /* Pro-only game and a non-Pro user: swap the Join button for a link
                 to the subscription page. Before leaving we remember which game
                 they wanted to join (sessionStorage, survives the Stripe round
                 trip), so DiscoverPage re-opens this game's Join modal once they
-                come back as a Pro member. */}
-            {proLocked ? (
+                come back as a Pro member. */
+            proLocked ? (
               <Link
                 to="/choose-subscription"
                 onClick={() =>
@@ -299,7 +314,7 @@ export default function JoinGameModal({
                     color={avatarColor(player.id)}
                     // Public picture endpoint; Avatar blurs it on the landing page.
                     src={`${BACKEND_URL}/users/${player.id}/picture`}
-                    blur={blurPlayers}
+                    blur={blurPlayers || !user}
                   />
                 ))}
                 {emptySlots.map((index) => (
@@ -391,7 +406,7 @@ export default function JoinGameModal({
                   initials={initials(host)}
                   color={avatarColor(host.id)}
                   src={`${BACKEND_URL}/users/${host.id}/picture`}
-                  blur={blurPlayers}
+                  blur={blurPlayers || !user}
                 />
                 <span className="font-semibold text-ink">
                   {host.firstName} {host.lastName}

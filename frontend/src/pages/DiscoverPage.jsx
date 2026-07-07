@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { BACKEND_URL } from "../config";
 import { useHostEligibility } from "../hooks/useHostEligibility";
 import { formatDayTime, initials, avatarColor, pictureUrl } from "../lib/games";
@@ -105,6 +105,13 @@ export default function DiscoverPage() {
   // the effect further down, once the games have loaded.
   const [pending, setPending] = useState(() => takePendingAction());
 
+  // A shared game link looks like /discover?join=<gameId>. We read that id once
+  // on mount (lazy initializer, runs a single time) so a friend who opens the
+  // link lands here and we can auto-open that game's Join popup below. It's null
+  // when there's no such param.
+  const [searchParams] = useSearchParams();
+  const [joinFromUrl, setJoinFromUrl] = useState(() => searchParams.get("join"));
+
   // Whether the "Host a game" popup is open. It starts open when the visitor
   // arrived here wanting to host — so they land straight on the host form.
   const [isModalOpen, setIsModalOpen] = useState(
@@ -169,10 +176,18 @@ export default function DiscoverPage() {
         // game, open that game's Join popup now that we have its full details.
         // We clear `pending` either way: if the game isn't in the list anymore
         // (gone or full) there's nothing to open, so we just stop trying.
-        if (pending?.type === "join") {
-          const game = data.find((item) => item.id === pending.gameId);
+        // Two ways to arrive wanting a specific game: a pending action carried
+        // over from login/Stripe, or a ?join=<id> shared link. Either gives us a
+        // game id; we open its Join popup if that game is still in the open list
+        // (a full or finished game won't be found — then nothing opens, no crash).
+        const joinId =
+          pending?.type === "join" ? pending.gameId : joinFromUrl;
+        if (joinId) {
+          const game = data.find((item) => item.id === joinId);
           if (game) setSelectedGame(game);
-          setPending(null);
+          // Clear whichever source fired so the popup only opens once.
+          if (pending) setPending(null);
+          if (joinFromUrl) setJoinFromUrl(null);
         }
       } catch {
         setError("Could not load games. Is the backend running?");
@@ -181,7 +196,7 @@ export default function DiscoverPage() {
       }
     }
     loadGames();
-  }, [refreshKey, pending]);
+  }, [refreshKey, pending, joinFromUrl]);
 
   // Ask the browser where the user is, to replace the current location with
   // their real position (and a matching label). We skip this entirely if

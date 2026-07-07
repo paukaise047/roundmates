@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Map, { NavigationControl } from 'react-map-gl/mapbox'
 // The map's own stylesheet — without it the tiles render broken.
 import 'mapbox-gl/dist/mapbox-gl.css'
-import { ChevronDown, ChevronUp, MapPin } from 'lucide-react'
+import { ChevronDown, ChevronUp, MapPin, Share } from 'lucide-react'
 import PlayerSlot from './PlayerSlot'
 import PlayerContactRow from './PlayerContactRow'
 import { formatDistance } from '../../lib/location'
@@ -29,6 +29,7 @@ export default function MyGameCard({
   bringing,
   actionLabel,
   onAction,
+  onShare,
 }) {
   const isLive = variant === 'live'
 
@@ -91,6 +92,18 @@ export default function MyGameCard({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Share button — only on upcoming cards (the page passes onShare only
+              there) that still have a free seat (openSlots > 0, i.e. not full).
+              Lets the user invite friends to fill the game. */}
+          {onShare && openSlots > 0 && (
+            <button
+              onClick={onShare}
+              className="inline-flex items-center gap-1.5 text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer bg-white border border-[#E0E0E0] text-ink hover:bg-green-soft"
+            >
+              <Share size={16} strokeWidth={2.75} />
+              Share
+            </button>
+          )}
           <button
             onClick={onAction}
             className={`text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer ${

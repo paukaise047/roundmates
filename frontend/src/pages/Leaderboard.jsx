@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Users } from "lucide-react";
 import { BACKEND_URL } from "../config";
 import { useToast } from "../hooks/useToast";
@@ -35,7 +35,9 @@ function withRanks(list) {
 
 export default function Leaderboard() {
   const me = useUser(); // logged-in user (or null while loading); we read me.id
+  const isPro = me?.isPremium; // Pro users unlock their out-of-top-20 position
   const showToast = useToast();
+  const navigate = useNavigate();
 
   const [scope, setScope] = useState("global"); // 'global' | 'friends'
   const [leaders, setLeaders] = useState();
@@ -181,13 +183,38 @@ export default function Leaderboard() {
               />
             ))}
 
-            {/* My own rank, pinned below, when I'm outside the top 20. */}
+            {/* My own rank, pinned below, when I'm outside the top 20. For free
+                users this is blurred behind the same Pro paywall as elsewhere. */}
             {showPinned && (
               <div className="mt-2 pt-4 border-t border-border flex flex-col gap-y-4">
                 <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
                   Your position
                 </p>
-                <LeaderboardRow entry={meRow} rank={meRow.rank} isMe />
+                <div className="relative">
+                  {/* Blur + block clicks on the row when the user is not Pro. */}
+                  <div
+                    className={!isPro ? "blur-sm select-none pointer-events-none" : ""}
+                  >
+                    <LeaderboardRow entry={meRow} rank={meRow.rank} isMe />
+                  </div>
+
+                  {/* Go Pro overlay — same unlock flow as the profile stats. */}
+                  {!isPro && (
+                    <div className="absolute inset-0 flex items-center justify-center px-2">
+                      <div className="flex flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-white px-3 py-2 shadow-sm sm:px-4">
+                        <span className="text-sm text-ink-muted">
+                          Your position is locked
+                        </span>
+                        <button
+                          onClick={() => navigate("/choose-subscription")}
+                          className="flex items-center gap-1 rounded-full border border-amber-200 bg-yellow px-3 py-1 text-sm font-semibold text-gold hover:bg-amber-100 cursor-pointer"
+                        >
+                          ★ Go Pro
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

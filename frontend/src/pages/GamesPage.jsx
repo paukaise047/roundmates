@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BACKEND_URL } from "../config";
 import { useUser } from "../hooks/userHooks";
+import { useToast } from "../hooks/useToast";
 import { useHostEligibility } from "../hooks/useHostEligibility";
 import { formatDayTime, initials, avatarColor, pictureUrl } from "../lib/games";
 import { getCurrentLocation, distanceInKm } from "../lib/location";
@@ -174,6 +175,9 @@ export default function GamesPage() {
   const user = useUser();
   const userId = user?.id;
 
+  // The shared toast, used as a fallback when the browser can't open a share sheet.
+  const showToast = useToast();
+
   // Whether the user can still host this month (free users have a monthly cap).
   // `refetch` is called after a game is created so the remaining count updates.
   const { eligibility, refetch: refetchEligibility } = useHostEligibility();
@@ -188,6 +192,44 @@ export default function GamesPage() {
   // The upcoming game the user is about to leave, or null when the confirm
   // dialog is closed. We keep the whole game so the dialog can name its spot.
   const [gameToLeave, setGameToLeave] = useState(null);
+
+  // Build the invite text for a game and open the device's share sheet, so the
+  // user can send it (WhatsApp, Messages, Mail…). We share plain TEXT (not a
+  // link) so the whole message survives — sharing a link makes some apps keep
+  // only the URL. *asterisks* make the title bold in WhatsApp; "\n" joins lines.
+  async function handleShareGame(game) {
+    const shareUrl = `${window.location.origin}/join/${game.id}`;
+    const openSlots = 4 - game.players.length; // a full game holds 4 players
+    const typeLine =
+      game.gameType === "Elo" ? `ELO ${game.minElo}–${game.maxElo}` : "Casual";
+    const message = [
+      `*OPEN ROUNDNET GAME AT ${game.spot.name.toUpperCase()}*`,
+      "",
+      `📅 ${formatDayTime(game.scheduledAt)}`,
+      `📍 ${game.spot.name}, ${game.spot.address}`,
+      `🎾 ${typeLine}`,
+      ...game.players.map((player) => `✅ ${player.firstName}`),
+      ...Array.from({ length: openSlots }, () => "❓ Open slot"),
+      shareUrl,
+    ].join("\n");
+
+    // The Web Share API works on localhost (a secure context). If it's missing
+    // (some desktop browsers), copy the message so the user can paste it anywhere.
+    if (navigator.share) {
+      try {
+        await navigator.share({ text: message });
+      } catch {
+        // Share sheet cancelled or failed — nothing to do.
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(message);
+        showToast("Invite copied — paste it anywhere", true);
+      } catch {
+        showToast("Could not share", false);
+      }
+    }
+  }
 
   // The user's current position { latitude, longitude }, or null if we don't
   // have it (not asked yet, or the user blocked the prompt). We never store it
@@ -479,6 +521,7 @@ export default function GamesPage() {
                 bringing={bringingText(game)}
                 actionLabel="Leave game"
                 onAction={() => setGameToLeave(game)}
+                onShare={() => handleShareGame(game)}
               />
             ))}
           </div>

@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import ProfilePage from "./pages/ProfilePage";
 import DiscoverPage from "./pages/DiscoverPage";
+import JoinGamePage from "./pages/JoinGamePage";
 import GamesPage from "./pages/GamesPage";
 import FriendsPage from "./pages/FriendsPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -37,6 +38,10 @@ export default function App() {
             <Route element={<LandingLayout />}>
               <Route path="/" element={<LandingPage />} />
             </Route>
+            {/* Public shared game link. It decides for itself: logged-in
+                visitors are sent to Discover's real Join popup, logged-out ones
+                see a blurred preview. No layout — the modal is full-screen. */}
+            <Route path="/join/:id" element={<JoinGamePage />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<MainLayout />}>
                 <Route path="/discover" element={<DiscoverPage />} />
