@@ -10,6 +10,9 @@ function Footer() {
           <Link to="/about" className="hover:text-ink">
             About
           </Link>
+          <Link to="/terms" className="hover:text-ink">
+            Terms and Services
+          </Link>
           <Link to="/privacy" className="hover:text-ink">
             Privacy
           </Link>

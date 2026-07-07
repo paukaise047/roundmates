@@ -14,6 +14,7 @@ import ChooseSubscriptionPage from "./pages/ChooseSubscriptionPage";
 import TermsAndServicesPage from "./pages/TermsAndServicesPage";
 import SuccessfulSubscriptionPage from "./pages/SuccessfulSubscriptionPage";
 import SignUpLayout from "./layouts/SignUpLayout";
+import InformationLayout from "./layouts/InformationLayout";
 import SubscriptionLayout from "./layouts/SubscriptionLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import { UserProvider } from "./components/UserProvider";
@@ -68,7 +69,7 @@ export default function App() {
               </Route>
               <Route path="/create-account" element={<CreateAccountPage />} />
             </Route>
-            <Route element={<SignUpLayout />}>
+            <Route element={<InformationLayout />}>
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/terms" element={<TermsAndServicesPage />} />
