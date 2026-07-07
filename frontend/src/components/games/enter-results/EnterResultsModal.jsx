@@ -3,7 +3,9 @@ import { Loader2 } from "lucide-react";
 import Modal from "../../ui/Modal";
 import RoundCard from "./RoundCard";
 import ConfirmSubmitModal from "./ConfirmSubmitModal";
+import ReportPlayerModal from "../ReportPlayerModal";
 import { useToast } from "../../../hooks/useToast";
+import { useUser } from "../../../hooks/userHooks";
 import { BACKEND_URL } from "../../../config";
 
 // Popup where the players of a finished game type in the score(s).
@@ -57,8 +59,11 @@ export default function EnterResultsModal({
   missingRoundComment = "",
 }) {
   const showToast = useToast();
+  const user = useUser();
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()]);
+  // Whether the "Report a player" popup is open.
+  const [showReportPlayer, setShowReportPlayer] = useState(false);
   // True while the initial fetch is in flight. Prevents banners from flashing
   // the wrong state before the real rounds arrive from the API.
   const [loadingRounds, setLoadingRounds] = useState(true);
@@ -242,6 +247,12 @@ export default function EnterResultsModal({
   // just goes straight to 'Unresolved' (see autoConfirmExpiredRounds in the
   // backend), so we warn them before they click Dispute.
   const inFinalReview = !isHost && rounds.some((r) => r.phase === "Recheck");
+
+  // Everyone in this game except the logged-in user — who "Report a player"
+  // lets you pick from.
+  const reportablePlayers = players
+    .filter((p) => p.id !== user?.id)
+    .map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName[0]}.` }));
 
   // Host footer: while drafting, Save draft / Enter results. While correcting a
   // disputed round, a single Re-submit button. Otherwise (waiting/done) nothing.
@@ -474,7 +485,23 @@ export default function EnterResultsModal({
             ? "A round only fails to count if at least 2 players dispute it. A disputed round can be corrected once."
             : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
         </p>
+
+        {/* Reporting behavior (e.g. cheating) is separate from disputing a
+            score, so it's available to host and non-host alike, at any point. */}
+        <button
+          onClick={() => setShowReportPlayer(true)}
+          className="self-start text-xs font-semibold text-ink-muted underline hover:text-loss cursor-pointer"
+        >
+          Report a player
+        </button>
       </div>
+
+      <ReportPlayerModal
+        open={showReportPlayer}
+        onClose={() => setShowReportPlayer(false)}
+        gameId={gameId}
+        players={reportablePlayers}
+      />
 
       <ConfirmSubmitModal
         open={showConfirmSubmit}

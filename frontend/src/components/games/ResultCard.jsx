@@ -31,7 +31,10 @@ function roundBg(result) {
 // then hide the per-round and total-ELO bits and show a "Casual" chip instead.
 // `noResults` (default false) is true when the host never entered results: the
 // whole card greys out and shows a "No results submitted" chip.
-export default function ResultCard({ place, datetime, players, wins, losses, eloDelta, rounds, expandable = true, isElo = true, noResults = false }) {
+// `onReport` (optional) opens the "Report a player" popup for this game. Left
+// undefined on the landing-page showcase cards, which have no real game
+// behind them, so the link there simply doesn't render.
+export default function ResultCard({ place, datetime, players, wins, losses, eloDelta, rounds, expandable = true, isElo = true, noResults = false, onReport }) {
   // Whether the per-round detail section is open.
   const [expanded, setExpanded] = useState(false)
 
@@ -132,6 +135,15 @@ export default function ResultCard({ place, datetime, players, wins, losses, elo
           </div>
           <span className="text-[13px] text-ink-muted">{names}</span>
         </div>
+
+        {onReport && (
+          <button
+            onClick={onReport}
+            className="mt-2 text-xs font-medium text-ink-muted underline hover:text-loss cursor-pointer"
+          >
+            Report a player
+          </button>
+        )}
       </div>
 
       {/* Toggle for the per-round detail — only on expandable cards with rounds. */}

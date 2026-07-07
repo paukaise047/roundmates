@@ -10,6 +10,7 @@ import ResultCard from "../components/games/ResultCard";
 import GamesEmptyState from "../components/games/GamesEmptyState";
 import HostGameModal from "../components/games/HostGameModal";
 import EnterResultsModal from "../components/games/enter-results/EnterResultsModal";
+import ReportPlayerModal from "../components/games/ReportPlayerModal";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 // --- Small helpers that shape one backend game into what a card needs. ---
@@ -154,6 +155,7 @@ function toResultProps(game, userId) {
   });
 
   return {
+    id: game.id,
     place: game.spot.name,
     datetime: formatDayTime(game.scheduledAt),
     players,
@@ -185,6 +187,9 @@ export default function GamesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   // The game whose modal is currently open, or null if no modal is shown.
   const [activeGame, setActiveGame] = useState(null);
+  // The past game a "Report a player" click was made from (its shaped
+  // ResultCard props, so we already have gameId + players), or null.
+  const [reportGame, setReportGame] = useState(null);
   // The upcoming game the user is about to leave, or null when the confirm
   // dialog is closed. We keep the whole game so the dialog can name its spot.
   const [gameToLeave, setGameToLeave] = useState(null);
@@ -503,9 +508,16 @@ export default function GamesPage() {
           {/* items-start so an expanded card grows taller on its own instead of
               stretching the other two cards in its row (grid defaults to stretch). */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
-            {pastGames.map((game) => (
-              <ResultCard key={game.id} {...toResultProps(game, userId)} />
-            ))}
+            {pastGames.map((game) => {
+              const resultProps = toResultProps(game, userId);
+              return (
+                <ResultCard
+                  key={game.id}
+                  {...resultProps}
+                  onReport={() => setReportGame(resultProps)}
+                />
+              );
+            })}
           </div>
         </section>
       )}
@@ -534,6 +546,18 @@ export default function GamesPage() {
           gameId={activeGame.id}
           missingRoundReported={activeGame.missingRoundReported}
           missingRoundComment={activeGame.missingRoundComment}
+        />
+      )}
+
+      {/* Report a player from a past game's result card. resultProps.players is
+          already shaped as [{ id, name, ... }], which is exactly what the modal
+          needs — just drop the logged-in user themselves from the list. */}
+      {reportGame && (
+        <ReportPlayerModal
+          open={true}
+          onClose={() => setReportGame(null)}
+          gameId={reportGame.id}
+          players={reportGame.players.filter((p) => p.id !== userId)}
         />
       )}
 
