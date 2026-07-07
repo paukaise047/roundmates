@@ -19,11 +19,12 @@ const router = express.Router();
  *                  application/json:
  *                      schema:
  *                          type: object
- *                          required: [priceId]
+ *                          required: [plan]
  *                          properties:
- *                              priceId:
+ *                              plan:
  *                                  type: string
- *                                  description: References the stripe price-id
+ *                                  enum: [monthly, yearly]
+ *                                  description: Which subscription plan to buy. The server maps this to a whitelisted Stripe price ID.
  *          responses:
  *              200:
  *                  description: The checkout session was created. Returns the URL to redirect the user to.
@@ -35,6 +36,8 @@ const router = express.Router();
  *                                  url:
  *                                      type: string
  *                                      description: Stripe-hosted checkout page the user should be sent to.
+ *              400:
+ *                  description: The plan is unknown or its price is no longer active.
  *              401:
  *                  description: The user is not logged in (missing or invalid session cookie).
  *              500:
