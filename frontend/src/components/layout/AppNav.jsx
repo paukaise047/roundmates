@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import AvatarDropdown from "./AvatarDropdown";
 import logo from "../../assets/logo.svg";
@@ -9,7 +9,26 @@ import { BACKEND_URL } from "../../config";
 
 // Navigation bar shown on the logged-in app pages (everything except the landing
 // page). Same shell as LandingNav, but shows the user's Avatar instead of a
-// "Login" button. <Link> navigates without a full page reload.
+// "Login" button. <NavLink> navigates without a full page reload and also tells
+// us whether its route is the current page (via the `isActive` flag), which we
+// use to highlight the link for the page we're on.
+// NavLink calls these with { isActive } — true when the link's route is the
+// current page. The active page's link becomes a green pill, matching the
+// active filter pills on the Discover page (bg-green-soft / green border).
+// Both states carry a border and the same padding, so switching pages never
+// shifts the layout — the inactive border is just transparent.
+function desktopLinkClass({ isActive }) {
+  return isActive
+    ? "text-[15px] font-medium py-1.5 px-3 rounded-full border bg-green-soft text-green-dark border-green"
+    : "text-[15px] font-medium py-1.5 px-3 rounded-full border border-transparent text-ink-muted hover:text-ink";
+}
+
+function mobileLinkClass({ isActive }) {
+  return isActive
+    ? "px-4 py-2.5 text-[15px] font-medium text-green-dark bg-green-soft"
+    : "px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface";
+}
+
 export default function AppNav({ pictureVersion }) {
   const [menuOpen, setMenuOpen] = useState(false);
   // Whether the mobile hamburger panel (Discover/Games/Friends/Leaderboard) is open.
@@ -60,30 +79,18 @@ export default function AppNav({ pictureVersion }) {
         {/* Desktop links — hidden below md, where the hamburger panel takes over.
             mr-auto pushes the links to the left and the avatar to the far right. */}
         <nav className="hidden md:flex gap-7 mr-auto">
-          <Link
-            to="/discover"
-            className="text-[15px] text-ink-muted hover:text-ink"
-          >
+          <NavLink to="/discover" className={desktopLinkClass}>
             Discover
-          </Link>
-          <Link
-            to="/games"
-            className="text-[15px] text-ink-muted hover:text-ink"
-          >
+          </NavLink>
+          <NavLink to="/games" className={desktopLinkClass}>
             Games
-          </Link>
-          <Link
-            to="/friends"
-            className="text-[15px] text-ink-muted hover:text-ink"
-          >
+          </NavLink>
+          <NavLink to="/friends" className={desktopLinkClass}>
             Friends
-          </Link>
-          <Link
-            to="/leaderboard"
-            className="text-[15px] text-ink-muted hover:text-ink"
-          >
+          </NavLink>
+          <NavLink to="/leaderboard" className={desktopLinkClass}>
             Leaderboard
-          </Link>
+          </NavLink>
         </nav>
 
         {/* Hamburger toggle — only shown below md. ml-auto pushes it to the far
@@ -103,34 +110,34 @@ export default function AppNav({ pictureVersion }) {
               rest of the page down. */}
           {mobileNavOpen && (
             <nav className="absolute right-0 top-full mt-2 w-48 bg-page border border-border rounded-xl shadow-card py-2 flex flex-col z-20">
-              <Link
+              <NavLink
                 to="/discover"
                 onClick={() => setMobileNavOpen(false)}
-                className="px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface"
+                className={mobileLinkClass}
               >
                 Discover
-              </Link>
-              <Link
+              </NavLink>
+              <NavLink
                 to="/games"
                 onClick={() => setMobileNavOpen(false)}
-                className="px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface"
+                className={mobileLinkClass}
               >
                 Games
-              </Link>
-              <Link
+              </NavLink>
+              <NavLink
                 to="/friends"
                 onClick={() => setMobileNavOpen(false)}
-                className="px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface"
+                className={mobileLinkClass}
               >
                 Friends
-              </Link>
-              <Link
+              </NavLink>
+              <NavLink
                 to="/leaderboard"
                 onClick={() => setMobileNavOpen(false)}
-                className="px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface"
+                className={mobileLinkClass}
               >
                 Leaderboard
-              </Link>
+              </NavLink>
             </nav>
           )}
         </div>
