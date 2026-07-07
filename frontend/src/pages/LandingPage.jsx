@@ -45,7 +45,7 @@ const matchmakingGame = {
 // Illustrative only — fixed ids/photos, not real users. `id` is used as the
 // avatar key; `name` shows in the roster line. The same objects are reused in
 // each round's teams below.
-const you = { id: "you", initials: "JB", color: "#4a90c4", src: "https://randomuser.me/api/portraits/men/75.jpg", name: "Joshua B." };
+const you = { id: "you", initials: "MB", color: "#4a90c4", src: "https://randomuser.me/api/portraits/men/75.jpg", name: "Michael B." };
 const partner = { id: "partner", initials: "MR", color: "#3d8c73", src: mia, name: "Mia R." };
 const timK = { id: "timK", initials: "TK", color: "#c47f3d", src: "https://randomuser.me/api/portraits/men/32.jpg", name: "Tim K." };
 const benK = { id: "benK", initials: "BK", color: "#8a5cc4", src: "https://randomuser.me/api/portraits/men/54.jpg", name: "Ben K." };
@@ -60,25 +60,12 @@ const wonMatch = {
   datetime: "Mon, 6 May · 18:30",
   players: [you, partner, timK, benK],
   wins: 2,
-  losses: 0,
-  eloDelta: 18,
+  losses: 1,
+  eloDelta: 9,
   rounds: [
-    { number: 1, leftScore: 21, rightScore: 14, leftTeam: [you, partner], rightTeam: [timK, benK], eloDelta: 10, result: "win" },
-    { number: 2, leftScore: 21, rightScore: 18, leftTeam: [you, partner], rightTeam: [timK, benK], eloDelta: 8, result: "win" },
-  ],
-};
-
-const lostMatch = {
-  place: "Nymphenburger Park",
-  datetime: "Sat, 3 May · 16:00",
-  players: [you, partner, leaR, claraJ],
-  wins: 1,
-  losses: 2,
-  eloDelta: -12,
-  rounds: [
-    { number: 1, leftScore: 15, rightScore: 21, leftTeam: [you, partner], rightTeam: [leaR, claraJ], eloDelta: -9, result: "loss" },
-    { number: 2, leftScore: 21, rightScore: 17, leftTeam: [you, partner], rightTeam: [leaR, claraJ], eloDelta: 8, result: "win" },
-    { number: 3, leftScore: 19, rightScore: 21, leftTeam: [you, partner], rightTeam: [leaR, claraJ], eloDelta: -11, result: "loss" },
+    { number: 1, leftScore: 23, rightScore: 22, leftTeam: [you, partner], rightTeam: [timK, benK], eloDelta: 10, result: "win" },
+    { number: 2, leftScore: 16, rightScore: 21, leftTeam: [you, partner], rightTeam: [timK, benK], eloDelta: -9, result: "loss" },
+    { number: 3, leftScore: 21, rightScore: 18, leftTeam: [you, partner], rightTeam: [timK, benK], eloDelta: 8, result: "win" },
   ],
 };
 
@@ -125,7 +112,6 @@ export default function LandingPage() {
         <div className="flex flex-col sm:flex-row gap-4">
           {/* expandable={false}: no toggle, rounds always shown (static showcase). */}
           <ResultCard {...wonMatch} expandable={false} />
-          <ResultCard {...lostMatch} expandable={false} />
         </div>
       </Feature>
 
