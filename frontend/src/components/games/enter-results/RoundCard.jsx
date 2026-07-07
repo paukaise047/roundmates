@@ -142,15 +142,23 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             </button>
           )
         ) : (
-          // Host: trash button to remove the round. Hidden when this round can't
-          // be edited (waiting for responses, or already settled).
-          disabled ? null : (
-          <button
-            onClick={onRemove}
-            className="text-ink-muted hover:text-loss cursor-pointer"
-          >
-            <Trash2 size={15} />
-          </button>
+          // Host: trash button while the round can still be edited. Once it's
+          // locked in, show the same status badge a non-host sees instead of
+          // just hiding the trash icon — the host can't change it either way,
+          // so they should be told why (settled vs still waiting on players).
+          disabled ? (
+            phase === 'Confirmed' ? (
+              <span className="text-xs font-semibold text-green-700">✓ Confirmed</span>
+            ) : phase === 'Unresolved' ? (
+              <span className="text-xs font-semibold text-red-700">✗ Unresolved</span>
+            ) : null
+          ) : (
+            <button
+              onClick={onRemove}
+              className="text-ink-muted hover:text-loss cursor-pointer"
+            >
+              <Trash2 size={15} />
+            </button>
           )
         )}
       </div>

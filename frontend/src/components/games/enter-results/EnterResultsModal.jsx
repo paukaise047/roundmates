@@ -388,6 +388,12 @@ export default function EnterResultsModal({
           </div>
         )}
 
+        <p className="text-xs text-ink-muted">
+          {isHost
+            ? "A round only fails to count if at least 2 players dispute it. A disputed round can be corrected once."
+            : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
+        </p>
+
         {rounds.map((round, index) => {
           const error = isHost ? getRoundError(round) : null;
           // Host can only edit drafts and disputed rounds; everything else is
@@ -496,12 +502,6 @@ export default function EnterResultsModal({
             )}
           </div>
         )}
-
-        <p className="text-xs text-ink-muted">
-          {isHost
-            ? "A round only fails to count if at least 2 players dispute it. A disputed round can be corrected once."
-            : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
-        </p>
 
         {/* Reporting behavior (e.g. cheating) is separate from disputing a
             score, so it's available to host and non-host alike, at any point. */}
