@@ -44,9 +44,10 @@ export async function getLastActive(userId) {
   return rounds[0]?.confirmedAt ?? null;
 }
 
-// Returns the user's overall win rate as a whole-number percentage (0-100), or
-// null if they have never played a confirmed round. This is the same win/loss
-// logic used on the profile stats page, but for any user id (not just me).
+// Returns { winRate, gamesPlayed } for a user across all their confirmed rounds.
+// winRate is a whole-number percentage (0-100), or null if they have never played
+// a confirmed round; gamesPlayed is the total confirmed games counted. Same
+// win/loss logic used on the profile stats page, but for any user id (not just me).
 export async function getOverallWinRate(userId) {
   // Same traversal as getRecentRounds, but with no limit (we need every round to
   // get a true overall rate) and we only need each player's id to find the user.
@@ -74,6 +75,10 @@ export async function getOverallWinRate(userId) {
   }
 
   const total = wins + losses;
-  // null (not 0) means "never played", so the UI can show a dash instead of 0%.
-  return total > 0 ? Math.round((wins / total) * 100) : null;
+  // null winRate (not 0) means "never played", so the UI can show a dash instead of 0%.
+  // gamesPlayed is that same total, surfaced so callers don't have to re-traverse the rounds.
+  return {
+    winRate: total > 0 ? Math.round((wins / total) * 100) : null,
+    gamesPlayed: total,
+  };
 }

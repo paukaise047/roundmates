@@ -279,7 +279,7 @@ export async function removeFriend(req, res) {
 
 // GET /api/friends/:userId/games
 // Returns a friend's recent games (last 5), how many games we have both played
-// in, and the friend's overall win rate. Only works if we are friends.
+// in, and the friend's total games played. Only works if we are friends.
 export async function getFriendGames(req, res) {
   try {
     const myId = req.userId;
@@ -295,15 +295,15 @@ export async function getFriendGames(req, res) {
     const games = recent.map((r) => summarizeRound(r, friendId)).filter(Boolean);
     const results = games.map((g) => g.result);
 
-    // The friend's overall win rate across all their games (not just ours).
-    const winRate = await getOverallWinRate(friendId);
+    // The friend's total games played across all their games (not just ours).
+    const { gamesPlayed } = await getOverallWinRate(friendId);
 
     res.status(200).json({
       results,
       lastGameWhen: games[0]?.when ?? null,
       lastGamePlace: games[0]?.place ?? null,
       games,
-      winRate,
+      gamesPlayed,
     });
   } catch (error) {
     res.status(500).json({ message: 'Failed to load friend games', error: error.message });
