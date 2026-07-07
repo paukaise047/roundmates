@@ -5,7 +5,7 @@ import RoundCard from "./RoundCard";
 import ConfirmSubmitModal from "./ConfirmSubmitModal";
 import ReportPlayerModal from "../ReportPlayerModal";
 import { useToast } from "../../../hooks/useToast";
-import { useUser } from "../../../hooks/userHooks";
+import { useUser, useRefreshUser } from "../../../hooks/userHooks";
 import { BACKEND_URL } from "../../../config";
 
 // Popup where the players of a finished game type in the score(s).
@@ -68,6 +68,7 @@ export default function EnterResultsModal({
 }) {
   const showToast = useToast();
   const user = useUser();
+  const refreshUser = useRefreshUser();
   // The list of rounds. We start with a single empty round.
   const [rounds, setRounds] = useState([emptyRound()]);
   // Whether the "Report a player" popup is open.
@@ -121,16 +122,16 @@ export default function EnterResultsModal({
         body: JSON.stringify({ isConfirmed, ...proposal }),
       });
       if (!res.ok) throw new Error("Failed");
-      const updated = await fetch(
-        `${BACKEND_URL}/games/${gameId}/rounds`,
-        { credentials: "include" },
-      );
+      const updated = await fetch(`${BACKEND_URL}/games/${gameId}/rounds`, {
+        credentials: "include",
+      });
       if (updated.ok) {
         const data = await updated.json();
         if (data.length > 0) {
           setRounds(data.map(mapApiRound));
         }
       }
+      refreshUser();
     } catch {
       alert("Could not update this round. Please try again.");
     }
@@ -189,7 +190,8 @@ export default function EnterResultsModal({
   // Host has submitted once any round has left the Draft phase. A round the host
   // may still edit is a Draft, a Disputed round (being corrected), or a brand-new
   // unsaved round.
-  const hostSubmitted = isHost && rounds.some((r) => r.phase && r.phase !== "Draft");
+  const hostSubmitted =
+    isHost && rounds.some((r) => r.phase && r.phase !== "Draft");
   function hostCanEditRound(round) {
     return !round.id || round.phase === "Draft" || round.phase === "Disputed";
   }
@@ -199,7 +201,7 @@ export default function EnterResultsModal({
   function isRoundValid(round) {
     const a = Number(round.scoreA);
     const b = Number(round.scoreB);
-    if (round.scoreA === '' || round.scoreB === '') return false;
+    if (round.scoreA === "" || round.scoreB === "") return false;
     if (a < 0 || b < 0) return false;
     if (a === b) return false;
     const maxScore = Math.max(a, b);
@@ -211,7 +213,8 @@ export default function EnterResultsModal({
 
   // All players must be selected and all scores must follow Spikeball rules.
   const allRoundsValid = rounds.every((round) => {
-    const playersChosen = round.aPlayer1 && round.aPlayer2 && round.bPlayer1 && round.bPlayer2;
+    const playersChosen =
+      round.aPlayer1 && round.aPlayer2 && round.bPlayer1 && round.bPlayer2;
     return playersChosen && isRoundValid(round);
   });
 
@@ -219,36 +222,41 @@ export default function EnterResultsModal({
   function getRoundError(round) {
     const a = Number(round.scoreA);
     const b = Number(round.scoreB);
-    if (round.scoreA === '' || round.scoreB === '') return null;
+    if (round.scoreA === "" || round.scoreB === "") return null;
     if (a === 0 && b === 0) return null;
-    if (a < 0 || b < 0) return 'Scores cannot be negative.';
-    if (a === b) return 'Scores cannot be tied.';
+    if (a < 0 || b < 0) return "Scores cannot be negative.";
+    if (a === b) return "Scores cannot be tied.";
     const maxScore = Math.max(a, b);
     const minScore = Math.min(a, b);
-    if (maxScore < 21) return 'At least one team must reach 21.';
-    if (maxScore === 21 && minScore > 19) return 'At 21 the gap must be at least 2.';
-    if (maxScore > 21 && (maxScore - minScore) !== 2) return 'Above 21 the gap must be exactly 2.';
+    if (maxScore < 21) return "At least one team must reach 21.";
+    if (maxScore === 21 && minScore > 19)
+      return "At 21 the gap must be at least 2.";
+    if (maxScore > 21 && maxScore - minScore !== 2)
+      return "Above 21 the gap must be exactly 2.";
     return null;
   }
 
   // Waiting: a review window (first or second) is open, so the host can't edit.
   const hostIsWaiting =
-    isHost &&
-    rounds.some((r) => r.phase === "Review" || r.phase === "Recheck");
+    isHost && rounds.some((r) => r.phase === "Review" || r.phase === "Recheck");
 
   // Correcting: the window has closed and there is something to fix (disputed
   // rounds or a reported missing round). Only shown AFTER the window closes.
   // !loadingRounds guards against the flash: missingRoundReported arrives as a
   // prop before the round data (with its phases) has finished loading.
-  const hostCorrecting = isHost && !loadingRounds && !hostIsWaiting && (
-    rounds.some((r) => r.phase === "Disputed") || missingRoundReported
-  );
+  const hostCorrecting =
+    isHost &&
+    !loadingRounds &&
+    !hostIsWaiting &&
+    (rounds.some((r) => r.phase === "Disputed") || missingRoundReported);
 
   // Non-host sees this banner while the host is still drafting: either no rounds
   // exist yet (!r.id = default empty round) or every round is still a Draft.
   // loadingRounds guards against the flash: don't show it while fetching.
   const hostIsEditing =
-    !isHost && !loadingRounds && rounds.every((r) => !r.id || r.phase === "Draft");
+    !isHost &&
+    !loadingRounds &&
+    rounds.every((r) => !r.id || r.phase === "Draft");
 
   // Non-host, second (final) review window: a round in 'Recheck' has already
   // been corrected once. Disputing it again skips a second correction — it
@@ -280,7 +288,9 @@ export default function EnterResultsModal({
             disabled={!!saving}
             className="text-xs font-semibold py-2 px-4 rounded-full bg-white border border-border text-ink hover:bg-green-soft cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 sm:text-sm sm:py-2 sm:px-5"
           >
-            {saving === "draft" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "draft" && (
+              <Loader2 size={14} className="animate-spin" />
+            )}
             {saving === "draft" ? "Saving…" : "Save draft"}
           </button>
           <button
@@ -288,11 +298,13 @@ export default function EnterResultsModal({
             disabled={!allRoundsValid || !!saving}
             className={`text-xs font-semibold py-2 px-4 rounded-full text-white flex items-center justify-center gap-2 sm:text-sm sm:py-2 sm:px-5 ${
               allRoundsValid && !saving
-                ? 'bg-green-dark hover:opacity-90 cursor-pointer'
-                : 'bg-green-dark/40 cursor-not-allowed'
+                ? "bg-green-dark hover:opacity-90 cursor-pointer"
+                : "bg-green-dark/40 cursor-not-allowed"
             }`}
           >
-            {saving === "submit" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "submit" && (
+              <Loader2 size={14} className="animate-spin" />
+            )}
             {saving === "submit" ? "Submitting…" : "Enter results →"}
           </button>
         </>
@@ -311,11 +323,13 @@ export default function EnterResultsModal({
             disabled={!allRoundsValid || !!saving}
             className={`text-xs font-semibold py-2 px-4 rounded-full text-white flex items-center justify-center gap-2 sm:text-sm sm:py-2 sm:px-5 ${
               allRoundsValid && !saving
-                ? 'bg-green-dark hover:opacity-90 cursor-pointer'
-                : 'bg-green-dark/40 cursor-not-allowed'
+                ? "bg-green-dark hover:opacity-90 cursor-pointer"
+                : "bg-green-dark/40 cursor-not-allowed"
             }`}
           >
-            {saving === "submit" && <Loader2 size={14} className="animate-spin" />}
+            {saving === "submit" && (
+              <Loader2 size={14} className="animate-spin" />
+            )}
             {saving === "submit" ? "Submitting…" : "Re-submit results →"}
           </button>
         </>
@@ -344,9 +358,12 @@ export default function EnterResultsModal({
         {/* Host: waiting for non-hosts to respond. */}
         {hostIsWaiting && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-sm text-amber-700">
-            Your results have been submitted. Players now have 24 hours to review and dispute any rounds. Anything not disputed will be confirmed automatically.
+            Your results have been submitted. Players now have 24 hours to
+            review and dispute any rounds. Anything not disputed will be
+            confirmed automatically.
             <br />
-            Once the review window closes, you'll be able to make corrections or add any missing rounds if needed.
+            Once the review window closes, you'll be able to make corrections or
+            add any missing rounds if needed.
           </div>
         )}
         {/* Host: some rounds were disputed. Correct them, or add a round a player
@@ -355,7 +372,8 @@ export default function EnterResultsModal({
           <>
             {rounds.some((r) => r.phase === "Disputed") && (
               <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
-                Some rounds were disputed. See each player's proposed score below and correct them.
+                Some rounds were disputed. See each player's proposed score
+                below and correct them.
               </div>
             )}
             {missingRoundReported && (
@@ -363,12 +381,18 @@ export default function EnterResultsModal({
                 <p className="font-bold text-amber-800">⚠ A round is missing</p>
                 {missingRoundComment && (
                   <div className="mt-1 flex flex-col gap-1">
-                    {splitMissingRoundComments(missingRoundComment).map((c, i) => (
-                      <p key={i} className="text-amber-900 italic">"{c}"</p>
-                    ))}
+                    {splitMissingRoundComments(missingRoundComment).map(
+                      (c, i) => (
+                        <p key={i} className="text-amber-900 italic">
+                          "{c}"
+                        </p>
+                      ),
+                    )}
                   </div>
                 )}
-                <p className="mt-1 text-amber-700">Add the missing round below and re-submit.</p>
+                <p className="mt-1 text-amber-700">
+                  Add the missing round below and re-submit.
+                </p>
               </div>
             )}
           </>
@@ -384,7 +408,9 @@ export default function EnterResultsModal({
             on its own; it takes at least 2 players disputing the same round. */}
         {inFinalReview && (
           <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
-            ⚠ This is the final review round. If at least 2 players dispute a round, it goes straight to <strong>unresolved</strong> and won't count. The host won't get another chance to fix it.
+            ⚠ This is the final review round. If at least 2 players dispute a
+            round, it goes straight to <strong>unresolved</strong> and won't
+            count. The host won't get another chance to fix it.
           </div>
         )}
 
@@ -435,10 +461,14 @@ export default function EnterResultsModal({
         )}
 
         {/* Non-host: report a missing round while the review window is open. */}
-        {!isHost && !reported && rounds.some((r) => r.phase === "Review") && (
-          showReportForm ? (
+        {!isHost &&
+          !reported &&
+          rounds.some((r) => r.phase === "Review") &&
+          (showReportForm ? (
             <div className="border border-amber-200 rounded-xl p-3 flex flex-col gap-2">
-              <p className="text-[13px] font-semibold text-amber-800">Describe the missing round</p>
+              <p className="text-[13px] font-semibold text-amber-800">
+                Describe the missing round
+              </p>
               <textarea
                 value={reportComment}
                 onChange={(e) => setReportComment(e.target.value)}
@@ -462,7 +492,9 @@ export default function EnterResultsModal({
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           credentials: "include",
-                          body: JSON.stringify({ comment: reportComment.trim() }),
+                          body: JSON.stringify({
+                            comment: reportComment.trim(),
+                          }),
                         },
                       );
                       if (!res.ok) throw new Error();
@@ -485,8 +517,7 @@ export default function EnterResultsModal({
             >
               Report missing round
             </button>
-          )
-        )}
+          ))}
         {!isHost && reported && (
           <div className="text-xs text-amber-700">
             <p>Missing round reported — the host will be notified.</p>
@@ -495,8 +526,12 @@ export default function EnterResultsModal({
                 and may combine more than one player's report. */}
             {(reportComment || missingRoundComment) && (
               <div className="mt-1 flex flex-col gap-1">
-                {splitMissingRoundComments(reportComment || missingRoundComment).map((c, i) => (
-                  <p key={i} className="italic">"{c}"</p>
+                {splitMissingRoundComments(
+                  reportComment || missingRoundComment,
+                ).map((c, i) => (
+                  <p key={i} className="italic">
+                    "{c}"
+                  </p>
                 ))}
               </div>
             )}

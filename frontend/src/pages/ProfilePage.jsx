@@ -6,18 +6,12 @@ import Avatar from "../components/ui/Avatar";
 import EloInfoModal from "../components/profile/EloInfoModal";
 import RecentGameRow from "../components/profile/RecentGameRow";
 import { useUser } from "../hooks/userHooks";
-import { useRefreshUser } from "../hooks/userHooks";
 
 export default function ProfilePage() {
   // The logged-in user's master data comes from the shared UserContext.
   // No need to fetch /api/users/me here — it's already loaded once at the top.
   const user = useUser();
-  const refreshUser = useRefreshUser();
 
-  // Refresh the cached user on every visit so ELO and other fields are current.
-  useEffect(() => {
-    refreshUser();
-  }, []);
   // A user is Pro when they have an active Premium subscription.
   const isPro = user?.isPremium;
   const navigate = useNavigate();
@@ -82,12 +76,9 @@ export default function ProfilePage() {
   useEffect(() => {
     async function loadPremiumStats() {
       try {
-        const response = await fetch(
-          `${BACKEND_URL}/users/me/premium-stats`,
-          {
-            credentials: "include",
-          },
-        );
+        const response = await fetch(`${BACKEND_URL}/users/me/premium-stats`, {
+          credentials: "include",
+        });
         if (!response.ok) {
           throw new Error("Request failed");
         }
@@ -137,9 +128,7 @@ export default function ProfilePage() {
         <div className="-mt-10 mb-4 sm:-mt-12">
           <Avatar
             initials={user ? `${user.firstName[0]}${user.lastName[0]}` : ""}
-            src={
-              user ? `${BACKEND_URL}/users/${user.id}/picture` : undefined
-            }
+            src={user ? `${BACKEND_URL}/users/${user.id}/picture` : undefined}
             size={84}
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -225,7 +214,9 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <h2 className="mt-8 mb-3 text-lg font-semibold sm:mt-10 sm:mb-4">Recent Finished Games</h2>
+        <h2 className="mt-8 mb-3 text-lg font-semibold sm:mt-10 sm:mb-4">
+          Recent Finished Games
+        </h2>
 
         <div className="mb-16 flex w-full max-w-3xl flex-col gap-3">
           {loadingGames ? (
