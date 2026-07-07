@@ -16,6 +16,9 @@ function Footer() {
           <Link to="/contact" className="hover:text-ink">
             Contact
           </Link>
+          <Link to="/faq" className="hover:text-ink">
+            FAQ
+          </Link>
         </nav>
       </div>
     </footer>

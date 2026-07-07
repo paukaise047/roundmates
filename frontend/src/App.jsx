@@ -45,7 +45,6 @@ export default function App() {
                 <Route path="/leaderboard" element={<Leaderboard />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/faq" element={<FAQPage />} />
               </Route>
               <Route element={<SubscriptionLayout />}>
                 <Route
@@ -74,6 +73,7 @@ export default function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/faq" element={<FAQPage />} />
             </Route>
           </Routes>
         </ToastProvider>
