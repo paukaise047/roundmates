@@ -169,7 +169,7 @@ export default function JoinGameModal({
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={onClose}
-              className="text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full border border-border text-ink hover:bg-[#f1f4f3] cursor-pointer whitespace-nowrap"
+              className="text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full border border-border text-ink hover:bg-surface cursor-pointer whitespace-nowrap"
             >
               Cancel
             </button>

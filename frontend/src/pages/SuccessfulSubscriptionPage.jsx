@@ -106,20 +106,6 @@ export default function SuccessfulSubscriptionPage() {
             </p>
           </>
         )}
-
-        {status === "error" && (
-          <>
-            <h1 className="text-2xl font-bold text-loss">
-              We couldn't confirm your subscription
-            </h1>
-            <p className="mt-3 text-ink-muted">
-              Something went wrong. Please try again or contact support.
-            </p>
-            <p className="mt-6 text-sm font-medium text-ink-muted underline">
-              <Link to="/discover">Continue to Discover</Link>
-            </p>
-          </>
-        )}
       </Card>
     </div>
   );

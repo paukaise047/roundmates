@@ -7,7 +7,7 @@ export default function Banner() {
   // hard to express as Tailwind utility classes. The green-dark color is a
   // fallback shown if the image ever fails to load.
   const background = {
-    backgroundColor: '#1d4436',
+    backgroundColor: 'var(--color-green-dark)',
     backgroundImage: `linear-gradient(90deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.1)), url(${heroPhoto})`,
     backgroundSize: 'cover',
     backgroundPosition: 'center',

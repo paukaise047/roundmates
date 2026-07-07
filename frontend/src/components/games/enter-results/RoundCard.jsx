@@ -102,7 +102,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
   return (
     <div className="border border-border rounded-xl overflow-hidden">
       {/* Round header: "Round 1" + trash icon (host) or Confirm/Decline buttons (non-host). */}
-      <div className="flex items-center justify-between bg-[#f8faf9] px-3 py-1.5 sm:px-4">
+      <div className="flex items-center justify-between bg-page px-3 py-1.5 sm:px-4">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold tracking-wide text-ink-muted">
             Round {roundNumber}
@@ -178,7 +178,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
         </div>
 
         <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:gap-3">
-          <p className="shrink-0 text-[13px] font-semibold text-[#d97706] sm:w-16">Team B</p>
+          <p className="shrink-0 text-[13px] font-semibold text-amber-600 sm:w-16">Team B</p>
           <div className="flex-1 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
             <PlayerSelect
               value={round.bPlayer1}
@@ -207,7 +207,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
               onChange={(event) => onChange('scoreA', toDigitsOnly(event.target.value))}
               disabled={readOnly || disabled}
               className={`w-full h-10 rounded-lg text-center text-xl font-bold text-ink outline-none ${
-                readOnly || disabled ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-[#f8faf9]'
+                readOnly || disabled ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-page'
               }`}
             />
             <p className="text-[11px] text-ink-muted text-center mt-1">
@@ -223,7 +223,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
               onChange={(event) => onChange('scoreB', toDigitsOnly(event.target.value))}
               disabled={readOnly || disabled}
               className={`w-full h-10 rounded-lg text-center text-xl font-bold text-ink outline-none ${
-                readOnly || disabled ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-[#f8faf9]'
+                readOnly || disabled ? 'bg-[#f0f0f0] text-ink-muted cursor-not-allowed' : 'bg-page'
               }`}
             />
             <p className="text-[11px] text-ink-muted text-center mt-1">
@@ -264,7 +264,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
                 inputMode="numeric"
                 value={propA}
                 onChange={(e) => setPropA(toDigitsOnly(e.target.value))}
-                className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-[#f8faf9] outline-none"
+                className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-page outline-none"
               />
               <span className="text-ink-muted">–</span>
               <input
@@ -272,7 +272,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
                 inputMode="numeric"
                 value={propB}
                 onChange={(e) => setPropB(toDigitsOnly(e.target.value))}
-                className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-[#f8faf9] outline-none"
+                className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-page outline-none"
               />
             </div>
             {matchesCurrentScore() && (

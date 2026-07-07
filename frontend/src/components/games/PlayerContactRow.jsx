@@ -30,7 +30,7 @@ export default function PlayerContactRow({ player, variant }) {
             </p>
             {/* Amber "Host" badge — only for the player hosting the game. */}
             {player.isHost && (
-              <span className="text-[11px] font-bold py-0.5 px-2 rounded-md bg-amber-100 text-[#854D0E]">
+              <span className="text-[11px] font-bold py-0.5 px-2 rounded-md bg-amber-100 text-amber-800">
                 Host
               </span>
             )}

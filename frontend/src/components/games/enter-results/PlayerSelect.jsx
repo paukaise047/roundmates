@@ -13,7 +13,7 @@ export default function PlayerSelect({ value, onChange, players, tone, disabled 
   const styles =
     tone === 'a'
       ? 'bg-green-soft text-green-dark'
-      : 'bg-[#fff8ed] text-[#d97706]'
+      : 'bg-amber-50 text-amber-600'
 
   return (
     <select

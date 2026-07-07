@@ -56,7 +56,7 @@ export default function DeleteAccountModal({ open, onClose }) {
       title="Delete Account"
       footer={footer}
     >
-      <div className="flex items-start gap-3 rounded-xl bg-[#fdf3f3] border border-loss/30 px-4 py-4">
+      <div className="flex items-start gap-3 rounded-xl bg-loss-soft border border-loss/30 px-4 py-4">
         <AlertTriangle className="w-5 h-5 text-loss shrink-0 mt-0.5" />
         <div className="text-sm text-ink">
           <p className="font-bold">Are you sure you want to leave us?</p>

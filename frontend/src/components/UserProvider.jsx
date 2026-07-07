@@ -11,6 +11,7 @@ export function UserProvider({ children }) {
 
   useEffect(() => {
     async function loadUser() {
+      setLoading(true);
       try {
         const userRes = await fetch(`${BACKEND_URL}/users/me`, {
           credentials: "include",

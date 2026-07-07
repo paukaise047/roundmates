@@ -77,12 +77,13 @@ export default function MyGameCard({
         <div className="flex items-center gap-2 flex-wrap">
           <span
             className={`inline-flex items-center gap-2 text-[13px] font-medium py-1 px-3 rounded-full border-2 ${
-              isLive ? 'bg-white/12 border-white/20 text-white' : 'bg-amber-50 border-[#854D0E]/20 text-ink'
+              isLive ? 'bg-white/12 border-white/20 text-white' : 'bg-amber-50 border-amber-800/20 text-ink'
             }`}
           >
-            {/* Small status dot with time text next to it */}
-            <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-[#6ECFAA]' : 'bg-[#854D0E]'}`} />
-            <span className={isLive ? 'text-[#6ECFAA]' : 'text-[#854D0E]'}>{time}</span>
+            {/* Small status dot with time text next to it. #6ECFAA is a one-off
+                mint accent only used on the dark live card, so it stays a literal. */}
+            <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-[#6ECFAA]' : 'bg-amber-800'}`} />
+            <span className={isLive ? 'text-[#6ECFAA]' : 'text-amber-800'}>{time}</span>
           </span>
 
           {/* Game-type tag: "ELO 950–1250" for ranked games, "Casual" otherwise. */}
@@ -98,7 +99,7 @@ export default function MyGameCard({
           {onShare && openSlots > 0 && (
             <button
               onClick={onShare}
-              className="inline-flex items-center gap-1.5 text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer bg-white border border-[#E0E0E0] text-ink hover:bg-green-soft"
+              className="inline-flex items-center gap-1.5 text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer bg-white border border-border text-ink hover:bg-green-soft"
             >
               <Share size={16} strokeWidth={2.75} />
               Share
@@ -108,8 +109,8 @@ export default function MyGameCard({
             onClick={onAction}
             className={`text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer ${
               isLive
-                ? 'bg-[#FEFCE8] text-[#854D0E] hover:opacity-90'
-                : 'bg-white border border-[#E0E0E0] text-ink hover:bg-green-soft'
+                ? 'bg-amber-50 text-amber-800 hover:opacity-90'
+                : 'bg-white border border-border text-ink hover:bg-green-soft'
             }`}
           >
             {actionLabel}

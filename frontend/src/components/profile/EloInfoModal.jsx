@@ -88,7 +88,7 @@ export default function EloInfoModal({ open, onClose }) {
           </div>
         </div>
 
-        <div className="bg-[#f8faf9] border border-border rounded-xl px-4 py-3">
+        <div className="bg-page border border-border rounded-xl px-4 py-3">
           <p className="font-semibold text-ink mb-2">The math behind it</p>
           <p className="font-mono text-xs text-ink-muted leading-relaxed">
             expected = 1 / (1 + 10^(-ratingGap / 400))

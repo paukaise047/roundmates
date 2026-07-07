@@ -81,17 +81,22 @@ export default function FindPlayers({ onAdd, onCancel }) {
   // Re-run the search whenever the query changes. We skip fetching while it is
   // empty (the recently-played-with list is shown instead), so there is no state
   // update on that path. The `active` flag also drops out-of-order responses.
+  //
+  // Debounce: instead of firing a request on every keystroke, we wait 300 ms
+  // after the last change before searching. setTimeout schedules the fetch;
+  // clearTimeout in the cleanup cancels it if the user types again before the
+  // 300 ms are up, so typing "Helen" sends one request, not five.
   useEffect(() => {
     const term = query.trim()
     if (term === '') return
     let active = true
-    async function run() {
+    const timer = setTimeout(async () => {
       const data = await fetchSearch(term)
       if (active) setResults(data)
-    }
-    run()
+    }, 300)
     return () => {
       active = false
+      clearTimeout(timer)
     }
   }, [query])
 

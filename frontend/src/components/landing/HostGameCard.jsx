@@ -87,7 +87,7 @@ export default function HostGameCard() {
       </div>
 
       {/* Footer: summary on the left, Cancel + Create buttons on the right. */}
-      <div className="flex items-center justify-between px-6 py-3 bg-[#f8faf9] border-t border-border">
+      <div className="flex items-center justify-between px-6 py-3 bg-page border-t border-border">
         <p className="text-xs text-ink-muted">4 players · 1 slot is yours</p>
         <div className="flex items-center gap-2.5">
           <span className="text-sm font-semibold py-2 px-5 rounded-full border border-border text-ink">

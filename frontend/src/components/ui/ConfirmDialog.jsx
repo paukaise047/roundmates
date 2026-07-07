@@ -36,7 +36,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="text-sm font-semibold py-2.5 px-5 rounded-full border border-border text-ink hover:bg-[#f1f4f3] cursor-pointer"
+            className="text-sm font-semibold py-2.5 px-5 rounded-full border border-border text-ink hover:bg-surface cursor-pointer"
           >
             {cancelLabel}
           </button>

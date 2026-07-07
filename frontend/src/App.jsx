@@ -65,14 +65,11 @@ export default function App() {
             <Route element={<PublicRouteOnly />}>
               <Route element={<SignUpLayout />}>
                 <Route path="/login" element={<LoginPage />} />
-                <Route path="/create-account" element={<CreateAccountPage />} />
-                <Route
-                  path="/forgot-password"
-                  element={<ForgotPasswordPage />}
-                />
               </Route>
+              <Route path="/create-account" element={<CreateAccountPage />} />
             </Route>
             <Route element={<SignUpLayout />}>
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/terms" element={<TermsAndServicesPage />} />
               <Route path="/about" element={<AboutPage />} />

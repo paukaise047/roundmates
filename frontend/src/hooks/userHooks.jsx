@@ -2,7 +2,6 @@ import { createContext, useContext } from "react";
 
 export const UserContext = createContext({
   user: null,
-  subsscription: null,
   refreshUser: () => {},
 });
 // Hook for components to read the user. Returns the user object or null.

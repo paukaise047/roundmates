@@ -44,7 +44,7 @@ export default function Modal({ open, onClose, category, title, subtitle, footer
 
         {/* Footer: grey bar with action buttons */}
         {footer && (
-          <div className="px-4 py-3 bg-[#f8faf9] border-t border-border rounded-b-2xl text-sm sm:px-7 sm:py-4 sm:text-base">
+          <div className="px-4 py-3 bg-page border-t border-border rounded-b-2xl text-sm sm:px-7 sm:py-4 sm:text-base">
             {footer}
           </div>
         )}
