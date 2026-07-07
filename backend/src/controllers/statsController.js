@@ -58,16 +58,6 @@ export async function getMyStats(req, res) {
 // everyone else. The id again comes from req.userId (set by requireAuth).
 export async function getMyPremiumStats(req, res) {
   try {
-    // "Global Rank" = where this user stands among all players, by ELO.
-    // Load our own ELO, then count how many players rank higher.
-    // My rank = playersAbove + 1, expressed as "Top X%".
-    const me = await User.findById(req.userId).select("elo");
-    const totalPlayers = await User.countDocuments();
-    const playersAbove = await User.countDocuments({ elo: { $gt: me.elo } });
-    const globalRankPercent = Math.round(
-      ((playersAbove + 1) / totalPlayers) * 100,
-    );
-
     // ── Win rate & win streak ──
     // Load all confirmed rounds where the user played, together with the game
     // session (to read gameType) and the teams and their players (to figure
@@ -118,6 +108,20 @@ export async function getMyPremiumStats(req, res) {
     const totalRounds = wins + losses;
     const winRate =
       totalRounds > 0 ? Math.round((wins / totalRounds) * 100) : null;
+
+    // "Global Rank" = where this user stands among all players, by ELO.
+    // Only meaningful once they've actually finished an Elo round — everyone
+    // who hasn't played yet sits at the same default 1000 ELO, so ranking them
+    // would just reflect how many other unranked accounts happen to exist,
+    // not any real standing. Load our own ELO, then count how many players
+    // rank higher. My rank = playersAbove + 1, expressed as "Top X%".
+    let globalRankPercent = null;
+    if (totalRounds > 0) {
+      const me = await User.findById(req.userId).select("elo");
+      const totalPlayers = await User.countDocuments();
+      const playersAbove = await User.countDocuments({ elo: { $gt: me.elo } });
+      globalRankPercent = Math.round(((playersAbove + 1) / totalPlayers) * 100);
+    }
 
     // ── ELO this month ──
     const now = new Date();
