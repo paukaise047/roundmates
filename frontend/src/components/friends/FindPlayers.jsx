@@ -199,7 +199,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
       </p>
 
       {searching ? (
-        <ul>
+        <ul className="max-h-80 overflow-y-auto">
           {results.length === 0 ? (
             <li className="px-5 py-3 text-sm text-ink-muted">No players found.</li>
           ) : (
@@ -228,7 +228,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
           )}
         </ul>
       ) : (
-        <ul>
+        <ul className="max-h-80 overflow-y-auto">
           {recentPlayers.length === 0 ? (
             <li className="px-5 py-3 text-sm text-ink-muted">No one to show yet.</li>
           ) : (

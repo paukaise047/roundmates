@@ -18,8 +18,11 @@ function expectedScore(ratingGap) {
 }
 
 // A few example rating gaps, from "big underdog" to "big favorite", used to
-// draw the chart below. gap = your rating minus your opponent's.
-const exampleGaps = [-400, -200, 0, 200, 400];
+// draw the chart below. gap = your rating minus your opponent's. The range is
+// capped at ±200 because ELO games only match players within ±100 of the host
+// (see gameController), so the two teams' average ratings can differ by 200 at
+// most — a bigger gap can never happen in a real game.
+const exampleGaps = [-200, -100, 0, 100, 200];
 
 export default function EloInfoModal({ open, onClose }) {
   return (
