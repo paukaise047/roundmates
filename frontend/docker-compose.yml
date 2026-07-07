@@ -34,7 +34,9 @@ services:
     image: stripe/stripe-cli:latest
     # Forward incoming Stripe webhook events to the backend container. On the
     # compose network the backend is reachable by its service name, "backend".
-    # --api-key is the same TEST secret key that is in the backend's src/config.js.
+    # --api-key is the SAME test key as Backend/src/config.js (the canonical
+    # copy). If you change it there, change it here too — and re-derive the
+    # webhook secret (see the comment on STRIPE_WEBHOOK_SECRET in that file).
     command:
       - listen
       - --api-key
