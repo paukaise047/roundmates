@@ -58,3 +58,11 @@ export function formatDistance(km) {
   // Otherwise one decimal place, e.g. 3.24 → "3.2 km away".
   return `${km.toFixed(1)} km away`
 }
+
+// Build a Google Maps URL that opens centered on a spot's coordinates with a
+// pin dropped there. `api=1` is Google's documented, key-free URL format, so
+// this needs no API key or SDK. Opens the Google Maps app on mobile, the
+// website on desktop.
+export function googleMapsUrl({ latitude, longitude }) {
+  return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
+}

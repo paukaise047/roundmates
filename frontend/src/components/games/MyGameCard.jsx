@@ -4,10 +4,10 @@ import { useState } from 'react'
 import Map, { NavigationControl } from 'react-map-gl/mapbox'
 // The map's own stylesheet — without it the tiles render broken.
 import 'mapbox-gl/dist/mapbox-gl.css'
-import { ChevronDown, ChevronUp, MapPin, Share } from 'lucide-react'
+import { ChevronDown, ChevronUp, MapPin, Share, ExternalLink } from 'lucide-react'
 import PlayerSlot from './PlayerSlot'
 import PlayerContactRow from './PlayerContactRow'
-import { formatDistance } from '../../lib/location'
+import { formatDistance, googleMapsUrl } from '../../lib/location'
 import { MAPBOX_TOKEN } from '../../config'
 
 // Roundnet is played 2 vs 2, so a game holds 4 players.
@@ -244,12 +244,34 @@ export default function MyGameCard({
                 <MapPin size={32} className={isLive ? 'text-white/60' : 'text-green-dark'} />
               </div>
             )}
-            <p className={`text-base font-semibold mt-3 ${isLive ? 'text-white' : 'text-ink'}`}>
-              {spot.name}
-            </p>
-            <p className={`text-sm ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>
-              {spot.address}
-            </p>
+            {/* Spot name + address on the left, an "Open in Google Maps" link on
+                the right. items-end lines the button up with the bottom of the
+                address; the link only shows when we actually have coordinates. */}
+            <div className="flex items-end justify-between gap-3 mt-3">
+              <div>
+                <p className={`text-base font-semibold ${isLive ? 'text-white' : 'text-ink'}`}>
+                  {spot.name}
+                </p>
+                <p className={`text-sm ${isLive ? 'text-white/60' : 'text-ink-muted'}`}>
+                  {spot.address}
+                </p>
+              </div>
+              {hasCoords && (
+                <a
+                  href={googleMapsUrl(spot)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`shrink-0 inline-flex items-center gap-1.5 text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer ${
+                    isLive
+                      ? 'bg-white/12 border border-white/20 text-white hover:bg-white/20'
+                      : 'bg-white border border-border text-ink hover:bg-green-soft'
+                  }`}
+                >
+                  <ExternalLink size={16} strokeWidth={2.75} />
+                  Open in Google Maps
+                </a>
+              )}
+            </div>
           </div>
         </div>
       )}
