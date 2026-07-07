@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import heroPhoto from '../../assets/hero.png'
+import { Link } from "react-router-dom";
+import heroPhoto from "../../assets/hero.png";
 
 export default function Banner() {
   // Background photo with a dark gradient layered on top so the white text stays
@@ -7,15 +7,15 @@ export default function Banner() {
   // hard to express as Tailwind utility classes. The green-dark color is a
   // fallback shown if the image ever fails to load.
   const background = {
-    backgroundColor: 'var(--color-green-dark)',
+    backgroundColor: "var(--color-green-dark)",
     backgroundImage: `linear-gradient(90deg, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.1)), url(${heroPhoto})`,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    backgroundRepeat: 'no-repeat',
-  }
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
+  };
 
   return (
-    <section className="h-[400px] flex items-center text-white" style={background}>
+    <section className="h-100 flex items-center text-white" style={background}>
       <div className="max-w-content w-full mx-auto px-6">
         <h1 className="text-4xl sm:text-[52px] font-bold leading-[1.08] tracking-[-1px] mb-4">
           a great game
@@ -41,5 +41,5 @@ export default function Banner() {
         </div>
       </div>
     </section>
-  )
+  );
 }

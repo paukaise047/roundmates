@@ -14,7 +14,7 @@ function SkeletonRow() {
     <div className="bg-card border border-border rounded-card shadow-card px-5 py-4 flex items-center gap-4 sm:gap-6 animate-pulse">
       <div className="w-9 h-9 rounded-full bg-surface" />
       <div className="w-12 h-12 rounded-full bg-surface" />
-      <div className="h-4 bg-surface rounded flex-1 max-w-[180px]" />
+      <div className="h-4 bg-surface rounded flex-1 max-w-45" />
       <div className="h-8 w-12 bg-surface rounded" />
     </div>
   );
@@ -102,7 +102,8 @@ export default function Leaderboard() {
   // The friends-only-me case shows a nudge card instead of rows, so there is no
   // row to scroll to; "Find me" only makes sense when actual rows are rendered.
   const showNudge = scope === "friends" && leaders && leaders.length <= 1;
-  const canFindMe = !loading && me && leaders && leaders.length > 0 && !showNudge;
+  const canFindMe =
+    !loading && me && leaders && leaders.length > 0 && !showNudge;
 
   // Pill styles reused from the friends toolbar.
   const activePill = "bg-green-soft text-green-dark border border-green";
@@ -193,7 +194,9 @@ export default function Leaderboard() {
                 <div className="relative">
                   {/* Blur + block clicks on the row when the user is not Pro. */}
                   <div
-                    className={!isPro ? "blur-sm select-none pointer-events-none" : ""}
+                    className={
+                      !isPro ? "blur-sm select-none pointer-events-none" : ""
+                    }
                   >
                     <LeaderboardRow entry={meRow} rank={meRow.rank} isMe />
                   </div>

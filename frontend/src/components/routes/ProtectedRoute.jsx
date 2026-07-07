@@ -6,7 +6,7 @@ export default function ProtectedRoute() {
   const loading = useUserLoading();
 
   // while loading do nothing
-  if (loading) return null;
+  if (loading && !user) return null;
 
   // replace history entry so back doesn't return to protected page.
   if (!user) return <Navigate to="/login" replace />;
