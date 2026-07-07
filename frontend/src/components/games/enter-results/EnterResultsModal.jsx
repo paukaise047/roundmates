@@ -14,6 +14,14 @@ import { BACKEND_URL } from "../../../config";
 // RoundCard to display. `players` is the list of the game's players so the
 // dropdowns can show real names; `open`/`onClose` control the shared Modal.
 
+// Different non-hosts can each report a (possibly different) missing round;
+// the backend appends their comments together separated by "\n---\n" instead
+// of overwriting (see reportMissingRound). Split them back apart so each one
+// shows as its own line instead of one run-together paragraph.
+function splitMissingRoundComments(comment) {
+  return comment.split("\n---\n");
+}
+
 // One fresh, empty round. Each round = who played on each team + the score.
 function emptyRound() {
   return {
@@ -354,7 +362,11 @@ export default function EnterResultsModal({
               <div className="bg-amber-50 border-2 border-amber-400 rounded-lg px-4 py-3 text-sm">
                 <p className="font-bold text-amber-800">⚠ A round is missing</p>
                 {missingRoundComment && (
-                  <p className="mt-1 text-amber-900 italic">"{missingRoundComment}"</p>
+                  <div className="mt-1 flex flex-col gap-1">
+                    {splitMissingRoundComments(missingRoundComment).map((c, i) => (
+                      <p key={i} className="text-amber-900 italic">"{c}"</p>
+                    ))}
+                  </div>
                 )}
                 <p className="mt-1 text-amber-700">Add the missing round below and re-submit.</p>
               </div>
@@ -473,9 +485,14 @@ export default function EnterResultsModal({
           <div className="text-xs text-amber-700">
             <p>Missing round reported — the host will be notified.</p>
             {/* reportComment is what was just typed this session; missingRoundComment
-                is the persisted value from the backend (used after reopening the modal). */}
+                is the persisted value from the backend (used after reopening the modal),
+                and may combine more than one player's report. */}
             {(reportComment || missingRoundComment) && (
-              <p className="mt-1 italic">"{reportComment || missingRoundComment}"</p>
+              <div className="mt-1 flex flex-col gap-1">
+                {splitMissingRoundComments(reportComment || missingRoundComment).map((c, i) => (
+                  <p key={i} className="italic">"{c}"</p>
+                ))}
+              </div>
             )}
           </div>
         )}
