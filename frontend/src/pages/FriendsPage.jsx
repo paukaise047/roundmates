@@ -142,23 +142,36 @@ export default function FriendsPage() {
   // --- Actions --------------------------------------------------------------
 
   async function acceptRequest(request) {
-    await fetch(
-      `${BACKEND_URL}/friends/requests/${request.requestId}/accept`,
-      {
-        method: "POST",
-        credentials: "include",
-      },
-    );
-    // Refresh both lists: the request leaves, a new friend appears.
-    await Promise.all([loadFriends(sort), loadRequests()]);
+    try {
+      const res = await fetch(
+        `${BACKEND_URL}/friends/requests/${request.requestId}/accept`,
+        {
+          method: "POST",
+          credentials: "include",
+        },
+      );
+      if (!res.ok) throw new Error("Request failed");
+      // Refresh both lists: the request leaves, a new friend appears.
+      await Promise.all([loadFriends(sort), loadRequests()]);
+    } catch {
+      showToast("Could not accept the request. Please try again.", false);
+    }
   }
 
   async function declineRequest(request) {
-    await fetch(`${BACKEND_URL}/friends/requests/${request.requestId}`, {
-      method: "DELETE",
-      credentials: "include",
-    });
-    await loadRequests();
+    try {
+      const res = await fetch(
+        `${BACKEND_URL}/friends/requests/${request.requestId}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        },
+      );
+      if (!res.ok) throw new Error("Request failed");
+      await loadRequests();
+    } catch {
+      showToast("Could not decline the request. Please try again.", false);
+    }
   }
 
   // Actually remove the friend the user confirmed. Removing can't be undone from

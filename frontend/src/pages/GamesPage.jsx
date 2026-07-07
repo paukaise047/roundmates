@@ -266,12 +266,17 @@ export default function GamesPage() {
   async function confirmLeaveGame() {
     const game = gameToLeave;
     setGameToLeave(null); // close the dialog right away
-    await fetch(`${BACKEND_URL}/games/${game.id}/leave`, {
-      method: "POST",
-      credentials: "include", // session cookie tells the backend who is leaving
-    });
-    // Reload so the game we just left disappears from the list.
-    await loadGames();
+    try {
+      const res = await fetch(`${BACKEND_URL}/games/${game.id}/leave`, {
+        method: "POST",
+        credentials: "include", // session cookie tells the backend who is leaving
+      });
+      if (!res.ok) throw new Error("Request failed");
+      // Reload so the game we just left disappears from the list.
+      await loadGames();
+    } catch {
+      showToast("Could not leave the game. Please try again.", false);
+    }
   }
 
   // Ask the browser where the user is, once, so we can show how far each game's

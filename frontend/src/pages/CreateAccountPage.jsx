@@ -86,8 +86,10 @@ export default function CreateAccountPage() {
       refreshUser();
       navigate("/choose-subscription", { replace: true });
       return;
-    } catch (error) {
-      console.log({ message: error });
+    } catch {
+      // fetch only throws on a network-level failure (backend down, offline),
+      // not on a 4xx/5xx — those are handled by the !rep.ok check above.
+      showToast("Could not reach the server. Please try again.", false);
     }
   }
 
