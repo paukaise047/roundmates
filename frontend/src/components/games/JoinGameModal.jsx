@@ -5,8 +5,9 @@ import { Link, useNavigate } from "react-router-dom";
 import Map, { NavigationControl } from "react-map-gl/mapbox";
 // The map's own stylesheet — without it the tiles render broken.
 import "mapbox-gl/dist/mapbox-gl.css";
-import { Calendar, Clock, MapPin } from "lucide-react";
+import { Calendar, Clock, MapPin, ExternalLink } from "lucide-react";
 import { BACKEND_URL, MAPBOX_TOKEN } from "../../config";
+import { googleMapsUrl } from "../../lib/location";
 import { initials, avatarColor } from "../../lib/games";
 import { useToast } from "../../hooks/useToast";
 import { useUser } from "../../hooks/userHooks";
@@ -245,7 +246,26 @@ export default function JoinGameModal({
 
         <div>
           <label className="block text-sm font-bold mb-2">Location</label>
-          <InfoField icon={MapPin}>{game.spot?.name}</InfoField>
+          {/* Location field on the left, an "Open in Google Maps" link on the
+              right of the SAME row. flex-1 + min-w-0 lets the field shrink so the
+              button fits; items-stretch makes the button match the field height.
+              The link only shows when the spot has coordinates. */}
+          <div className="flex items-stretch gap-2">
+            <div className="flex-1 min-w-0">
+              <InfoField icon={MapPin}>{game.spot?.name}</InfoField>
+            </div>
+            {hasCoords && (
+              <a
+                href={googleMapsUrl(game.spot)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-border px-3.5 text-sm font-bold text-ink hover:bg-green-soft cursor-pointer"
+              >
+                <ExternalLink size={16} strokeWidth={2.75} />
+                Maps
+              </a>
+            )}
+          </div>
         </div>
 
         {/* Map centered on the spot. The user can zoom with the buttons but can't

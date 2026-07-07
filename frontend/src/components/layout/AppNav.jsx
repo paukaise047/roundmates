@@ -13,14 +13,14 @@ import { BACKEND_URL } from "../../config";
 // us whether its route is the current page (via the `isActive` flag), which we
 // use to highlight the link for the page we're on.
 // NavLink calls these with { isActive } — true when the link's route is the
-// current page. The active page's link becomes a green pill, matching the
-// active filter pills on the Discover page (bg-green-soft / green border).
+// current page. The active page's link becomes a green-soft pill with dark
+// green text, while inactive links stay muted with no background.
 // Both states carry a border and the same padding, so switching pages never
 // shifts the layout — the inactive border is just transparent.
 function desktopLinkClass({ isActive }) {
   return isActive
-    ? "text-[15px] font-medium py-1.5 px-3 rounded-full border bg-green-soft text-green-dark border-green"
-    : "text-[15px] font-medium py-1.5 px-3 rounded-full border border-transparent text-ink-muted hover:text-ink";
+    ? "text-[15px] font-medium py-1.5 px-3 rounded-xl border border-transparent bg-green-soft text-green-dark"
+    : "text-[15px] font-medium py-1.5 px-3 rounded-xl border border-transparent text-ink-muted hover:text-ink";
 }
 
 function mobileLinkClass({ isActive }) {
