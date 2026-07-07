@@ -155,11 +155,12 @@ export default function HostGameModal({
         <div className="flex items-center justify-between">
           {/* Left: summary text about the game being created. */}
           <p className="text-sm text-ink-muted">4 players · 1 slot is yours</p>
-          {/* Right: cancel (ghost) + create (dark green pill) buttons. */}
-          <div className="flex items-center gap-3">
+          {/* Right: cancel (ghost) + create (dark green pill) buttons. shrink-0
+              keeps them at full size so the summary text on the left wraps first. */}
+          <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={onClose}
-              className="text-sm font-semibold py-2.5 px-6 rounded-full border border-border text-ink hover:bg-[#f1f4f3] cursor-pointer"
+              className="text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full border border-border text-ink hover:bg-[#f1f4f3] cursor-pointer whitespace-nowrap"
             >
               Cancel
             </button>
@@ -176,13 +177,15 @@ export default function HostGameModal({
               <button
                 onClick={handleSubmit}
                 disabled={!canSubmit}
-                className={`text-sm font-semibold py-2.5 px-6 rounded-full ${
+                className={`text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full whitespace-nowrap ${
                   canSubmit
                     ? "bg-green-dark text-white hover:opacity-90 cursor-pointer"
                     : "bg-border text-ink-muted pointer-events-none"
                 }`}
               >
-                Create game →
+                {/* "Create" on phones, "Create game" from sm up — keeps the pill
+                    on one line at narrow widths. */}
+                Create<span className="hidden sm:inline"> game</span> →
               </button>
             </span>
           </div>
@@ -192,7 +195,7 @@ export default function HostGameModal({
       <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
         <div>
           <label className="block text-sm font-bold mb-2">When</label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="relative">
               <Calendar className={iconClasses} size={20} />
               {/* Date-only picker. selected/onChange bind it to our `date` state;

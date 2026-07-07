@@ -122,7 +122,7 @@ export default function LandingPage() {
         title={"Track your progress.\nProve your skill."}
         description="When hosting or joining a game, choose between Casual and ELO mode. ELO tracks your skill level. Every ELO match updates your rating automatically. Win against stronger players and climb faster."
       >
-        <div className="flex gap-4">
+        <div className="flex flex-col sm:flex-row gap-4">
           {/* expandable={false}: no toggle, rounds always shown (static showcase). */}
           <ResultCard {...wonMatch} expandable={false} />
           <ResultCard {...lostMatch} expandable={false} />

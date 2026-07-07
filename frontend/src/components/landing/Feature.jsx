@@ -10,7 +10,7 @@ export default function Feature({ eyebrow, title, description, reverse = false, 
   // `band` wraps the content in a faint rounded box. It sits on the centered
   // content row, so the box only spans that width (white gutters on each side)
   // instead of filling the whole screen.
-  const boxStyle = band ? 'bg-surface rounded-3xl p-8 md:p-12' : ''
+  const boxStyle = band ? 'bg-surface rounded-3xl p-5 sm:p-8 md:p-12' : ''
 
   return (
     <section className="py-16">
@@ -25,14 +25,14 @@ export default function Feature({ eyebrow, title, description, reverse = false, 
               {eyebrow}
             </span>
             {/* whitespace-pre-line keeps the "\n" in the title as a real line break. */}
-            <h2 className="whitespace-pre-line text-[40px] font-bold leading-[1.1] tracking-[-1px] mt-4">
+            <h2 className="whitespace-pre-line text-3xl sm:text-[40px] font-bold leading-[1.1] tracking-[-1px] mt-4">
               {title}
             </h2>
             <p className="text-[17px] text-ink-muted mt-4 max-w-md">{description}</p>
           </div>
 
           {/* Visual panel: faint grid on a soft-green background, card centered inside. */}
-          <div className="flex-1 bg-green-soft bg-grid rounded-2xl p-10 flex justify-center">
+          <div className="flex-1 bg-green-soft bg-grid rounded-2xl p-4 sm:p-10 flex justify-center">
             {children}
           </div>
         </div>

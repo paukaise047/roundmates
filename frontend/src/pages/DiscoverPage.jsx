@@ -366,59 +366,66 @@ export default function DiscoverPage() {
     (key) => filters[key] !== DEFAULT_FILTERS[key],
   );
 
+  // How many filters are set away from their default — shown as a badge on the
+  // mobile "Filters" button so the user can see filters are active while the
+  // popup is closed.
+  const activeFilterCount = Object.keys(DEFAULT_FILTERS).filter(
+    (key) => filters[key] !== DEFAULT_FILTERS[key],
+  ).length;
+
   return (
-    <div className="px-8 py-8">
-      {/* Header: title + result count on the left, "Host a game" on the right. */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold">Open games</h1>
-          <p className="text-ink-muted mt-1">
-            {visibleGames.length} games found near you
-          </p>
-        </div>
-        {/* Host button + a limit line right under it. We show the limit as
-            visible text (not a hover title) because a disabled button never
-            fires hover events, so a tooltip would be unreachable. */}
-        <div className="flex flex-col items-end gap-1">
+    <div className="px-4 sm:px-8 py-6 sm:py-8">
+      {/* Header: title + result count on the left, a compact "Host" button on
+          the right (same row at every width). The button reads "+ Host" on
+          phones and "+ Host a game" from sm up. */}
+      <div>
+        <div className="flex justify-between items-start gap-3">
+          <div>
+            <h1 className="text-3xl font-bold">Open games</h1>
+            <p className="text-ink-muted mt-1">
+              {visibleGames.length} games found near you
+            </p>
+          </div>
+          {/* shrink-0 so the button never gets squeezed on a narrow screen. */}
           <button
             onClick={() => setIsModalOpen(true)}
             disabled={!eligibility?.canHost}
-            className="bg-green-dark text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="shrink-0 bg-green-dark text-white text-sm font-semibold py-2 px-3 sm:px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            + Host a game
+            + Host<span className="hidden sm:inline"> a game</span>
           </button>
-          {/* Host-abuse suspension takes priority and shows regardless of
-              isPremium, since it can apply to premium hosts too. */}
-          {eligibility?.reason === "hostBanned" && (
-            <p className="text-xs text-loss">
-              Hosting disabled until{" "}
-              {new Date(eligibility.hostBannedUntil).toLocaleDateString("en-GB")}{" "}
-              - too many of your games ended without submitted results.
-            </p>
-          )}
-          {/* Only free users (isPremium false) see a limit line; premium users
-              host unlimited, so nothing shows for them. */}
-          {eligibility &&
-            eligibility.reason !== "hostBanned" &&
-            !eligibility.isPremium &&
-            (eligibility.canHost ? (
-              <p className="text-xs text-ink-muted">
-                {eligibility.remaining} of {eligibility.limit} free games left
-                this month
-              </p>
-            ) : (
-              <p className="text-xs text-loss">
-                {/* {" "} is a literal space so there's a gap before the link. */}
-                You’ve used all {eligibility.limit} free games this month.{" "}
-                <Link
-                  to="/choose-subscription"
-                  className="font-semibold underline"
-                >
-                  Upgrade to Pro
-                </Link>
-              </p>
-            ))}
         </div>
+        {/* Limit line: full width below the row. We show the limit as visible
+            text (not a hover title) because a disabled button never fires hover
+            events, so a tooltip would be unreachable. */}
+        {/* Host-abuse suspension takes priority and shows regardless of
+            isPremium, since it can apply to premium hosts too. */}
+        {eligibility?.reason === "hostBanned" && (
+          <p className="text-xs text-loss mt-2">
+            Hosting disabled until{" "}
+            {new Date(eligibility.hostBannedUntil).toLocaleDateString("en-GB")}{" "}
+            - too many of your games ended without submitted results.
+          </p>
+        )}
+        {/* Only free users (isPremium false) see a limit line; premium users
+            host unlimited, so nothing shows for them. */}
+        {eligibility &&
+          eligibility.reason !== "hostBanned" &&
+          !eligibility.isPremium &&
+          (eligibility.canHost ? (
+            <p className="text-xs text-ink-muted mt-2">
+              {eligibility.remaining} of {eligibility.limit} free games left
+              this month
+            </p>
+          ) : (
+            <p className="text-xs text-loss mt-2">
+              {/* {" "} is a literal space so there's a gap before the link. */}
+              You’ve used all {eligibility.limit} free games this month.{" "}
+              <Link to="/choose-subscription" className="font-semibold underline">
+                Upgrade to Pro
+              </Link>
+            </p>
+          ))}
       </div>
 
       {/* The same "Host a game" popup the Games page uses. We pass the page's
@@ -449,6 +456,8 @@ export default function DiscoverPage() {
         location={location}
         onLocationChange={handleLocationChange}
         onLocationReset={handleLocationReset}
+        resultCount={visibleGames.length}
+        activeCount={activeFilterCount}
       />
 
       {/* While loading, on error, then either the games grid or empty state. */}

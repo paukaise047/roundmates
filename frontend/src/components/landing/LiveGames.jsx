@@ -211,7 +211,7 @@ function LiveGames() {
       <div className="max-w-content mx-auto px-6">
         <div className="flex items-end justify-between mb-7">
           <div>
-            <h2 className="text-[34px] font-bold tracking-[-0.5px] flex items-center gap-3.5 flex-wrap">
+            <h2 className="text-2xl sm:text-[34px] font-bold tracking-[-0.5px] flex items-center gap-3.5 flex-wrap">
               Games happening in
               {/* The city chip toggles into a text input. Editing shows the input
                   (Enter applies, Escape cancels); otherwise it's a button you click
@@ -226,10 +226,10 @@ function LiveGames() {
                     onChange={(e) => setCityInput(e.target.value)}
                     onKeyDown={handleCityKeyDown}
                     placeholder="City or postal code"
-                    className="text-[26px] text-ink bg-white border border-green-dark py-1.5 px-4 rounded-[10px] focus:outline-none"
+                    className="text-xl sm:text-[26px] text-ink bg-white border border-green-dark py-1.5 px-4 rounded-[10px] focus:outline-none"
                   />
                   {suggestions.length > 0 && (
-                    <ul className="absolute left-0 top-full mt-1 w-80 bg-white border border-border rounded-lg shadow-card z-10 overflow-hidden">
+                    <ul className="absolute left-0 top-full mt-1 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-white border border-border rounded-lg shadow-card z-10 overflow-hidden">
                       {suggestions.map((suggestion, index) => (
                         <li key={suggestion.display + index}>
                           {/* onClick swaps the search to this place. */}
@@ -249,7 +249,7 @@ function LiveGames() {
                 <button
                   type="button"
                   onClick={startEditing}
-                  className="text-[26px] text-white bg-green-dark py-1.5 px-4 rounded-[10px] cursor-pointer"
+                  className="text-xl sm:text-[26px] text-white bg-green-dark py-1.5 px-4 rounded-[10px] cursor-pointer"
                 >
                   {location.label} ✎
                 </button>

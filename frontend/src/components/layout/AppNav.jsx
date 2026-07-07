@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import { Menu, X } from "lucide-react";
 import AvatarDropdown from "./AvatarDropdown";
 import logo from "../../assets/logo.svg";
 import Avatar from "../ui/Avatar";
@@ -11,16 +12,33 @@ import { BACKEND_URL } from "../../config";
 // "Login" button. <Link> navigates without a full page reload.
 export default function AppNav({ pictureVersion }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Whether the mobile hamburger panel (Discover/Games/Friends/Leaderboard) is open.
+  // Only used below the md breakpoint — the desktop row shows the links directly.
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const user = useUser();
 
   // Reference to the dropdown wrapper so we can detect outside clicks
   const dropdownRef = useRef(null);
+  // Same pattern, for the mobile nav panel + its toggle button.
+  const mobileNavRef = useRef(null);
 
   // Close dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Close the mobile nav panel when clicking outside it — same pattern as above.
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (mobileNavRef.current && !mobileNavRef.current.contains(event.target)) {
+        setMobileNavOpen(false);
       }
     }
 
@@ -39,8 +57,9 @@ export default function AppNav({ pictureVersion }) {
           </span>
         </div>
 
-        {/* mr-auto pushes the links to the left and the avatar to the far right. */}
-        <nav className="flex gap-7 mr-auto">
+        {/* Desktop links — hidden below md, where the hamburger panel takes over.
+            mr-auto pushes the links to the left and the avatar to the far right. */}
+        <nav className="hidden md:flex gap-7 mr-auto">
           <Link
             to="/discover"
             className="text-[15px] text-ink-muted hover:text-ink"
@@ -66,6 +85,55 @@ export default function AppNav({ pictureVersion }) {
             Leaderboard
           </Link>
         </nav>
+
+        {/* Hamburger toggle — only shown below md. ml-auto pushes it to the far
+            right (taking over the desktop nav's mr-auto role) since the <nav>
+            above is hidden here. */}
+        <div ref={mobileNavRef} className="md:hidden ml-auto relative">
+          <button
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+            className="p-1 text-ink-muted hover:text-ink cursor-pointer"
+            aria-label="Toggle menu"
+          >
+            {mobileNavOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+
+          {/* Panel with the same 4 links, stacked. Clicking a link navigates and
+              closes the panel; absolute positioning keeps it from pushing the
+              rest of the page down. */}
+          {mobileNavOpen && (
+            <nav className="absolute right-0 top-full mt-2 w-48 bg-page border border-border rounded-xl shadow-card py-2 flex flex-col z-20">
+              <Link
+                to="/discover"
+                onClick={() => setMobileNavOpen(false)}
+                className="px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface"
+              >
+                Discover
+              </Link>
+              <Link
+                to="/games"
+                onClick={() => setMobileNavOpen(false)}
+                className="px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface"
+              >
+                Games
+              </Link>
+              <Link
+                to="/friends"
+                onClick={() => setMobileNavOpen(false)}
+                className="px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface"
+              >
+                Friends
+              </Link>
+              <Link
+                to="/leaderboard"
+                onClick={() => setMobileNavOpen(false)}
+                className="px-4 py-2.5 text-[15px] text-ink-muted hover:text-ink hover:bg-surface"
+              >
+                Leaderboard
+              </Link>
+            </nav>
+          )}
+        </div>
 
         {/* Dropdown anchor: ref for outside-click detection, relative for absolute positioning */}
         <div className="relative -mr-2" ref={dropdownRef}>

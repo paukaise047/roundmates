@@ -65,7 +65,7 @@ export default function MyGameCard({
 
   return (
     <article
-      className={`rounded-2xl overflow-hidden p-7 ${
+      className={`rounded-2xl overflow-hidden p-4 sm:p-7 ${
         isLive
           ? 'bg-green-dark text-white bg-grid-light'
           : 'bg-card text-ink border border-border shadow-card bg-grid'
@@ -161,7 +161,7 @@ export default function MyGameCard({
 
       {/* Expanded: two columns — players & contact on the left, spot on the right. */}
       {expanded && (
-        <div className="grid grid-cols-2 gap-x-12 mt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-6 mt-8">
           {/* Left column: contact list. */}
           <div>
             <p

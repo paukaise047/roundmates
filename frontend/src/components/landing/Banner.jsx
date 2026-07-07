@@ -17,7 +17,7 @@ export default function Banner() {
   return (
     <section className="h-[400px] flex items-center text-white" style={background}>
       <div className="max-w-content w-full mx-auto px-6">
-        <h1 className="text-[52px] font-bold leading-[1.08] tracking-[-1px] mb-4">
+        <h1 className="text-4xl sm:text-[52px] font-bold leading-[1.08] tracking-[-1px] mb-4">
           a great game
           <br />
           always needs <span className="text-mint">four</span>
@@ -25,7 +25,7 @@ export default function Banner() {
         <p className="text-[17px] mb-6 opacity-90">
           Free matchmaking, filter by ELO and have fun.
         </p>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Link
             to="/login"
             className="text-[15px] font-medium py-2.75 px-5 rounded-lg bg-green text-white hover:bg-green-dark"

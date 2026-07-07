@@ -8,7 +8,8 @@ const demoRequests = [
 ]
 
 // The "Friend requests" card. On the landing page it shows the demo data above as a
-// marketing mock (no handlers). The Friends page passes its own `requests` array plus
+// marketing mock (no handlers). The Friends pag
+// e passes its own `requests` array plus
 // onAccept/onDecline. The buttons call those handlers with the request; on the landing
 // page the handlers are undefined, so optional chaining (?.) makes the clicks no-ops.
 // Each request is { requestId?, id?, name, initials, color, src?, subtitle? | mutual? }.
@@ -19,7 +20,7 @@ export default function FriendRequests({ requests = demoRequests, onAccept, onDe
   const interactive = Boolean(onAccept || onDecline)
 
   return (
-    <article className="w-full max-w-sm bg-card border border-border rounded-card shadow-card p-5">
+    <article className="w-full bg-card border border-border rounded-card shadow-card p-5">
       <div className="flex items-center gap-2 mb-4">
         <h3 className="font-semibold">Friend requests</h3>
         <span className="text-xs font-medium text-white bg-green-dark w-5 h-5 inline-flex items-center justify-center rounded-full">
@@ -34,10 +35,10 @@ export default function FriendRequests({ requests = demoRequests, onAccept, onDe
         <ul className="flex flex-col gap-3 max-h-62 overflow-y-auto pr-1">
           {requests.map((request) => (
             <li key={request.requestId ?? request.name} className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <Avatar src={request.src} initials={request.initials} size={40} color={request.color} />
-                <div>
-                  <p className="text-sm font-semibold">{request.name}</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">{request.name}</p>
                   {/* Real requests pass a subtitle ("ELO 1234"); the demo passes mutual. */}
                   <p className="text-[13px] text-ink-muted">
                     {request.subtitle ?? `${request.mutual} mutual`}
