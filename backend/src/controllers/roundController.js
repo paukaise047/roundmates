@@ -453,9 +453,17 @@ export async function reportMissingRound(req, res) {
         .json({ message: "Results are not open for review" });
     }
 
+    // Different players can flag different missing rounds, so append rather
+    // than overwrite — otherwise a second report would silently erase the
+    // first one's comment.
+    const newComment = (comment ?? "").trim();
+    const combinedComment = game.missingRoundComment
+      ? `${game.missingRoundComment}\n---\n${newComment}`
+      : newComment;
+
     await GameSession.findByIdAndUpdate(gameId, {
       missingRoundReported: true,
-      missingRoundComment: comment ?? "",
+      missingRoundComment: combinedComment,
     });
     res.status(201).json({ message: "Missing round reported" });
   } catch (error) {
