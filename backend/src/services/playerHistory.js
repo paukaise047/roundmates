@@ -25,7 +25,7 @@ export async function getRecentRounds(userId, limit) {
 
   // 2. The confirmed rounds those teams played, newest first. $in means "the
   //    round's teams array contains one of these team ids".
-  const rounds = await Round.find({ teams: { $in: teamIds }, status: 'Confirmed' })
+  const rounds = await Round.find({ teams: { $in: teamIds }, phase: 'Confirmed' })
     .populate({ path: 'teams', populate: { path: 'players', select: 'firstName lastName elo' } })
     .populate({ path: 'gameSession', populate: { path: 'spot' } })
     .sort({ confirmedAt: -1 })
@@ -52,7 +52,7 @@ export async function getOverallWinRate(userId) {
   // Same traversal as getRecentRounds, but with no limit (we need every round to
   // get a true overall rate) and we only need each player's id to find the user.
   const teamIds = await Team.find({ players: userId }).distinct('_id');
-  const rounds = await Round.find({ teams: { $in: teamIds }, status: 'Confirmed' })
+  const rounds = await Round.find({ teams: { $in: teamIds }, phase: 'Confirmed' })
     .populate({ path: 'teams', select: 'side players' });
 
   let wins = 0;
