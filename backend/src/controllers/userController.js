@@ -126,7 +126,9 @@ export async function searchUsers(req, res) {
     // Build the database filter step by step. Always exclude myself ($ne).
     const filter = { _id: { $ne: myId } };
 
-    if (q && q.trim()) {
+    // Only treat q as a search term when it is actually a string. If a client
+    // sends ?q[$gt]= the parser makes q an object, and q.trim() would crash.
+    if (typeof q === "string" && q.trim()) {
       // Split the query into words so a full name like "Joshua Eins" matches the
       // first name "Joshua" and the last name "Eins". \s+ splits on any run of
       // whitespace. Each word must appear in the first name, last name, or email,
@@ -149,11 +151,15 @@ export async function searchUsers(req, res) {
       });
     }
 
-    if (minElo || maxElo) {
-      filter.elo = {};
-      if (minElo) filter.elo.$gte = Number(minElo); // $gte = greater than or equal
-      if (maxElo) filter.elo.$lte = Number(maxElo); // $lte = less than or equal
-    }
+    // Convert the bounds to numbers and only keep the ones that are real
+    // numbers. Number(minElo) is NaN when minElo is missing, non-numeric text,
+    // or an injected object like {$gt: ""}, so Number.isNaN filters those out.
+    const min = Number(minElo);
+    const max = Number(maxElo);
+    const eloFilter = {};
+    if (!Number.isNaN(min)) eloFilter.$gte = min; // $gte = greater than or equal
+    if (!Number.isNaN(max)) eloFilter.$lte = max; // $lte = less than or equal
+    if (Object.keys(eloFilter).length > 0) filter.elo = eloFilter;
 
     const users = await User.find(filter)
       .select("firstName lastName elo")

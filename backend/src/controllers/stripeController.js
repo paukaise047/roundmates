@@ -1,10 +1,25 @@
 import User from "../models/User.js";
-import { FRONTEND_URL, stripe } from "../config.js";
+import { FRONTEND_URL, stripe, PREMIUM_PRICE_IDS } from "../config.js";
 
 export async function createCheckoutSession(req, res) {
-  const { priceId } = req.body;
+  const { plan } = req.body;
 
   try {
+    // Resolve the price server-side from our whitelist. The client only picks a
+    // plan name, so it can never choose an arbitrary (e.g. free) price.
+    const priceId = PREMIUM_PRICE_IDS[plan];
+    if (!priceId) {
+      return res.status(400).json({ message: "Unknown subscription plan." });
+    }
+
+    // Guard against a whitelisted price that has been deactivated in Stripe.
+    const price = await stripe.prices.retrieve(priceId);
+    if (!price.active) {
+      return res
+        .status(400)
+        .json({ message: "This subscription plan is no longer available." });
+    }
+
     const user = await User.findOne({ _id: req.userId });
 
     if (!user.stripeCustomerId) {
