@@ -87,6 +87,17 @@ export async function saveRounds(req, res) {
     // Validate players and scores on final submit (not on drafts). We skip rounds
     // we kept (their scores were already accepted).
     if (!isDraft) {
+      // The exact set of this game's participant ids. A round's 4 slots must be
+      // filled with exactly these ids (no strangers, no repeats) — otherwise a
+      // malicious host could hand ELO to (or take it from) an arbitrary user via
+      // eloService.applyDeltaToPlayers.
+      const allParticipations = await GameParticipation.find({
+        gameSession: gameId,
+      }).select("user");
+      const participantIds = new Set(
+        allParticipations.map((p) => p.user.toString()),
+      );
+
       for (const round of rounds) {
         if (keptNumbers.has(round.roundNumber)) continue;
         if (
@@ -107,6 +118,21 @@ export async function saveRounds(req, res) {
             .status(400)
             .json({ message: "Each team must have 2 players." });
         }
+
+        // The 4 ids across both teams must be exactly the game's participants,
+        // each appearing once (Set dedupes, so a shrunk size means a repeat).
+        const roundPlayerIds = [...round.teamA, ...round.teamB];
+        const roundPlayerSet = new Set(roundPlayerIds);
+        const matchesParticipants =
+          roundPlayerSet.size === roundPlayerIds.length &&
+          roundPlayerSet.size === participantIds.size &&
+          [...roundPlayerSet].every((id) => participantIds.has(id));
+        if (!matchesParticipants) {
+          return res.status(400).json({
+            message: "Round players must be exactly this game's participants.",
+          });
+        }
+
         const scoreError = validateSpikeballScore(
           round.scoreTeamA,
           round.scoreTeamB,
@@ -226,6 +252,19 @@ export async function confirmRound(req, res) {
     const round = await Round.findById(roundId);
     if (!round) return res.status(404).json({ message: "Round not found" });
 
+    // Only a non-host participant of this round's game may confirm/dispute it.
+    // The host already submitted the result and responds by correcting it via
+    // saveRounds, not through this endpoint.
+    const participation = await GameParticipation.findOne({
+      gameSession: round.gameSession,
+      user: req.userId,
+    });
+    if (!participation || participation.isHost) {
+      return res
+        .status(403)
+        .json({ message: "You are not a participant of this game." });
+    }
+
     // Players can only respond while a review window is open (Review or Recheck).
     if (round.phase !== "Review" && round.phase !== "Recheck") {
       return res
@@ -298,7 +337,10 @@ export async function getRounds(req, res) {
       gameSession: gameId,
       user: req.userId,
     });
-    const requesterIsHost = participation?.isHost ?? false;
+    if (!participation) {
+      return res.status(403).json({ message: "You are not part of this game." });
+    }
+    const requesterIsHost = participation.isHost;
 
     const rawrounds = await Round.find({ gameSession: gameId })
       .sort({ roundNumber: 1 })
