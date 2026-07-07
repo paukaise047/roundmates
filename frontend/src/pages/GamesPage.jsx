@@ -338,44 +338,51 @@ export default function GamesPage() {
               Your upcoming and past roundnet games
             </p>
           </div>
-          {/* shrink-0 so the button never gets squeezed on a narrow screen. */}
-          <button
-            onClick={() => setIsModalOpen(true)}
-            disabled={!eligibility?.canHost}
-            className="shrink-0 bg-green-dark text-white text-sm font-semibold py-2 px-3 sm:px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            + Host<span className="hidden sm:inline"> a game</span>
-          </button>
+          {/* Button + limit line stacked on the right. items-end right-aligns
+              the limit text under the button so it sits on the same row as
+              the subtitle. shrink-0 keeps it from being squeezed. */}
+          <div className="shrink-0 flex flex-col items-end">
+            <button
+              onClick={() => setIsModalOpen(true)}
+              disabled={!eligibility?.canHost}
+              className="bg-green-dark text-white text-sm font-semibold py-2 px-3 sm:px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              + Host<span className="hidden sm:inline"> a game</span>
+            </button>
+            {/* Limit line: shown as visible text (not a hover title) because a
+                disabled button never fires hover events, so a tooltip would be
+                unreachable. */}
+            {/* Host-abuse suspension takes priority and shows regardless of
+                isPremium, since it can apply to premium hosts too. */}
+            {eligibility?.reason === "hostBanned" && (
+              <p className="text-xs text-loss mt-1 text-right">
+                Hosting disabled until{" "}
+                {new Date(eligibility.hostBannedUntil).toLocaleDateString("en-GB")}{" "}
+                — too many of your games ended without submitted results.
+              </p>
+            )}
+            {/* Only free users (isPremium false) see a limit line; premium users
+                host unlimited, so nothing shows for them. */}
+            {eligibility && eligibility.reason !== "hostBanned" && !eligibility.isPremium && (
+              eligibility.canHost ? (
+                /* max-w on mobile forces the text to wrap to two rows so it
+                   stays narrow and doesn't push the title onto two lines; the
+                   cap is removed from sm up, where there's room for one line. */
+                <p className="text-xs text-ink-muted mt-1 text-right max-w-28 sm:max-w-none">
+                  {eligibility.remaining} of {eligibility.limit} free games left this month
+                </p>
+              ) : (
+                <p className="text-xs text-loss mt-1 text-right">
+                  {/* {" "} is a literal space so there's a gap before the link. */}
+                  You’ve used all {eligibility.limit} free games this month.{" "}
+                  <Link to="/choose-subscription" className="font-semibold underline">
+                    Upgrade to Premium
+                  </Link>
+                </p>
+              )
+            )}
+          </div>
         </div>
-        {/* Limit line: full width below the row. We show the limit as visible
-            text (not a hover title) because a disabled button never fires hover
-            events, so a tooltip would be unreachable. */}
-        {/* Host-abuse suspension takes priority and shows regardless of
-            isPremium, since it can apply to premium hosts too. */}
-        {eligibility?.reason === "hostBanned" && (
-          <p className="text-xs text-loss mt-2">
-            Hosting disabled until{" "}
-            {new Date(eligibility.hostBannedUntil).toLocaleDateString("en-GB")}{" "}
-            — too many of your games ended without submitted results.
-          </p>
-        )}
-        {/* Only free users (isPremium false) see a limit line; premium users
-            host unlimited, so nothing shows for them. */}
-        {eligibility && eligibility.reason !== "hostBanned" && !eligibility.isPremium && (
-          eligibility.canHost ? (
-            <p className="text-xs text-ink-muted mt-2">
-              {eligibility.remaining} of {eligibility.limit} free games left this month
-            </p>
-          ) : (
-            <p className="text-xs text-loss mt-2">
-              {/* {" "} is a literal space so there's a gap before the link. */}
-              You’ve used all {eligibility.limit} free games this month.{" "}
-              <Link to="/choose-subscription" className="font-semibold underline">
-                Upgrade to Premium
-              </Link>
-            </p>
-          )
-        )}
       </div>
 
       {/* Nothing at all yet — the full two-card empty state. */}
