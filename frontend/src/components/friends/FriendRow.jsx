@@ -68,7 +68,7 @@ export default function FriendRow({ friend, onRemove }) {
           </span>
         </div>
         <p className="text-sm text-ink-muted mt-1">
-          Overall Winrate: {friend.winRate}%
+          Games played: {friend.gamesPlayed}
         </p>
       </div>
 
