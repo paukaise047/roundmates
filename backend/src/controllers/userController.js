@@ -129,15 +129,23 @@ export async function searchUsers(req, res) {
     if (q && q.trim()) {
       // Split the query into words so a full name like "Joshua Eins" matches the
       // first name "Joshua" and the last name "Eins". \s+ splits on any run of
-      // whitespace. Each word must appear in either the first or last name, so we
-      // combine the per-word conditions with $and.
+      // whitespace. Each word must appear in the first name, last name, or email,
+      // so we combine the per-word conditions with $and. An email like
+      // "emma@mail.de" has no spaces, so it stays a single word and matches the
+      // email field.
       const words = q.trim().split(/\s+/);
       filter.$and = words.map((word) => {
         // Escape regex special characters so a user typing "." or "*" can't break
         // the pattern. $& in the replacement means "the matched character".
         const safe = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const pattern = new RegExp(safe, "i"); // "i" = case-insensitive
-        return { $or: [{ firstName: pattern }, { lastName: pattern }] };
+        return {
+          $or: [
+            { firstName: pattern },
+            { lastName: pattern },
+            { email: pattern },
+          ],
+        };
       });
     }
 

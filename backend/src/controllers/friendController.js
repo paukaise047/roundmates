@@ -71,8 +71,8 @@ export async function getFriends(req, res) {
       status: 'accepted',
       $or: [{ requester: myId }, { recipient: myId }],
     })
-      .populate('requester', 'firstName lastName elo')
-      .populate('recipient', 'firstName lastName elo');
+      .populate('requester', 'firstName lastName elo email')
+      .populate('recipient', 'firstName lastName elo email');
 
     // The 1st of the current month, computed once and reused for every friend
     // below. We only sum ELO changes recorded on or after this date.
@@ -99,6 +99,7 @@ export async function getFriends(req, res) {
           id: other._id,
           firstName: other.firstName,
           lastName: other.lastName,
+          email: other.email,
           elo: other.elo,
           eloThisMonth,
           lastActive,
