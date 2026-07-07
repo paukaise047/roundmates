@@ -8,8 +8,6 @@ import RecentGameRow from "../components/profile/RecentGameRow";
 import { useUser } from "../hooks/userHooks";
 import { useRefreshUser } from "../hooks/userHooks";
 
-//This component still contains dummy data -> To be replaced
-
 export default function ProfilePage() {
   // The logged-in user's master data comes from the shared UserContext.
   // No need to fetch /api/users/me here — it's already loaded once at the top.
