@@ -146,9 +146,9 @@ export async function finishGameIfDone(gameSessionId) {
 // otherwise it falls back to Confirmed with the original (uncorrected) score.
 // One bundled email tells the host which rounds need correcting.
 export async function autoConfirmExpiredRounds() {
-  // For DEMO: review window shortened to 1 minute so we can click through the flow
+  // For DEMO: review window shortened to 2 minute so we can click through the flow
   // without waiting a day.
-  const WINDOW_MS = 60 * 1000;
+  const WINDOW_MS = 2 * 60 * 1000;
   const cutoff = new Date(Date.now() - WINDOW_MS);
 
   // Rounds whose review window (first or second) has closed.
