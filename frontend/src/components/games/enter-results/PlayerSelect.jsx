@@ -12,8 +12,8 @@ function shortName(player) {
 export default function PlayerSelect({ value, onChange, players, tone, disabled = false }) {
   const styles =
     tone === 'a'
-      ? 'bg-green-soft text-green-dark'
-      : 'bg-amber-50 text-amber-600'
+      ? 'bg-green-soft text-green-dark border border-green'
+      : 'bg-amber-50 text-amber-600 border border-amber-600'
 
   return (
     <select

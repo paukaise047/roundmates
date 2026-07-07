@@ -229,6 +229,7 @@ export function toResultProps(game, userId) {
   })
 
   return {
+    id: game.id,
     place: game.spot.name,
     datetime: formatDayTime(game.scheduledAt),
     players,
