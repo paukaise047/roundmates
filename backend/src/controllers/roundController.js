@@ -455,8 +455,10 @@ export async function reportMissingRound(req, res) {
 
     // Different players can flag different missing rounds, so append rather
     // than overwrite — otherwise a second report would silently erase the
-    // first one's comment.
-    const newComment = (comment ?? "").trim();
+    // first one's comment. Prefix with the reporter's name so the host (and
+    // anyone else reading it) can tell who said what.
+    const reporter = await User.findById(req.userId).select("firstName");
+    const newComment = `${reporter?.firstName ?? "A player"}: ${(comment ?? "").trim()}`;
     const combinedComment = game.missingRoundComment
       ? `${game.missingRoundComment}\n---\n${newComment}`
       : newComment;
