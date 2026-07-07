@@ -188,7 +188,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name"
+            placeholder="Search by name or email"
             className="w-full border border-green rounded-lg py-2.5 pl-9 pr-4 text-sm placeholder:text-ink-muted"
           />
         </div>

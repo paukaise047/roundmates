@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { BACKEND_URL } from "../config";
-import { useUser } from "../hooks/userHooks";
 import { useToast } from "../hooks/useToast";
 import { initials, avatarColor, formatDayTime } from "../lib/games";
 import FriendsToolbar from "../components/friends/FriendsToolbar";
@@ -8,9 +7,6 @@ import FriendRow from "../components/friends/FriendRow";
 import FriendRequests from "../components/friends/FriendRequests";
 import FindPlayers from "../components/friends/FindPlayers";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
-
-// How close two ELOs must be to count as "Same ELO" (used by the filter pill).
-const SAME_ELO_RANGE = 100;
 
 // Turn a backend user ({ id, firstName, lastName, elo }) into the display fields
 // the friend components expect (a single name, initials, avatar color + photo).
@@ -21,12 +17,12 @@ function toCard(user) {
     initials: initials(user),
     color: avatarColor(String(user.id)),
     src: `${BACKEND_URL}/users/${user.id}/picture`,
+    email: user.email,
     elo: user.elo,
   };
 }
 
 export default function FriendsPage() {
-  const me = useUser(); // logged-in user (or null while loading); we read me.elo
   const showToast = useToast(); // small "X removed from friends" message
 
   // Server data.
@@ -35,7 +31,6 @@ export default function FriendsPage() {
 
   // Toolbar state. sort is sent to the backend (active|elo) or applied here (name).
   const [sort, setSort] = useState("active");
-  const [filter, setFilter] = useState("all"); // 'all' | 'sameElo'
   const [search, setSearch] = useState("");
 
   const [loading, setLoading] = useState(true);
@@ -217,19 +212,18 @@ export default function FriendsPage() {
     await loadRequests();
   }
 
-  // --- Derived (client-side) filtering + counts -----------------------------
+  // --- Derived (client-side) filtering ---------------------------------------
 
-  const myElo = me?.elo ?? 0;
-  const sameEloCount = friends.filter(
-    (f) => Math.abs(f.elo - myElo) <= SAME_ELO_RANGE,
-  ).length;
-
-  // Apply the search box (by name) and the All / Same ELO pill.
-  const visibleFriends = friends
-    .filter((f) => f.name.toLowerCase().includes(search.toLowerCase()))
-    .filter((f) =>
-      filter === "sameElo" ? Math.abs(f.elo - myElo) <= SAME_ELO_RANGE : true,
+  // Apply the search box. A friend matches if the term appears in their name or
+  // their email. toLowerCase() on both sides makes the match case-insensitive;
+  // (f.email ?? "") guards against a friend whose email somehow wasn't sent.
+  const visibleFriends = friends.filter((f) => {
+    const term = search.toLowerCase();
+    return (
+      f.name.toLowerCase().includes(term) ||
+      (f.email ?? "").toLowerCase().includes(term)
     );
+  });
 
   return (
     <div className="max-w-content mx-auto px-6 py-8">
@@ -257,12 +251,8 @@ export default function FriendsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
         <div className="flex flex-col gap-4">
           <FriendsToolbar
-            friendsCount={friends.length}
-            sameEloCount={sameEloCount}
             search={search}
             onSearchChange={setSearch}
-            filter={filter}
-            onFilterChange={setFilter}
             sort={sort}
             onSortChange={setSort}
           />

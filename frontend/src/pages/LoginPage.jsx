@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { BACKEND_URL } from "../config";
 import Card from "../components/ui/Card";
@@ -9,6 +9,10 @@ import { useToast } from "../hooks/useToast";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Where to go after login: the page RequireAuth bounced us from, or /discover
+  // if the user came to /login directly.
+  const from = location.state?.from?.pathname || "/discover";
   const refreshUser = useRefreshUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,7 +35,7 @@ export default function LoginPage() {
       }
 
       refreshUser();
-      navigate("/discover", { replace: true });
+      navigate(from, { replace: true });
     } catch (error) {
       console.log({ message: error });
     }
