@@ -31,9 +31,10 @@ export async function getMe(req, res) {
       currentPeriodEnd: userdata.currentPeriodEnd,
     });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load user", error: error.message });
+      .json({ message: "Failed to load user" });
   }
 }
 
@@ -82,9 +83,10 @@ export async function deleteMe(req, res) {
     res.setHeader("Set-Cookie", expiredCookie);
     res.status(200).json({ message: "Account was successfully deleted" });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to delete account", error: error.message });
+      .json({ message: "Failed to delete account" });
   }
 }
 
@@ -107,9 +109,10 @@ export async function getProfilePicture(req, res) {
     // Send the raw image bytes — not JSON, actual image data.
     res.send(user.profilePicture.data);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load picture", error: error.message });
+      .json({ message: "Failed to load picture" });
   }
 }
 
@@ -197,8 +200,9 @@ export async function searchUsers(req, res) {
 
     res.status(200).json(results);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to search users", error: error.message });
+      .json({ message: "Failed to search users" });
   }
 }

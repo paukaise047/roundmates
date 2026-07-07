@@ -39,7 +39,8 @@ export async function createCheckoutSession(req, res) {
 
     return res.status(200).json({ url: checkoutSession.url });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error(error);
+    res.status(500).json({ message: "Internal Server Error" });
   }
 }
 
@@ -59,6 +60,7 @@ export async function createPortalSession(req, res) {
 
     return res.status(200).json({ url: portalSession.url });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error(error);
+    res.status(500).json({ message: "Internal Server Error" });
   }
 }

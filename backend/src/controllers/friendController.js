@@ -122,7 +122,8 @@ export async function getFriends(req, res) {
 
     res.status(200).json(friends);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to load friends', error: error.message });
+    console.error(error);
+    res.status(500).json({ message: 'Failed to load friends' });
   }
 }
 
@@ -166,7 +167,8 @@ export async function getRequests(req, res) {
 
     res.status(200).json({ incoming, sent });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to load requests', error: error.message });
+    console.error(error);
+    res.status(500).json({ message: 'Failed to load requests' });
   }
 }
 
@@ -216,7 +218,8 @@ export async function sendRequest(req, res) {
 
     res.status(201).json({ requestId: created._id, status: created.status });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to send request', error: error.message });
+    console.error(error);
+    res.status(500).json({ message: 'Failed to send request' });
   }
 }
 
@@ -235,7 +238,8 @@ export async function acceptRequest(req, res) {
     await request.save();
     res.status(200).json({ requestId: request._id, status: request.status });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to accept request', error: error.message });
+    console.error(error);
+    res.status(500).json({ message: 'Failed to accept request' });
   }
 }
 
@@ -258,7 +262,8 @@ export async function declineRequest(req, res) {
     await request.deleteOne();
     res.status(200).json({ message: 'Request removed' });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to remove request', error: error.message });
+    console.error(error);
+    res.status(500).json({ message: 'Failed to remove request' });
   }
 }
 
@@ -274,7 +279,8 @@ export async function removeFriend(req, res) {
     }
     res.status(200).json({ message: 'Friend removed' });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to remove friend', error: error.message });
+    console.error(error);
+    res.status(500).json({ message: 'Failed to remove friend' });
   }
 }
 
@@ -307,7 +313,8 @@ export async function getFriendGames(req, res) {
       gamesPlayed,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to load friend games', error: error.message });
+    console.error(error);
+    res.status(500).json({ message: 'Failed to load friend games' });
   }
 }
 
@@ -376,6 +383,7 @@ export async function getRecentlyPlayedWith(req, res) {
 
     res.status(200).json(players);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to load recently played with', error: error.message });
+    console.error(error);
+    res.status(500).json({ message: 'Failed to load recently played with' });
   }
 }

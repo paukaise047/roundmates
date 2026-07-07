@@ -26,5 +26,9 @@ export const PREMIUM_PRICE_IDS = {
   yearly: "price_1TlOWBPqXaW7K21hul0w1ZMF",
 };
 
+// This MUST be the signing secret that `stripe listen` derives for the Stripe
+// key above — the two are linked. It is NOT random: regenerate with
+//   stripe listen --api-key <the sk_test_ key above> --print-secret
+// If you ever change the Stripe key, re-run that command and paste the result.
 export const STRIPE_WEBHOOK_SECRET =
   "<YOUR_STRIPE_WEBHOOK_SECRET>";

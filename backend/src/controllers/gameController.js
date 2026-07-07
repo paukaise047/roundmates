@@ -178,9 +178,10 @@ export async function getMyGames(req, res) {
 
     res.status(200).json(games);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load games", error: error.message });
+      .json({ message: "Failed to load games" });
   }
 }
 
@@ -251,9 +252,10 @@ export async function getOpenGames(req, res) {
 
     res.status(200).json(games);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load games", error: error.message });
+      .json({ message: "Failed to load games" });
   }
 }
 
@@ -391,9 +393,10 @@ export async function createGame(req, res) {
 
     res.status(201).json({ message: "Game created successfully" });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to create game", error: error.message });
+      .json({ message: "Failed to create game" });
   }
 }
 
@@ -406,9 +409,9 @@ export async function getHostEligibility(req, res) {
     const eligibility = await computeHostEligibility(req.userId);
     res.status(200).json(eligibility);
   } catch (error) {
+    console.error(error);
     res.status(500).json({
       message: "Failed to load host eligibility",
-      error: error.message,
     });
   }
 }
@@ -522,9 +525,10 @@ export async function joinGame(req, res) {
 
     res.status(201).json({ message: "You joined the game." });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to join the game", error: error.message });
+      .json({ message: "Failed to join the game" });
   }
 }
 
@@ -542,9 +546,11 @@ export async function leaveGame(req, res) {
 
     res.status(200).json({ message: "You left the game." });
   } catch (error) {
-    res
-      .status(error.status || 500)
-      .json({ message: error.message || "Failed to leave the game." });
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    console.error(error);
+    res.status(500).json({ message: "Failed to leave the game." });
   }
 }
 
@@ -596,9 +602,10 @@ export async function getGameById(req, res) {
         })),
     });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load game", error: error.message });
+      .json({ message: "Failed to load game" });
   }
 }
 
@@ -671,8 +678,9 @@ export async function getLiveGames(req, res) {
 
     res.status(200).json(games);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load games", error: error.message });
+      .json({ message: "Failed to load games" });
   }
 }

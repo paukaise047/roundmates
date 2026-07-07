@@ -45,9 +45,10 @@ export async function getMyStats(req, res) {
 
     res.status(200).json({ gamesPlayed, mostGamesInOneDay });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load stats", error: error.message });
+      .json({ message: "Failed to load stats" });
   }
 }
 
@@ -134,8 +135,9 @@ export async function getMyPremiumStats(req, res) {
       .status(200)
       .json({ globalRankPercent, winRate, winStreak, eloThisMonth });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load premium stats", error: error.message });
+      .json({ message: "Failed to load premium stats" });
   }
 }

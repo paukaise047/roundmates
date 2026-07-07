@@ -237,9 +237,10 @@ export async function saveRounds(req, res) {
 
     res.status(201).json(saved);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to save rounds", error: error.message });
+      .json({ message: "Failed to save rounds" });
   }
 }
 
@@ -321,9 +322,10 @@ export async function confirmRound(req, res) {
 
     res.status(201).json(response);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to save round response", error: error.message });
+      .json({ message: "Failed to save round response" });
   }
 }
 
@@ -419,9 +421,10 @@ export async function getRounds(req, res) {
 
     res.status(200).json(rounds);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load rounds", error: error.message });
+      .json({ message: "Failed to load rounds" });
   }
 }
 
@@ -456,9 +459,9 @@ export async function reportMissingRound(req, res) {
     });
     res.status(201).json({ message: "Missing round reported" });
   } catch (error) {
+    console.error(error);
     res.status(500).json({
       message: "Failed to report missing round",
-      error: error.message,
     });
   }
 }

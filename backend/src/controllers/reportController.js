@@ -47,8 +47,9 @@ export async function createReport(req, res) {
     });
     res.status(201).json(report);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to submit report", error: error.message });
+      .json({ message: "Failed to submit report" });
   }
 }

@@ -115,9 +115,10 @@ export async function getLeaderboard(req, res) {
 
     res.status(200).json(result);
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load leaderboard", error: error.message });
+      .json({ message: "Failed to load leaderboard" });
   }
 }
 
@@ -148,8 +149,9 @@ export async function getMyRank(req, res) {
       // month-ago elo, so the pinned row simply shows no movement arrow.
     });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to load your rank", error: error.message });
+      .json({ message: "Failed to load your rank" });
   }
 }

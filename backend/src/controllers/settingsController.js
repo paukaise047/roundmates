@@ -28,9 +28,10 @@ export async function updateFirstName(req, res) {
 
     res.status(200).json({ firstName: user.firstName });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to update first name", error: error.message });
+      .json({ message: "Failed to update first name" });
   }
 }
 
@@ -52,9 +53,10 @@ export async function updateLastName(req, res) {
 
     res.status(200).json({ lastName: user.lastName });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to update last name", error: error.message });
+      .json({ message: "Failed to update last name" });
   }
 }
 
@@ -76,9 +78,10 @@ export async function updatePhoneNr(req, res) {
 
     res.status(200).json({ phoneNr: user.phoneNr });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to update phone number", error: error.message });
+      .json({ message: "Failed to update phone number" });
   }
 }
 
@@ -111,9 +114,10 @@ export async function updateEmail(req, res) {
 
     res.status(200).json({ email: user.email });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to update email", error: error.message });
+      .json({ message: "Failed to update email" });
   }
 }
 
@@ -155,9 +159,9 @@ export async function updateProfilePicture(req, res) {
 
     res.status(200).json({ message: "Profile picture updated successfully." });
   } catch (error) {
+    console.error(error);
     res.status(500).json({
       message: "Failed to update profile picture",
-      error: error.message,
     });
   }
 }
@@ -198,8 +202,9 @@ export async function updatePassword(req, res) {
 
     res.status(200).json({ message: "Password updated successfully." });
   } catch (error) {
+    console.error(error);
     res
       .status(500)
-      .json({ message: "Failed to update password", error: error.message });
+      .json({ message: "Failed to update password" });
   }
 }
