@@ -16,7 +16,10 @@ export function UserProvider({ children }) {
           credentials: "include",
         });
 
-        if (!userRes.ok) return;
+        if (!userRes.ok) {
+          setUser(null);
+          return;
+        }
         const userContent = await userRes.json();
         setUser(userContent);
       } catch {
@@ -28,10 +31,6 @@ export function UserProvider({ children }) {
     loadUser();
   }, [refresh]);
 
-  // useCallback keeps this the SAME function across renders so components can
-  // safely list it in a useEffect dependency array without re-running on every
-  // render. The (r) => r + 1 form updates from the latest value, so we don't
-  // need `refresh` in the dependency list.
   const refreshUser = useCallback(() => {
     setRefresh((r) => r + 1);
   }, []);

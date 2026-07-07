@@ -16,7 +16,6 @@ import SignUpLayout from "./layouts/SignUpLayout";
 import SubscriptionLayout from "./layouts/SubscriptionLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import { UserProvider } from "./components/UserProvider";
-import RequireAuth from "./components/RequireAuth";
 import { ToastProvider } from "./hooks/useToast";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -25,6 +24,8 @@ import FAQPage from "./pages/FAQPage";
 import AboutPage from "./pages/AboutPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import ContactPage from "./pages/ContactPage";
+import ProtectedRoute from "./components/routes/ProtectedRoute";
+import PublicRouteOnly from "./components/routes/PublicOnlyRoute";
 
 export default function App() {
   return (
@@ -36,7 +37,7 @@ export default function App() {
             <Route element={<LandingLayout />}>
               <Route path="/" element={<LandingPage />} />
             </Route>
-            <Route element={<RequireAuth />}>
+            <Route element={<ProtectedRoute />}>
               <Route element={<MainLayout />}>
                 <Route path="/discover" element={<DiscoverPage />} />
                 <Route path="/games" element={<GamesPage />} />
@@ -46,26 +47,33 @@ export default function App() {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/faq" element={<FAQPage />} />
               </Route>
+              <Route element={<SubscriptionLayout />}>
+                <Route
+                  path="/choose-subscription"
+                  element={<ChooseSubscriptionPage />}
+                />
+                <Route
+                  path="/successful-premium-subscription"
+                  element={<SuccessfulSubscriptionPage />}
+                />
+              </Route>
+            </Route>
+            <Route element={<PublicRouteOnly />}>
+              <Route element={<SignUpLayout />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/create-account" element={<CreateAccountPage />} />
+                <Route
+                  path="/forgot-password"
+                  element={<ForgotPasswordPage />}
+                />
+              </Route>
             </Route>
             <Route element={<SignUpLayout />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/create-account" element={<CreateAccountPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/terms" element={<TermsAndServicesPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/contact" element={<ContactPage />} />
-            </Route>
-            <Route element={<SubscriptionLayout />}>
-              <Route
-                path="/choose-subscription"
-                element={<ChooseSubscriptionPage />}
-              />
-              <Route
-                path="/successful-premium-subscription"
-                element={<SuccessfulSubscriptionPage />}
-              />
             </Route>
           </Routes>
         </ToastProvider>

@@ -3,6 +3,7 @@ import Modal from "../ui/Modal";
 import { BACKEND_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../../hooks/useToast";
+import { useRefreshUser } from "../../hooks/userHooks";
 
 // The "Delete Account" confirmation popup used on the Settings page.
 // Props:
@@ -10,6 +11,7 @@ import { useToast } from "../../hooks/useToast";
 //   onClose      — called when the modal should close
 
 export default function DeleteAccountModal({ open, onClose }) {
+  const refreshUser = useRefreshUser();
   const navigate = useNavigate();
   const showToast = useToast();
   async function confirmDelete() {
@@ -22,6 +24,7 @@ export default function DeleteAccountModal({ open, onClose }) {
       if (!res.ok) {
         throw new Error(res.status);
       }
+      refreshUser();
       navigate("/");
     } catch (error) {
       console.log(error.message);
