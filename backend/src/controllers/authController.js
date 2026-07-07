@@ -17,7 +17,16 @@ export async function login(req, res) {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    // Require both to be non-empty strings. Checking the type (not just
+    // truthiness) blocks NoSQL operator injection: a body like
+    // {"email": {"$ne": null}} would otherwise reach findOne as an object and
+    // be read by Mongo as the "$ne" operator instead of a plain value.
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email ||
+      !password
+    ) {
       return res
         .status(400)
         .json({ message: "Email address or password was not provided." });
@@ -155,7 +164,10 @@ export async function forgotPassword(req, res) {
   try {
     const { email } = req.body;
 
-    if (!email) {
+    // Same guard as login: email must be a non-empty string, so an object like
+    // {"$ne": null} can't inject a Mongo operator and steer the reset onto
+    // whichever account happens to match first.
+    if (typeof email !== "string" || !email) {
       return res
         .status(400)
         .json({ message: "Email address was not provided." });
