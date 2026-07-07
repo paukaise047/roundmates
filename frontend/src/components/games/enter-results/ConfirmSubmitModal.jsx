@@ -41,7 +41,7 @@ export default function ConfirmSubmitModal({ open, onClose, onConfirm, isCorrect
           <p className="font-bold">Are you sure the scores are correct?</p>
           <p className="mt-1 text-ink-muted">
             {isCorrection
-              ? "Players will get one final 24-hour window to review the correction. After that, anything still disputed won't count."
+              ? "Players will get one final 24-hour window to review the correction. If at least 2 of them still dispute a round after that, it won't count."
               : "Players will have 24 hours to review and dispute these scores. You won't be able to edit them until that window closes."}
           </p>
         </div>

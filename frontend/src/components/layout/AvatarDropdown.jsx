@@ -54,6 +54,13 @@ export default function AvatarDropdown({ onClose }) {
       >
         Settings
       </Link>
+      <Link
+        to="/faq"
+        onClick={onClose}
+        className="block px-3.5 py-2.5 text-sm text-[#101814] hover:bg-green-soft"
+      >
+        FAQ
+      </Link>
 
       <div className="h-px bg-[#e6e6e6] my-1" />
 

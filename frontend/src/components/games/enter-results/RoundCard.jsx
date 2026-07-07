@@ -277,7 +277,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             </div>
             {matchesCurrentScore() && (
               <p className="text-xs text-loss">
-                That's the current result — propose a different score to dispute it.
+                That's the current result. Propose a different score to dispute it.
               </p>
             )}
             <textarea
