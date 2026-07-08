@@ -441,6 +441,24 @@ export async function joinGame(req, res) {
       return res.status(404).json({ message: "Game not found." });
     }
 
+    // 400 if the game is no longer open for joining. Only "Open" games are
+    // still looking for players; "Full", "InReview", "Finished" and
+    // "NoResultsSubmitted" games have all moved past the join phase.
+    if (session.status !== "Open") {
+      return res
+        .status(400)
+        .json({ message: "This game is no longer open to join." });
+    }
+
+    // 400 if the game's start time has already passed. new Date() is "now", and
+    // comparing two Date objects with < compares their underlying timestamps, so
+    // this is true only when the scheduled start is in the past.
+    if (session.scheduledAt < new Date()) {
+      return res.status(400).json({
+        message: "This game has already started and can no longer be joined.",
+      });
+    }
+
     // 400 if the user is already in this game. findOne returns null when there is
     // no match. This also covers the host, who already has a participation row.
     const existing = await GameParticipation.findOne({
