@@ -1,6 +1,7 @@
 import GameParticipation from "../models/GameParticipation.js";
 import User from "../models/User.js";
 import Round from "../models/Round.js";
+import Team from "../models/Team.js";
 import EloHistory from "../models/EloHistory.js";
 
 // These models are referenced through .populate() below. Importing them makes
@@ -59,11 +60,21 @@ export async function getMyStats(req, res) {
 export async function getMyPremiumStats(req, res) {
   try {
     // ── Win rate & win streak ──
+    // Find the teams this user has ever played on first, so the round query
+    // below only touches rounds this user was actually part of — instead of
+    // loading every Confirmed round in the entire app (all users, all games)
+    // and filtering down to this one user in JS afterwards.
+    const myTeams = await Team.find({ players: req.userId }).select("_id");
+    const myTeamIds = myTeams.map((t) => t._id);
+
     // Load all confirmed rounds where the user played, together with the game
     // session (to read gameType) and the teams and their players (to figure
     // out which side the user was on). Only ranked "Elo" games count towards
     // win rate/streak, so we filter Casual games out in the loop below.
-    const confirmedRounds = await Round.find({ phase: "Confirmed" })
+    const confirmedRounds = await Round.find({
+      phase: "Confirmed",
+      teams: { $in: myTeamIds },
+    })
       .populate("gameSession")
       .populate({
         path: "teams",
