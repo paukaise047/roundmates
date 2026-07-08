@@ -139,11 +139,29 @@ export default function HostGameModal({
   // "Now", read fresh on each render so the checks below stay current.
   const now = new Date();
 
+  // The latest day a game may be scheduled: one month from today. setMonth
+  // handles the year rollover on its own (e.g. December + 1 → next January).
+  const maxDate = new Date(now);
+  maxDate.setMonth(now.getMonth() + 1);
+
   // Is the chosen day today? toDateString() drops the clock part, so this is a
   // simple same-calendar-day check (date is null until the user picks one). We
   // use it to block past TIMES only when the game is today — on a future day
   // every time of day is still valid.
   const isToday = date && date.toDateString() === now.toDateString();
+
+  // Store a picked time only if it isn't in the past. `filterTime` below greys
+  // out past slots in the dropdown, but a time TYPED into the field skips that
+  // filter, so we re-check here — the one place every time value flows through.
+  // Same rule as filterTime: only block past times when the game is today; on a
+  // future day every time is valid. A rejected time is simply not stored, so the
+  // field keeps the last valid value.
+  function handleTimeChange(picked) {
+    if (picked && isToday && picked < now) {
+      return;
+    }
+    setTime(picked);
+  }
 
   return (
     <Modal
@@ -207,6 +225,7 @@ export default function HostGameModal({
                 selected={date}
                 onChange={setDate}
                 minDate={now}
+                maxDate={maxDate}
                 dateFormat="dd/MM/yyyy"
                 placeholderText="Select date"
                 wrapperClassName="block w-full"
@@ -222,7 +241,7 @@ export default function HostGameModal({
                   formatted as 24-hour HH:mm to match the app. */}
               <DatePicker
                 selected={time}
-                onChange={setTime}
+                onChange={handleTimeChange}
                 showTimeSelect
                 showTimeSelectOnly
                 timeIntervals={15}

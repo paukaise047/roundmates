@@ -205,8 +205,14 @@ export default function GamesPage() {
     .filter((game) => game.status === "InReview")
     .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
   // Live and upcoming games are sorted nearest-first using the user's location.
+  // Only "Full" games can go live: a game needs all 4 players to be played and
+  // have results entered. An "Open" game that reaches its start time never
+  // filled up, so it shows in neither section here — it just stops rendering,
+  // and the backend deletes it lazily on the next /games/mine fetch (a refresh).
   const liveGames = sortByTime(
-    openGames.filter((game) => isLiveNow(game.scheduledAt)),
+    openGames.filter(
+      (game) => game.status === "Full" && isLiveNow(game.scheduledAt),
+    ),
   );
   const upcomingGames = sortByTime(
     openGames.filter((game) => !isLiveNow(game.scheduledAt)),
