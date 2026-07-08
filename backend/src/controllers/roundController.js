@@ -10,6 +10,7 @@ import {
   sendResultsSubmittedNotification,
 } from "../services/emailService.js";
 import { validateSpikeballScore } from "../utils/validators.js";
+import { stripHtml } from "../utils/sanitize.js";
 
 // POST /api/games/:gameId/rounds
 // The host saves all rounds for a game at once.
@@ -315,7 +316,7 @@ export async function confirmRound(req, res) {
           !isConfirmed && proposedScoreTeamB != null
             ? Number(proposedScoreTeamB)
             : null,
-        comment: isConfirmed ? null : (comment ?? ""),
+        comment: isConfirmed ? null : stripHtml(comment),
       },
       { upsert: true, new: true },
     );
@@ -458,7 +459,7 @@ export async function reportMissingRound(req, res) {
     // first one's comment. Prefix with the reporter's name so the host (and
     // anyone else reading it) can tell who said what.
     const reporter = await User.findById(req.userId).select("firstName");
-    const newComment = `${reporter?.firstName ?? "A player"}: ${(comment ?? "").trim()}`;
+    const newComment = `${reporter?.firstName ?? "A player"}: ${stripHtml(comment)}`;
     const combinedComment = game.missingRoundComment
       ? `${game.missingRoundComment}\n---\n${newComment}`
       : newComment;

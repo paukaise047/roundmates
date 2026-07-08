@@ -21,6 +21,15 @@ import { handleStripeWebhook } from "./webhooks/stripeWebhooks.js";
 
 const app = express();
 
+// Tell browsers to trust the Content-Type we send and not "sniff" the bytes to
+// guess a different type. This stops an uploaded file that is really HTML from
+// being rendered as a page (a stored-XSS trick) when the profile-picture
+// endpoint serves it. One header, applied to every response.
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
+
 app.use(
   cors({
     origin: "http://localhost:5173", // the Vite dev server

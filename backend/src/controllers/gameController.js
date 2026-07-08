@@ -11,6 +11,7 @@ import {
 import EloHistory from "../models/EloHistory.js";
 import leaveGameById from "../services/leaveGame.js";
 import { getHostEligibility as computeHostEligibility } from "../services/hostLimit.js";
+import { stripHtml } from "../utils/sanitize.js";
 
 // Spot is used directly in createGame (Spot.create) and is also referenced by
 // name inside .populate() below. Importing it registers the model with Mongoose,
@@ -367,8 +368,8 @@ export async function createGame(req, res) {
     // that risk is tiny for our app.
 
     const newSpot = await Spot.create({
-      name: spot.name,
-      address: spot.address,
+      name: stripHtml(spot.name),
+      address: stripHtml(spot.address),
       latitude: spot.latitude,
       longitude: spot.longitude,
     });
