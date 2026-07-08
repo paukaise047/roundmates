@@ -75,6 +75,11 @@ export default function LocationPicker({ onChange, center }) {
   const mapRef = useRef(null)
   // The text shown in the search box.
   const [query, setQuery] = useState('')
+  // A counter that tracks the newest map move. Each reverse-geocode takes a
+  // "ticket" from it; when the network reply comes back we only commit it if
+  // its ticket is still the newest, so a slow reply for an old pin position
+  // can't overwrite a newer one.
+  const latestMove = useRef(0)
 
   // Where the map opens. If we know the user's location, start there (zoomed in
   // to street level); otherwise fall back to the Munich overview. The map is
@@ -86,7 +91,13 @@ export default function LocationPicker({ onChange, center }) {
   // After any map move (drag OR a flyTo), the centre is the chosen point.
   async function handleMoveEnd(event) {
     const { longitude, latitude } = event.viewState
+    // Pre-increment: bump the counter, then keep the new value as this move's
+    // ticket number.
+    const requestId = ++latestMove.current
     const place = await reverseGeocode(longitude, latitude)
+    // If another move started while we were waiting, latestMove moved on and our
+    // ticket is stale — drop this result so it can't commit the previous pin.
+    if (requestId !== latestMove.current) return
     if (place) {
       setQuery(place.name)
       onChange(place)
