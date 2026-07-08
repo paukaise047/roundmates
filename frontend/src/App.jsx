@@ -17,7 +17,7 @@ import InformationLayout from "./layouts/InformationLayout";
 import SubscriptionLayout from "./layouts/SubscriptionLayout";
 import ScrollToTop from "./components/ScrollToTop";
 import { UserProvider } from "./components/UserProvider";
-import { ToastProvider } from "./hooks/useToast";
+import { ToastProvider } from "./components/ToastProvider";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import Leaderboard from "./pages/Leaderboard";

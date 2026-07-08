@@ -90,8 +90,8 @@ export default function EnterResultsModal({
   // When the modal opens, load any rounds the host already saved.
   // If there are none yet (empty array), keep the default empty round.
   useEffect(() => {
-    setLoadingRounds(true);
     async function loadRounds() {
+      setLoadingRounds(true);
       try {
         const res = await fetch(`${BACKEND_URL}/games/${gameId}/rounds`, {
           credentials: "include",
