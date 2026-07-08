@@ -51,6 +51,24 @@ export default function HostGameModal({
   const [premiumOnly, setPremiumOnly] = useState(false);
   const [shareNumber, setShareNumber] = useState(true);
 
+  // Reset fields of inputs to default
+  function resetForm() {
+    setDate(null);
+    setTime(null);
+    setSpot(null);
+    setGameType("Casual");
+    setBringingSet(false);
+    setPremiumOnly(false);
+    setShareNumber(true);
+  }
+
+  // First reset the the inputs to default and afterwards close the modal.
+  // Enusres that after creating a game the modal doesn't show the same data agin
+  function handleClose() {
+    resetForm();
+    onClose();
+  }
+
   // The three required fields. Game type, the toggles, and share-number all have
   // sensible defaults, so only these gate submission. We use this one flag for
   // BOTH the disabled Create button and the Enter-key guard below, so the two
@@ -114,7 +132,7 @@ export default function HostGameModal({
         res.ok,
       );
       if (res.ok) {
-        onClose(); // game created — close the modal
+        handleClose(); // game created — reset the fields and close the modal
         onCreated?.(); // tell the page to refetch so the new game shows up at once
       }
     } catch {
@@ -166,7 +184,7 @@ export default function HostGameModal({
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={handleClose}
       category="New session"
       title="Host a game"
       footer={
@@ -177,7 +195,7 @@ export default function HostGameModal({
               keeps them at full size so the summary text on the left wraps first. */}
           <div className="flex items-center gap-3 shrink-0">
             <button
-              onClick={onClose}
+              onClick={handleClose}
               className="text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full border border-border text-ink hover:bg-surface cursor-pointer whitespace-nowrap"
             >
               Cancel

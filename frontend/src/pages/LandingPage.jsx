@@ -49,9 +49,6 @@ const you = { id: "you", initials: "MB", color: "#4a90c4", src: "https://randomu
 const partner = { id: "partner", initials: "MR", color: "#3d8c73", src: mia, name: "Mia R." };
 const timK = { id: "timK", initials: "TK", color: "#c47f3d", src: "https://randomuser.me/api/portraits/men/32.jpg", name: "Tim K." };
 const benK = { id: "benK", initials: "BK", color: "#8a5cc4", src: "https://randomuser.me/api/portraits/men/54.jpg", name: "Ben K." };
-const leaR = { id: "leaR", initials: "LR", color: "#3d8c73", src: "https://randomuser.me/api/portraits/women/12.jpg", name: "Lea R." };
-const claraJ = { id: "claraJ", initials: "CJ", color: "#c47f3d", src: "https://randomuser.me/api/portraits/women/28.jpg", name: "Clara J." };
-
 // Two past matches for the "Track your progress" section. Same shape as
 // toResultProps in GamesPage: your team is always on the left, and per-round
 // ELO sums to the total. One overall win, one overall loss.
