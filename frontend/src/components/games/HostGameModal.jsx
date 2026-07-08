@@ -50,6 +50,10 @@ export default function HostGameModal({
   const [bringingSet, setBringingSet] = useState(false);
   const [premiumOnly, setPremiumOnly] = useState(false);
   const [shareNumber, setShareNumber] = useState(true);
+  // True while a create request is in flight. We use it to ignore extra clicks
+  // (e.g. a fast double-click) so we never send the POST twice and create two
+  // games. Starts false; flipped in handleSubmit and cleared when it finishes.
+  const [submitting, setSubmitting] = useState(false);
 
   // Reset fields of inputs to default
   function resetForm() {
@@ -84,6 +88,10 @@ export default function HostGameModal({
     // Dates below, so reading .getHours() on them can't blow up on null.
     if (!canSubmit) return;
 
+    // Guard against a second submit while the first is still running. Without
+    // this, a quick double-click fires handleSubmit twice and creates two games.
+    if (submitting) return;
+
     // `date` holds the chosen day (its clock time is midnight); `time` holds the
     // chosen hour/minute (we ignore its day part). Start from the day, then
     // stamp the hour/minute onto it — setHours(h, m, s, ms) — so we end up with
@@ -115,6 +123,9 @@ export default function HostGameModal({
       spot,
     };
 
+    // From here we're actually sending the request, so block further submits.
+    setSubmitting(true);
+
     try {
       const res = await fetch(`${BACKEND_URL}/games`, {
         method: "POST",
@@ -138,6 +149,11 @@ export default function HostGameModal({
     } catch {
       // Network error, or a response that wasn't JSON — show a red fallback.
       showToast("Could not create the game. Please try again.", false);
+    } finally {
+      // Runs whether we succeeded or failed: allow submitting again. On success
+      // the modal is already closing, but clearing it keeps the flag honest for
+      // the next time the modal opens.
+      setSubmitting(false);
     }
   }
 
@@ -212,16 +228,23 @@ export default function HostGameModal({
             >
               <button
                 onClick={handleSubmit}
-                disabled={!canSubmit}
+                disabled={!canSubmit || submitting}
                 className={`text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full whitespace-nowrap ${
-                  canSubmit
+                  canSubmit && !submitting
                     ? "bg-green-dark text-white hover:opacity-90 cursor-pointer"
                     : "bg-border text-ink-muted pointer-events-none"
                 }`}
               >
-                {/* "Create" on phones, "Create game" from sm up — keeps the pill
+                {/* While the request is in flight show "Creating…"; otherwise
+                    "Create" on phones, "Create game" from sm up — keeps the pill
                     on one line at narrow widths. */}
-                Create<span className="hidden sm:inline"> game</span> →
+                {submitting ? (
+                  "Creating…"
+                ) : (
+                  <>
+                    Create<span className="hidden sm:inline"> game</span> →
+                  </>
+                )}
               </button>
             </span>
           </div>
