@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Map, { NavigationControl } from 'react-map-gl/mapbox'
 // The map's own stylesheet — without it the tiles render broken.
 import 'mapbox-gl/dist/mapbox-gl.css'
-import { ChevronDown, ChevronUp, MapPin, Share, ExternalLink } from 'lucide-react'
+import { ChevronDown, ChevronUp, MapPin, ExternalLink } from 'lucide-react'
 import PlayerSlot from './PlayerSlot'
 import PlayerContactRow from './PlayerContactRow'
 import { formatDistance, googleMapsUrl } from '../../lib/location'
@@ -29,7 +29,6 @@ export default function MyGameCard({
   bringing,
   actionLabel,
   onAction,
-  onShare,
 }) {
   const isLive = variant === 'live'
 
