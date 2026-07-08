@@ -44,6 +44,11 @@ const gameSessionSchema = new mongoose.Schema({
   // The place this game is played at. ref points to the Spot model.
   spot: { type: mongoose.Schema.Types.ObjectId, ref: 'Spot', required: true },
 
+  // The user who created (hosts) this game. This is the immutable source of
+  // truth for the free monthly host limit — unlike GameParticipation, it is
+  // never deleted on leave-and-rehost and never reassigned on host promotion.
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+
   // Set to true when a non-host reports that a round is missing. Reset to false
   // when the host re-submits. Keeps the game from finishing until the host acts.
   missingRoundReported: { type: Boolean, default: false },
