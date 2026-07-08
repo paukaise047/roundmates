@@ -381,6 +381,7 @@ export async function createGame(req, res) {
       spot: newSpot._id,
       minElo, // undefined for Casual games
       maxElo, // undefined for Casual games
+      createdBy: req.userId, // immutable record of who hosts this game (see hostLimit.js)
     });
 
     await GameParticipation.create({
