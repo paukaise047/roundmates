@@ -95,24 +95,10 @@ export default function MyGameCard({
 
         {/* On phones this button cluster sits under the tags, left-aligned — the
             parent column aligns its children to the left by default, so nothing
-            extra is needed. flex-wrap lets a button drop to a second line if all
-            three don't fit. From sm up the parent's justify-between moves it back
+            extra is needed. flex-wrap lets a button drop to a second line if both
+            don't fit. From sm up the parent's justify-between moves it back
             to the right of the top row. */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Share button — only on upcoming cards (the page passes onShare only
-              there) that still have a free seat (openSlots > 0, i.e. not full).
-              Lets the user invite friends to fill the game. */}
-          {onShare && openSlots > 0 && (
-            <button
-              onClick={onShare}
-              className="inline-flex items-center gap-1.5 text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer bg-white border border-border text-ink hover:bg-green-soft"
-            >
-              <Share size={16} strokeWidth={2.75} />
-              {/* Hide the label on phones so the button is icon-only and compact;
-                  show it again from sm up. Same trick as the "Host a game" button. */}
-              <span className="hidden sm:inline">Share</span>
-            </button>
-          )}
           <button
             onClick={onAction}
             className={`text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer ${
