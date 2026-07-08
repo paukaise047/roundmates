@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import PlayerSelect from './PlayerSelect'
+import { validateSpikeballScore } from '../../../lib/validators'
 
 // One round (set) inside the Enter-results modal.
 // Props:
@@ -72,15 +73,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
 
   // Spikeball score validation only (same rules as the host form).
   function isValidSpikeballScore() {
-    if (propA === '' || propB === '') return false
-    const a = Number(propA)
-    const b = Number(propB)
-    if (a < 0 || b < 0 || a === b) return false
-    const max = Math.max(a, b)
-    const min = Math.min(a, b)
-    if (max < 21) return false
-    if (max === 21) return min <= 19
-    return max - min === 2
+    return validateSpikeballScore(propA, propB) === null
   }
 
   // Is the proposed score identical to the round's current (disputed) score?
