@@ -116,6 +116,12 @@ export default function Leaderboard() {
       <p className="text-ink-muted mt-1">
         See where you rank — globally or against your friends.
       </p>
+      {/* Tells players what the per-row "Change" arrow measures, so it isn't
+          repeated on every row. rankChange is the places moved since the 1st
+          of the current month (see leaderboardController.js). */}
+      <p className="text-ink-muted text-sm mt-1">
+        <span className="font-medium">Change</span> shows places moved this month.
+      </p>
 
       {/* Scope toggle on the left; "Find me" jumps to your row on the right. */}
       <div className="flex items-center gap-2 mt-6">
