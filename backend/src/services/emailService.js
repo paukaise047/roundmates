@@ -284,7 +284,12 @@ export async function sendReviewSummaryNotification(host, game, roundNumbers) {
 // recipients — array of User documents for the non-hosts (needs .email, .firstName)
 // host       — User document of the host (needs .firstName, .lastName)
 // game       — GameSession document (needs .scheduledAt)
-export async function sendCorrectionNotification(recipients, host, game) {
+export async function sendCorrectionNotification(
+  recipients,
+  host,
+  game,
+  deletedRoundNumbers = [],
+) {
   const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
     day: "2-digit",
     month: "2-digit",
@@ -292,6 +297,12 @@ export async function sendCorrectionNotification(recipients, host, game) {
     hour: "2-digit",
     minute: "2-digit",
   });
+
+  // Extra line when a disputed round was removed outright instead of corrected.
+  const deletedText =
+    deletedRoundNumbers.length > 0
+      ? ` ${deletedRoundNumbers.length === 1 ? `Round ${deletedRoundNumbers[0]} was` : `Rounds ${deletedRoundNumbers.join(", ")} were`} removed and does not count towards ELO.`
+      : "";
 
   await Promise.all(
     recipients.map((recipient) => {
@@ -305,7 +316,7 @@ export async function sendCorrectionNotification(recipients, host, game) {
               <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${recipient.firstName},</p>
               <p style="margin:0 0 16px;font-size:15px;color:#1a201d;line-height:1.6;">
                 <strong>${host.firstName} ${host.lastName}</strong> corrected the results for your game on <strong>${startTime}</strong>.
-                Open roundmates to review the updated scores and dispute again if something is still wrong.
+                Open roundmates to review the updated scores and dispute again if something is still wrong.${deletedText}
               </p>
             </div>
             <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
@@ -322,7 +333,7 @@ export async function sendCorrectionNotification(recipients, host, game) {
         text:
           `Hi ${recipient.firstName},\n\n` +
           `${host.firstName} ${host.lastName} corrected the results for your game on ${startTime}.` +
-          ` Open roundmates to review the updated scores and dispute again if something is still wrong.\n\nroundmates`,
+          ` Open roundmates to review the updated scores and dispute again if something is still wrong.${deletedText}\n\nroundmates`,
         html,
       });
     }),
