@@ -19,7 +19,7 @@ export default function PlayerContactRow({ player, variant }) {
   }
 
   return (
-    <div className="flex items-start justify-between gap-4 py-3">
+    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-4 py-3">
       {/* Left: avatar + name/badge + ELO */}
       <div className="flex items-center gap-3">
         <Avatar initials={initials(player)} size={44} color={avatarColor(player.id)} src={pictureUrl(player.id)} />
@@ -41,13 +41,17 @@ export default function PlayerContactRow({ player, variant }) {
         </div>
       </div>
 
-      {/* Right: contact details, right-aligned. */}
-      <div className="text-right">
+      {/* Contact details. On phones this sits on its own line below the name,
+          indented (pl-14 = 56px = avatar's 44px + the gap-3) so it lines up
+          under the name text, and left-aligned. From sm up it moves back to the
+          right of the row. break-words wraps a very long email instead of letting
+          it spill past the card edge. */}
+      <div className="text-left sm:text-right pl-14 sm:pl-0">
         {player.email && (
-          <p className={`text-sm ${youColor}`}>{player.email}</p>
+          <p className={`text-sm wrap-break-word ${youColor}`}>{player.email}</p>
         )}
         {player.phoneNr && (
-          <p className={`text-sm ${youColor}`}>{player.phoneNr}</p>
+          <p className={`text-sm wrap-break-word ${youColor}`}>{player.phoneNr}</p>
         )}
       </div>
     </div>
