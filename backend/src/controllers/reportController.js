@@ -1,5 +1,6 @@
 import Report from "../models/Report.js";
 import GameParticipation from "../models/GameParticipation.js";
+import { stripHtml } from "../utils/sanitize.js";
 
 const REPORT_CATEGORIES = [
   "FalseResult",
@@ -43,7 +44,7 @@ export async function createReport(req, res) {
       reportedBy: req.userId,
       gameSession,
       category,
-      description: description.trim(),
+      description: stripHtml(description),
     });
     res.status(201).json(report);
   } catch (error) {
