@@ -71,8 +71,10 @@ export default function MyGameCard({
           : 'bg-card text-ink border border-border shadow-card bg-grid'
       }`}
     >
-      {/* Top row: time + game-type tags on the left, action buttons on the right. */}
-      <div className="flex justify-between items-start gap-3">
+      {/* Top row: time + game-type tags on the left, action buttons on the right.
+          On phones (below sm) we stack into a column so the buttons drop to their
+          own line under the tags instead of getting crushed next to them. */}
+      <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <span
             className={`inline-flex items-center gap-2 text-[13px] font-medium py-1 px-3 rounded-full border-2 ${
@@ -91,7 +93,26 @@ export default function MyGameCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* On phones this button cluster sits under the tags, left-aligned — the
+            parent column aligns its children to the left by default, so nothing
+            extra is needed. flex-wrap lets a button drop to a second line if all
+            three don't fit. From sm up the parent's justify-between moves it back
+            to the right of the top row. */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Share button — only on upcoming cards (the page passes onShare only
+              there) that still have a free seat (openSlots > 0, i.e. not full).
+              Lets the user invite friends to fill the game. */}
+          {onShare && openSlots > 0 && (
+            <button
+              onClick={onShare}
+              className="inline-flex items-center gap-1.5 text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer bg-white border border-border text-ink hover:bg-green-soft"
+            >
+              <Share size={16} strokeWidth={2.75} />
+              {/* Hide the label on phones so the button is icon-only and compact;
+                  show it again from sm up. Same trick as the "Host a game" button. */}
+              <span className="hidden sm:inline">Share</span>
+            </button>
+          )}
           <button
             onClick={onAction}
             className={`text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer ${
@@ -116,7 +137,8 @@ export default function MyGameCard({
             ) : (
               <ChevronDown size={16} strokeWidth={2.75} />
             )}
-            {expanded ? 'Show less' : 'Show more'}
+            {/* Chevron alone carries the meaning on phones; text returns from sm up. */}
+            <span className="hidden sm:inline">{expanded ? 'Show less' : 'Show more'}</span>
           </button>
         </div>
       </div>
@@ -131,9 +153,11 @@ export default function MyGameCard({
         </p>
       )}
 
-      {/* Collapsed: compact player row + one dashed slot per open seat. */}
+      {/* Collapsed: compact player list + one dashed slot per open seat. On phones
+          we stack them one per row (flex-col); from sm up they flow in a wrapping
+          row as before. */}
       {!expanded && (
-        <div className="flex items-center flex-wrap gap-x-8 gap-y-4 mt-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:flex-wrap gap-x-8 gap-y-4 mt-6">
           {players.map((player) => (
             <PlayerSlot key={player.id} player={player} variant={variant} />
           ))}
@@ -234,7 +258,7 @@ export default function MyGameCard({
             {/* Spot name + address on the left, an "Open in Google Maps" link on
                 the right. items-end lines the button up with the bottom of the
                 address; the link only shows when we actually have coordinates. */}
-            <div className="flex items-end justify-between gap-3 mt-3">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mt-3">
               <div>
                 <p className={`text-base font-semibold ${isLive ? 'text-white' : 'text-ink'}`}>
                   {spot.name}
