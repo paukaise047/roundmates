@@ -60,6 +60,11 @@ const gameSessionSchema = new mongoose.Schema({
   // 21–15 Jonas & Tim vs Helen & Laura"). Shown to the host in the correction view.
   missingRoundComment: { type: String },
 
+  // Which non-hosts already filed a missing-round report, so the "Report missing
+  // round" button can hide per-user instead of for the whole game once anyone
+  // reports (missingRoundReported above stays a single game-wide flag).
+  missingRoundReportedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+
   // When the missing-round report was filed. Used to enforce the host's deadline.
   missingRoundReportedAt: { type: Date },
 

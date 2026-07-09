@@ -131,6 +131,13 @@ export async function getMyGames(req, res) {
             eloChange,
             missingRoundReported: session.missingRoundReported || false,
             missingRoundComment: session.missingRoundComment || '',
+            // Per-user flag: did THIS player already report, as opposed to
+            // missingRoundReported above which is true once ANYONE has.
+            // .some(...) over the ObjectId array since MongoDB ids don't
+            // compare equal with === — they need string conversion first.
+            missingRoundReportedByMe: (session.missingRoundReportedBy || []).some(
+              (id) => String(id) === String(req.userId),
+            ),
             players: allParticipants
               .filter((p) => p.user) // skip players whose user was deleted
               .map((p) => ({

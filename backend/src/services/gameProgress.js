@@ -252,6 +252,7 @@ export async function autoConfirmExpiredRounds() {
       missingRoundReported: false,
       missingRoundComment: "",
       missingRoundReportedAt: null,
+      missingRoundReportedBy: [],
     });
     await finishGameIfDone(game._id);
   }
