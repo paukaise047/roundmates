@@ -9,21 +9,14 @@ import { useUser, useRefreshUser } from "../../../hooks/userHooks";
 import { BACKEND_URL } from "../../../config";
 import { validateSpikeballScore } from "../../../lib/validators";
 
-// Popup where the players of a finished game type in the score(s).
-// A game can have several "rounds" (sets), so the host can add more rounds.
+// Popup where the players of a finished game type in the scores
+// A game can have several rounds, so the host can add more rounds.
 // This component owns the state (the list of rounds) and hands each round to a
-// RoundCard to display. `players` is the list of the game's players so the
-// dropdowns can show real names; `open`/`onClose` control the shared Modal.
-
-// Different non-hosts can each report a (possibly different) missing round;
-// the backend appends their comments together separated by "\n---\n" instead
-// of overwriting (see reportMissingRound). Split them back apart so each one
-// shows as its own line instead of one run-together paragraph.
+// RoundCard to display.
 function splitMissingRoundComments(comment) {
   return comment.split("\n---\n");
 }
 
-// One fresh, empty round. Each round = who played on each team + the score.
 function emptyRound() {
   return {
     aPlayer1: "",
@@ -35,12 +28,7 @@ function emptyRound() {
   };
 }
 
-// A brand-new round (added via "+ Add round") has no roundNumber yet. Number
-// it starting one past the highest number already in use — NOT by its
-// position in the array, which shifts as soon as an earlier round is
-// removed and would risk landing on a number an existing round already has.
-// Called once per render; the render loop and saveToBackend both use its
-// result, so the number shown on a card always matches what gets submitted.
+// New rounds have no roundNumber yet; assign past the highest existing one
 function resolveRoundNumbers(list) {
   const existingNumbers = list.map((r) => r.roundNumber).filter(Boolean);
   let nextNumber =
@@ -48,9 +36,7 @@ function resolveRoundNumbers(list) {
   return list.map((round) => round.roundNumber ?? nextNumber++);
 }
 
-// The API returns rounds in a different shape than the form uses. This maps one
-// API round to the form fields (dropdowns + inputs) AND keeps the round's phase,
-// the current user's own response, and the list of disputes (shown to everyone).
+// The API returns rounds in a different shape than the form uses. 
 function mapApiRound(r) {
   return {
     id: r.id,
@@ -79,44 +65,39 @@ export default function EnterResultsModal({
   isHost,
   gameId,
   missingRoundReported = false,
+  missingRoundReportedByMe = false,
   missingRoundComment = "",
 }) {
   const showToast = useToast();
   const user = useUser();
   const refreshUser = useRefreshUser();
-  // The list of rounds. We start with a single empty round.
+
+  // Rounds data.
   const [rounds, setRounds] = useState([emptyRound()]);
-  // Whether the "Report a player" popup is open.
-  const [showReportPlayer, setShowReportPlayer] = useState(false);
-  // True while the initial fetch is in flight. Prevents banners from flashing
-  // the wrong state before the real rounds arrive from the API.
   const [loadingRounds, setLoadingRounds] = useState(true);
-  // Whether this user already reported a missing round (hides the button).
-  const [reported, setReported] = useState(missingRoundReported);
-  // Report-form state: whether it is open and the comment text.
+
+  // "Report a player" flow (non-host).
+  const [showReportPlayer, setShowReportPlayer] = useState(false);
+
+  const [reported, setReported] = useState(missingRoundReportedByMe);
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportComment, setReportComment] = useState("");
-  // Host: whether the "Are you sure?" popup is open before a final submit.
+
+  // Host: submit flow -> "Are you sure?" popup before final submit.
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
-  // Host: which save request (if any) is in flight — 'draft', 'submit', or null.
-  // Drives the spinner + disables both buttons so a double-click can't fire twice.
   const [saving, setSaving] = useState(null);
-  // Frozen at load time: was there a disputed round when the modal opened?
-  // Used for hostCorrecting instead of a live check on `rounds`, so removing
-  // the only disputed round (via the trash icon) doesn't hide the re-submit
-  // button before the host can actually submit that removal.
+  // Frozen at load time so removing the last disputed round doesn't hide the re-submit button before the host can actually submit that removal.
   const [hadDisputedRound, setHadDisputedRound] = useState(false);
 
   // When the modal opens, load any rounds the host already saved.
-  // Reset to the default empty round first — otherwise, if this component
-  // instance is reused for a different game (e.g. no unmount in between),
+  // Reset to the default empty round first, otherwise, if this component instance is reused for a different game (e.g. no unmount in between),
   // the previous game's rounds would still be showing while this one loads.
   useEffect(() => {
     setRounds([emptyRound()]);
     setHadDisputedRound(false);
     setLoadingRounds(true);
+    setReported(missingRoundReportedByMe);
     async function loadRounds() {
-      setLoadingRounds(true);
       try {
         const res = await fetch(`${BACKEND_URL}/games/${gameId}/rounds`, {
           credentials: "include",
@@ -134,11 +115,10 @@ export default function EnterResultsModal({
       }
     }
     loadRounds();
-  }, [open, gameId]);
+  }, [open, gameId, missingRoundReportedByMe]);
 
   // Non-host only: send a confirm or a dispute for a round. A dispute carries a
-  // proposed score + optional comment. After saving we reload so the UI (and the
-  // list of proposals shown to everyone) reflects the new state.
+  // proposed score + optional comment. After saving we reload so the UI.
   async function respondToRound(roundId, isConfirmed, proposal) {
     try {
       const res = await fetch(`${BACKEND_URL}/rounds/${roundId}/confirm`, {
@@ -153,6 +133,7 @@ export default function EnterResultsModal({
       });
       if (updated.ok) {
         const data = await updated.json();
+        // I need this to show f.ex. the Undo Dispute Button etc
         if (data.length > 0) {
           setRounds(data.map(mapApiRound));
         }
@@ -168,13 +149,12 @@ export default function EnterResultsModal({
     setRounds([...rounds, emptyRound()]);
   }
 
-  // Remove the round at the given position. .filter keeps every round whose
-  // index is NOT the one we want to drop.
+  // Remove the round at the given position. 
   function removeRound(index) {
     setRounds(rounds.filter((_, i) => i !== index));
   }
 
-  // Change one field (e.g. scoreA) of one round. We copy the rounds array,
+  // Change one field of one round. We copy the rounds array,
   // copy the one round, overwrite the single field, then save it back.
   function updateRound(index, field, value) {
     const next = [...rounds];
@@ -183,8 +163,6 @@ export default function EnterResultsModal({
   }
 
   // Send rounds to the backend. isDraft=true means "Save draft", false means "Enter results".
-  // The frontend stores rounds as { aPlayer1, aPlayer2, bPlayer1, bPlayer2, scoreA, scoreB }.
-  // The API expects { roundNumber, teamA: [id, id], teamB: [id, id], scoreTeamA, scoreTeamB }.
   async function saveToBackend(isDraft) {
     const roundNumbers = resolveRoundNumbers(rounds);
     const body = {
@@ -211,8 +189,7 @@ export default function EnterResultsModal({
     } catch {
       alert("Could not save rounds. Please try again.");
     } finally {
-      // Reset on both success and failure — otherwise, if this component
-      // instance is reused for another game, its buttons would stay stuck
+      // Reset on both success and failure — otherwise, if component is reused for another game, its buttons would stay stuck
       // on "Saving…" forever after a successful save.
       setSaving(null);
     }
@@ -223,11 +200,11 @@ export default function EnterResultsModal({
   // unsaved round.
   const hostSubmitted =
     isHost && rounds.some((r) => r.phase && r.phase !== "Draft");
+
   function hostCanEditRound(round) {
     return !round.id || round.phase === "Draft" || round.phase === "Disputed";
   }
 
-  // Spikeball score validation: checks if a single round's scores are valid.
   function isRoundValid(round) {
     return validateSpikeballScore(round.scoreA, round.scoreB) === null;
   }
@@ -240,15 +217,13 @@ export default function EnterResultsModal({
   });
 
   // Returns an error string for a single round, or null if valid. Stays quiet
-  // while the fields are still empty or at the "0 - 0" placeholder, so the
-  // error doesn't flash before the host has actually typed a score.
+  // while the fields are still empty or at the "0 - 0"
   function getRoundError(round) {
     if (round.scoreA === "" || round.scoreB === "") return null;
     if (Number(round.scoreA) === 0 && Number(round.scoreB) === 0) return null;
     return validateSpikeballScore(round.scoreA, round.scoreB);
   }
 
-  // Waiting: a review window (first or second) is open, so the host can't edit.
   const hostIsWaiting =
     isHost && rounds.some((r) => r.phase === "Review" || r.phase === "Recheck");
 
