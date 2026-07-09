@@ -90,7 +90,9 @@ function averageElo(players) {
 async function applyDeltaToPlayers(players, delta, roundId) {
   for (const player of players) {
     const previousElo = player.elo;
-    const newElo = previousElo + delta;
+    // Math.max(0, …) picks the larger of the two, so a big loss can bring ELO
+    // down to 0 but never below it. A player can't have a negative rating.
+    const newElo = Math.max(0, previousElo + delta);
 
     player.elo = newElo;
     if (newElo > player.peakElo) {
@@ -104,7 +106,9 @@ async function applyDeltaToPlayers(players, delta, roundId) {
       round: roundId,
       previousElo,
       newElo,
-      eloChange: delta,
+      // The real change after the zero-floor, so history matches the stored ELO
+      // (e.g. a −50 loss from 30 records −30, not −50).
+      eloChange: newElo - previousElo,
     });
   }
 }

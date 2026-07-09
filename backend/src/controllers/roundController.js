@@ -10,6 +10,7 @@ import {
   sendResultsSubmittedNotification,
 } from "../services/emailService.js";
 import { validateSpikeballScore } from "../utils/validators.js";
+import { stripHtml } from "../utils/sanitize.js";
 
 // POST /api/games/:gameId/rounds
 // The host saves all rounds for a game at once.
@@ -36,6 +37,9 @@ export async function saveRounds(req, res) {
 
     const existingRounds = await Round.find({ gameSession: gameId });
     const game = await GameSession.findById(gameId);
+    if (!game) {
+      return res.status(404).json({ message: "Game not found." });
+    }
     const windowOpen = existingRounds.some(
       (r) => r.phase === "Review" || r.phase === "Recheck",
     );
@@ -77,15 +81,22 @@ export async function saveRounds(req, res) {
         .map((r) => r.roundNumber),
     );
 
-    // Delete the rounds we are replacing, plus their teams and responses.
-    const replaceIds = roundsToReplace.map((r) => r._id);
-    const replaceTeamIds = roundsToReplace.flatMap((r) => r.teams);
-    await RoundResponse.deleteMany({ round: { $in: replaceIds } });
-    await Team.deleteMany({ _id: { $in: replaceTeamIds } });
-    await Round.deleteMany({ _id: { $in: replaceIds } });
+    // Resolve each incoming round's number once, up front — a round without
+    // an explicit roundNumber falls back to its position in the array. Doing
+    // this here, instead of separately in the validation loop and the
+    // creation step below, guarantees both agree on the same number. Before
+    // this, an omitted roundNumber could validate against one number but
+    // get filtered against a different one, silently dropping the round.
+    const numberedRounds = rounds.map((round, index) => ({
+      ...round,
+      roundNumber: round.roundNumber ?? index + 1,
+    }));
 
-    // Validate players and scores on final submit (not on drafts). We skip rounds
-    // we kept (their scores were already accepted).
+    // Validate players and scores on final submit (not on drafts) BEFORE
+    // touching the database. We skip rounds we kept (their scores were
+    // already accepted). Any 400 below must happen before the deleteMany
+    // calls further down, otherwise a rejected request would still have
+    // permanently deleted the rounds it was rejecting.
     if (!isDraft) {
       // The exact set of this game's participant ids. A round's 4 slots must be
       // filled with exactly these ids (no strangers, no repeats) — otherwise a
@@ -98,7 +109,7 @@ export async function saveRounds(req, res) {
         allParticipations.map((p) => p.user.toString()),
       );
 
-      for (const round of rounds) {
+      for (const round of numberedRounds) {
         if (keptNumbers.has(round.roundNumber)) continue;
         if (
           !round.teamA ||
@@ -143,6 +154,15 @@ export async function saveRounds(req, res) {
       }
     }
 
+    // Only now, once every incoming round has passed validation, do we touch
+    // the database: delete the rounds we're replacing, plus their teams and
+    // responses. Nothing above this point can fail anymore.
+    const replaceIds = roundsToReplace.map((r) => r._id);
+    const replaceTeamIds = roundsToReplace.flatMap((r) => r.teams);
+    await RoundResponse.deleteMany({ round: { $in: replaceIds } });
+    await Team.deleteMany({ _id: { $in: replaceTeamIds } });
+    await Round.deleteMany({ _id: { $in: replaceIds } });
+
     const now = new Date();
 
     // The phase every newly created round starts in.
@@ -158,11 +178,9 @@ export async function saveRounds(req, res) {
     }
 
     const saved = await Promise.all(
-      rounds
-        .filter(
-          (round, index) => !keptNumbers.has(round.roundNumber ?? index + 1),
-        )
-        .map(async (round, index) => {
+      numberedRounds
+        .filter((round) => !keptNumbers.has(round.roundNumber))
+        .map(async (round) => {
           // Create the two teams for this round. A draft round may have an
           // empty slot (player not picked yet) —> filter those out, since an
           // empty string isn't a valid player id and would crash Team.create.
@@ -177,7 +195,7 @@ export async function saveRounds(req, res) {
 
           return Round.create({
             gameSession: gameId,
-            roundNumber: round.roundNumber ?? index + 1,
+            roundNumber: round.roundNumber,
             scoreTeamA: round.scoreTeamA,
             scoreTeamB: round.scoreTeamB,
             teams: [teamA._id, teamB._id],
@@ -186,6 +204,25 @@ export async function saveRounds(req, res) {
           });
         }),
     );
+
+    // Rounds we meant to replace but that never came back as a new round —
+    // the host deleted them instead of correcting them.
+    const savedNumbers = new Set(saved.map((r) => r.roundNumber));
+    const deletedRoundNumbers = roundsToReplace
+      .map((r) => r.roundNumber)
+      .filter((n) => !savedNumbers.has(n));
+
+    // Clear the missing-round flag before finishGameIfDone runs below —
+    // finishGameIfDone re-reads the flag from the DB and bails out while
+    // it's still true, so clearing it after would leave the game stuck
+    // "InReview" even once nothing else needs review.
+    if (isCorrection && game.missingRoundReported) {
+      await GameSession.findByIdAndUpdate(gameId, {
+        missingRoundReported: false,
+        missingRoundComment: "",
+        missingRoundReportedAt: null,
+      });
+    }
 
     if (newPhase === "Confirmed") {
       // Casual submit: every round is settled, close the game and record stats.
@@ -220,27 +257,17 @@ export async function saveRounds(req, res) {
           _id: { $in: nonHostParticipations.map((p) => p.user) },
         }).select("firstName email"),
       ]);
-      const notify = isCorrection
-        ? sendCorrectionNotification
-        : sendResultsSubmittedNotification;
-      notify(nonHostUsers, host, game).catch(() => {});
-    }
-
-    // Clear the missing-round flag when the host re-submits.
-    if (isCorrection && game.missingRoundReported) {
-      await GameSession.findByIdAndUpdate(gameId, {
-        missingRoundReported: false,
-        missingRoundComment: "",
-        missingRoundReportedAt: null,
-      });
+      if (isCorrection) {
+        sendCorrectionNotification(nonHostUsers, host, game, deletedRoundNumbers).catch(() => {});
+      } else {
+        sendResultsSubmittedNotification(nonHostUsers, host, game).catch(() => {});
+      }
     }
 
     res.status(201).json(saved);
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to save rounds" });
+    res.status(500).json({ message: "Failed to save rounds" });
   }
 }
 
@@ -249,6 +276,17 @@ export async function confirmRound(req, res) {
     const { roundId } = req.params;
     const { isConfirmed, proposedScoreTeamA, proposedScoreTeamB, comment } =
       req.body;
+
+    // Every check below relies on JS truthy/falsy rules (!isConfirmed,
+    // isConfirmed ? ... : ...), which only agree with "confirmed or
+    // disputed" when isConfirmed is a real boolean — an omitted field
+    // (undefined) would otherwise read as a dispute, and a non-boolean
+    // truthy value like the string "false" would read as a confirm.
+    if (typeof isConfirmed !== "boolean") {
+      return res
+        .status(400)
+        .json({ message: "isConfirmed must be true or false." });
+    }
 
     const round = await Round.findById(roundId);
     if (!round) return res.status(404).json({ message: "Round not found" });
@@ -315,7 +353,7 @@ export async function confirmRound(req, res) {
           !isConfirmed && proposedScoreTeamB != null
             ? Number(proposedScoreTeamB)
             : null,
-        comment: isConfirmed ? null : (comment ?? ""),
+        comment: isConfirmed ? null : stripHtml(comment),
       },
       { upsert: true, new: true },
     );
@@ -323,9 +361,7 @@ export async function confirmRound(req, res) {
     res.status(201).json(response);
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to save round response" });
+    res.status(500).json({ message: "Failed to save round response" });
   }
 }
 
@@ -340,7 +376,9 @@ export async function getRounds(req, res) {
       user: req.userId,
     });
     if (!participation) {
-      return res.status(403).json({ message: "You are not part of this game." });
+      return res
+        .status(403)
+        .json({ message: "You are not part of this game." });
     }
     const requesterIsHost = participation.isHost;
 
@@ -422,9 +460,7 @@ export async function getRounds(req, res) {
     res.status(200).json(rounds);
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to load rounds" });
+    res.status(500).json({ message: "Failed to load rounds" });
   }
 }
 
@@ -455,8 +491,10 @@ export async function reportMissingRound(req, res) {
 
     // Different players can flag different missing rounds, so append rather
     // than overwrite — otherwise a second report would silently erase the
-    // first one's comment.
-    const newComment = (comment ?? "").trim();
+    // first one's comment. Prefix with the reporter's name so the host (and
+    // anyone else reading it) can tell who said what.
+    const reporter = await User.findById(req.userId).select("firstName");
+    const newComment = `${reporter?.firstName ?? "A player"}: ${stripHtml(comment)}`;
     const combinedComment = game.missingRoundComment
       ? `${game.missingRoundComment}\n---\n${newComment}`
       : newComment;

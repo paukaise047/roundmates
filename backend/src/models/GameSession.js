@@ -44,13 +44,21 @@ const gameSessionSchema = new mongoose.Schema({
   // The place this game is played at. ref points to the Spot model.
   spot: { type: mongoose.Schema.Types.ObjectId, ref: 'Spot', required: true },
 
+  // The user who created (hosts) this game. This is the immutable source of
+  // truth for the free monthly host limit — unlike GameParticipation, it is
+  // never deleted on leave-and-rehost and never reassigned on host promotion.
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+
   // Set to true when a non-host reports that a round is missing. Reset to false
   // when the host re-submits. Keeps the game from finishing until the host acts.
-  missingRoundReported: { type: Boolean, default: false },
+  // No default: the field simply doesn't exist in the DB until the first report,
+  // same as missingRoundReportedAt below. Every read of it checks truthiness
+  // (never === false), so a missing field behaves exactly like false.
+  missingRoundReported: { type: Boolean },
 
   // The non-host's description of the missing round (e.g. "we played a 3rd round,
   // 21–15 Jonas & Tim vs Helen & Laura"). Shown to the host in the correction view.
-  missingRoundComment: { type: String, default: '' },
+  missingRoundComment: { type: String },
 
   // When the missing-round report was filed. Used to enforce the host's deadline.
   missingRoundReportedAt: { type: Date },

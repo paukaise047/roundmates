@@ -1,4 +1,4 @@
-import GameParticipation from "../models/GameParticipation.js";
+import GameSession from "../models/GameSession.js";
 import User from "../models/User.js";
 
 // Free users may host (create) at most this many games per calendar month.
@@ -47,16 +47,18 @@ export async function getHostEligibility(userId) {
     };
   }
 
-  // Free user: count the games they hosted since the 1st of the current month.
+  // Free user: count the games they created since the 1st of the current month.
   // new Date(year, month, 1) is midnight on day 1 of this month, so the calendar
-  // month boundary is the reset — no scheduled job needed. The host's
-  // participation is created with isHost:true and joinedAt = creation time.
+  // month boundary is the reset — no scheduled job needed. We count GameSession
+  // documents by createdBy/createdAt (an immutable record of who created the
+  // game) rather than GameParticipation: participations are deleted when a user
+  // leaves and their isHost flag is reassigned on host promotion, so counting
+  // them let a free user host → leave → host again forever.
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const hostedThisMonth = await GameParticipation.countDocuments({
-    user: userId,
-    isHost: true,
-    joinedAt: { $gte: startOfMonth },
+  const hostedThisMonth = await GameSession.countDocuments({
+    createdBy: userId,
+    createdAt: { $gte: startOfMonth },
   });
 
   return {
