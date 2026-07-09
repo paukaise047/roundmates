@@ -5,8 +5,13 @@ export async function createCheckoutSession(req, res) {
   const { plan } = req.body;
 
   try {
-    // Resolve the price server-side from our whitelist. The client only picks a
-    // plan name, so it can never choose an arbitrary (e.g. free) price.
+    const user = await User.findOne({ _id: req.userId });
+
+    if (user.isPremium) {
+      return res
+        .status(409)
+        .json({ message: "You already have an active subscription." });
+    }
     const priceId = PREMIUM_PRICE_IDS[plan];
     if (!priceId) {
       return res.status(400).json({ message: "Unknown subscription plan." });
@@ -19,8 +24,6 @@ export async function createCheckoutSession(req, res) {
         .status(400)
         .json({ message: "This subscription plan is no longer available." });
     }
-
-    const user = await User.findOne({ _id: req.userId });
 
     if (!user.stripeCustomerId) {
       const customer = await stripe.customers.create({ email: user.email });

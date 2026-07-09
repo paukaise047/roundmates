@@ -50,14 +50,19 @@ export async function login(req, res) {
         .json({ message: "Email or password is incorrect." });
     }
 
-    if (!user.isVerified) {
-      return res
-        .status(403)
-        .json({ message: "Please verify email, before logging in." });
-    }
-    const sessionCookie = buildSessionCookie(user._id, TOKEN_EXPIRES_IN);
+    // We no longer block unverified users here. Instead we log them in and
+    // report their verification status, so the frontend can send them to the
+    // verify-email page. This also gives them a session, which the
+    // resend-verification endpoint needs to know who they are.
+    const sessionCookie = buildSessionCookie(
+      user._id,
+      user.isVerified,
+      TOKEN_EXPIRES_IN,
+    );
     res.setHeader("Set-Cookie", sessionCookie);
-    return res.status(200).json({ message: "Login Successful!" });
+    return res
+      .status(200)
+      .json({ message: "Login Successful!", isVerified: user.isVerified });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Internal Server Error" });
@@ -159,6 +164,13 @@ export async function register(req, res) {
     const verifyUrl = `${FRONTEND_URL}/verify-email?token=${verifyToken}`;
 
     await sendVerifyEmail(newUser, verifyUrl);
+    // A freshly created account is never verified yet.
+    const sessionCookie = buildSessionCookie(
+      newUser._id,
+      false,
+      TOKEN_EXPIRES_IN,
+    );
+    res.setHeader("Set-Cookie", sessionCookie);
     return res.status(201).json({
       message: "User created successfully. Waiting for email verification.",
     });
@@ -271,7 +283,7 @@ export async function verifyEmail(req, res) {
     const hash = crypto.createHash("sha256").update(token).digest("hex");
     const user = await User.findOne({
       verifyEmailToken: hash,
-      $gt: { verifyEmailTokenExpires: new Date() },
+      verifyEmailTokenExpires: { $gt: new Date() },
     });
 
     if (!user) {
@@ -285,9 +297,16 @@ export async function verifyEmail(req, res) {
     user.verifyEmailTokenExpires = undefined;
 
     await user.save();
+
+    // Issue a fresh session cookie carrying isVerified: true, so the user is
+    // immediately logged in and verified. The user was found via the emailed
+    // token, so this works even if they clicked the link in a browser that had
+    // no session cookie.
+    const sessionCookie = buildSessionCookie(user._id, true, TOKEN_EXPIRES_IN);
+    res.setHeader("Set-Cookie", sessionCookie);
     return res
       .status(200)
-      .json({ message: "Email was successfully verified." });
+      .json({ message: "Email was successfully verified.", isVerified: true });
   } catch {
     return res.status(500).json({ message: "Internal Server Error" });
   }
@@ -297,17 +316,48 @@ export function logout(req, res) {
   // Overwrite the cookie with an empty, already-expired one (maxAge: 0).
   // The options must match buildSessionCookie's, or the browser won't
   // treat it as the same cookie and won't clear it.
-  const sessionCookie = buildSessionCookie("", 0);
+  // The isVerified value is irrelevant here (the cookie expires immediately),
+  // but the signature now requires it.
+  const sessionCookie = buildSessionCookie("", false, 0);
   res.setHeader("Set-Cookie", sessionCookie);
   res.status(200).json({ message: "Successfully logged out." });
 }
 
+// Sends a new verification email to the logged-in user. Takes no body: the
+// user is identified by their session cookie (see requireSession), so they
+// don't have to type their email again. Reuses the same token helper and email
+// sender as register.
+export async function resendVerification(req, res) {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) {
+      return res.status(401).json({ message: "Not logged in." });
+    }
+    if (user.isVerified) {
+      return res.status(400).json({ message: "Email is already verified." });
+    }
+
+    const verifyToken = await buildEmailVerificationToken(user);
+    const verifyUrl = `${FRONTEND_URL}/verify-email?token=${verifyToken}`;
+
+    await sendVerifyEmail(user, verifyUrl);
+    return res.status(200).json({ message: "Verification email sent." });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+}
+
 // Signs a session JWT for the user and returns it as a serialized
 // Set-Cookie header string (an httpOnly cookie named sessionToken).
-function buildSessionCookie(userId, expiresIn) {
-  const sessionToken = jwt.sign({ userId: userId }, JWT_SECRET, {
-    expiresIn: expiresIn,
-  });
+function buildSessionCookie(userId, isVerified, expiresIn) {
+  const sessionToken = jwt.sign(
+    { userId: userId, isVerified: isVerified },
+    JWT_SECRET,
+    {
+      expiresIn: expiresIn,
+    },
+  );
   return serialize("sessionToken", sessionToken, {
     httpOnly: true,
     // Currently only http and not all browsers acknowledge localhost as secure. There false for now

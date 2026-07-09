@@ -6,7 +6,9 @@ import {
   forgotPassword,
   resetPassword,
   verifyEmail,
+  resendVerification,
 } from "../controllers/authController.js";
+import { requireSession } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -230,5 +232,29 @@ router.post("/reset-password", resetPassword);
  *                  description: An unexpected error occurred during database access.
  */
 router.post("/verify-email", verifyEmail);
+
+/**
+ *  @openapi
+ *  /api/auth/resend-verification:
+ *      post:
+ *          summary: Resend the email verification link.
+ *          description: >
+ *              Sends a fresh verification email to the logged-in user. Takes no
+ *              body: the user is identified by their session cookie, so they do
+ *              not have to type their email again. Requires a valid session but
+ *              not a verified email.
+ *          tags:
+ *              - Authentication
+ *          responses:
+ *              200:
+ *                  description: A new verification email was sent.
+ *              400:
+ *                  description: The account is already verified.
+ *              401:
+ *                  description: No valid session was sent.
+ *              500:
+ *                  description: An unexpected error occurred while sending the email.
+ */
+router.post("/resend-verification", requireSession, resendVerification);
 
 export default router;
