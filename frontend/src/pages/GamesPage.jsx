@@ -142,22 +142,6 @@ export default function GamesPage() {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <p className="text-ink-muted">Loading your games…</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <p className="text-loss">{error}</p>
-      </div>
-    );
-  }
-
   // Split the games into the groups the page shows.
   // Both "Open" (still accepting players) and "Full" (all slots taken) games
   // can be live or upcoming — include both here.
@@ -259,8 +243,16 @@ export default function GamesPage() {
         </div>
       </div>
 
-      {/* Nothing at all yet — the full two-card empty state. */}
-      {!hasAnyGames && (
+      {/* While the games load (or on error) show a single line under the header
+          instead of the sections. The header above always renders, so the title
+          and Host button appear immediately. The game sections below stay hidden
+          on their own because `games` is still empty until the fetch resolves. */}
+      {loading && <p className="text-ink-muted mt-10">Loading your games…</p>}
+      {error && <p className="text-loss mt-10">{error}</p>}
+
+      {/* Nothing at all yet — the full two-card empty state. Gated on
+          !loading && !error so it doesn't flash before the games arrive. */}
+      {!loading && !error && !hasAnyGames && (
         <GamesEmptyState
           onHost={() => setIsModalOpen(true)}
           canHost={eligibility?.canHost}
