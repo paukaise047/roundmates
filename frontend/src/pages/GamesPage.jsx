@@ -144,7 +144,7 @@ export default function GamesPage() {
 
   if (loading) {
     return (
-      <div className="max-w-content mx-auto px-6 py-16">
+      <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <p className="text-ink-muted">Loading your games…</p>
       </div>
     );
@@ -152,7 +152,7 @@ export default function GamesPage() {
 
   if (error) {
     return (
-      <div className="max-w-content mx-auto px-6 py-16">
+      <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <p className="text-loss">{error}</p>
       </div>
     );
