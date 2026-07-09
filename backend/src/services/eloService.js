@@ -1,5 +1,5 @@
-import Round from '../models/Round.js';
-import EloHistory from '../models/EloHistory.js';
+import Round from "../models/Round.js";
+import EloHistory from "../models/EloHistory.js";
 
 // The K-factor controls how big a single round's ELO swing can be. 32 is the
 // classic chess value: a player who fully out- or under-performs expectation
@@ -20,16 +20,20 @@ export async function applyEloForRound(roundId) {
   // The nested populate replaces the Team and User ObjectIds with the full
   // documents so we can read .players and .elo directly.
   const round = await Round.findById(roundId)
-    .populate('gameSession')
-    .populate({ path: 'teams', populate: { path: 'players' } });
+    .populate("gameSession")
+    .populate({ path: "teams", populate: { path: "players" } });
 
   if (!round) {
     return;
   }
 
+  if (round.phase !== "Confirmed") {
+    return;
+  }
+
   // Skip Casual games entirely — they have no ELO restriction and never change
   // any player's ELO.
-  if (round.gameSession.gameType === 'Casual') {
+  if (round.gameSession.gameType === "Casual") {
     return;
   }
 
@@ -41,8 +45,8 @@ export async function applyEloForRound(roundId) {
   }
 
   // Find the two sides. Every round is 2v2, so each side has two players.
-  const teamA = round.teams.find((team) => team.side === 'A');
-  const teamB = round.teams.find((team) => team.side === 'B');
+  const teamA = round.teams.find((team) => team.side === "A");
+  const teamB = round.teams.find((team) => team.side === "B");
 
   // Each side's rating is the average ELO of its two players.
   const teamAElo = averageElo(teamA.players);
