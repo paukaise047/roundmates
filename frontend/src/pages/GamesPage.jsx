@@ -416,6 +416,7 @@ export default function GamesPage() {
           subtitle={activeGame.spot?.name}
           gameId={activeGame.id}
           missingRoundReported={activeGame.missingRoundReported}
+          missingRoundReportedByMe={activeGame.missingRoundReportedByMe}
           missingRoundComment={activeGame.missingRoundComment}
         />
       )}
