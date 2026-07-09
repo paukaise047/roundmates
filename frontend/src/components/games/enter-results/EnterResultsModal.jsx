@@ -285,7 +285,7 @@ export default function EnterResultsModal({
   // disputed round, a single Re-submit button. Otherwise (waiting/done) nothing.
   const footer = (
     <div className="flex flex-col gap-2 sm:flex-row sm:justify-end sm:gap-3">
-      {isHost && !loadingRounds && !hostSubmitted && (
+      {isHost && !loadingRounds && !hostSubmitted && !hostCorrecting && (
         <>
           <button
             onClick={onClose}
