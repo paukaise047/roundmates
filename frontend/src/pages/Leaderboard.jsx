@@ -111,8 +111,8 @@ export default function Leaderboard() {
   const pillBase = "text-sm font-medium py-1.5 px-3.5 rounded-full";
 
   return (
-    <div className="max-w-content mx-auto px-6 py-8">
-      <h1 className="text-[34px] font-bold tracking-[-0.5px]">Leaderboard</h1>
+    <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <h1 className="text-3xl font-bold">Leaderboard</h1>
       <p className="text-ink-muted mt-1">
         See where you rank — globally or against your friends.
       </p>

@@ -75,6 +75,10 @@ export default function GamesPage() {
   }
 
   useEffect(() => {
+    // loadGames only updates state after the awaited fetch, so it never sets
+    // state synchronously here — the lint rule can't see that across the
+    // function boundary, so we tell it this call is intentional.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadGames();
   }, []);
 
@@ -140,7 +144,7 @@ export default function GamesPage() {
 
   if (loading) {
     return (
-      <div className="max-w-content mx-auto px-6 py-16">
+      <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <p className="text-ink-muted">Loading your games…</p>
       </div>
     );
@@ -148,7 +152,7 @@ export default function GamesPage() {
 
   if (error) {
     return (
-      <div className="max-w-content mx-auto px-6 py-16">
+      <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <p className="text-loss">{error}</p>
       </div>
     );

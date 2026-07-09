@@ -374,7 +374,7 @@ export default function DiscoverPage() {
   ).length;
 
   return (
-    <div className="px-4 sm:px-8 py-6 sm:py-8">
+    <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
       {/* Header: title + result count on the left, a compact "Host" button on
           the right (same row at every width). The button reads "+ Host" on
           phones and "+ Host a game" from sm up. */}
