@@ -465,9 +465,9 @@ export default function EnterResultsModal({
           })
         )}
 
-        {/* Host only: "Add round" while drafting, and again while correcting a
-            dispute so the host can add a round a player said was missing. */}
-        {isHost && !loadingRounds && (!hostSubmitted || hostCorrecting) && (
+        {/* Host only: "Add round" while drafting, and again while correcting
+            if a player reported a missing round.  */}
+        {isHost && !loadingRounds && (!hostSubmitted || missingRoundReported) && (
           <button
             onClick={addRound}
             className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
