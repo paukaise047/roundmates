@@ -2,18 +2,14 @@ import { Link } from "react-router-dom";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import { useState } from "react";
-import {
-  BACKEND_URL,
-  STRIPE_PRICE_MONTHLY,
-  STRIPE_PRICE_YEARLY,
-} from "../config";
+import { BACKEND_URL } from "../config";
 
-// Hardcoded Premium plans. The plan objects no longer live on the backend,
-// so the display price and the Stripe priceId (needed for checkout) are set
-// here. Prices are shown as-is; only the priceId is sent to the server.
+// Hardcoded Premium plans for display only. We send just the plan name to the
+// server, which maps it to the real Stripe price from its own whitelist, so
+// the client can't pick an arbitrary price.
 const plans = {
-  monthly: { price: "2,99 €", billingCycle: "Month", priceId: STRIPE_PRICE_MONTHLY },
-  yearly: { price: "24,99 €", billingCycle: "Year", priceId: STRIPE_PRICE_YEARLY },
+  monthly: { price: "2,99 €", billingCycle: "Month" },
+  yearly: { price: "24,99 €", billingCycle: "Year" },
 };
 
 export default function ChooseSubscriptionPage() {
@@ -31,7 +27,7 @@ export default function ChooseSubscriptionPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ priceId: currentPlan.priceId }),
+          body: JSON.stringify({ plan: yearly ? "yearly" : "monthly" }),
         },
       );
 

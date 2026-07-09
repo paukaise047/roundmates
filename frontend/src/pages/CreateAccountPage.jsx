@@ -84,7 +84,7 @@ export default function CreateAccountPage() {
       }
 
       refreshUser();
-      navigate("/choose-subscription", { replace: true });
+      navigate("/verify-email", { replace: true });
       return;
     } catch {
       // fetch only throws on a network-level failure (backend down, offline),

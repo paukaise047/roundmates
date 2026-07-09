@@ -27,6 +27,8 @@ import PrivacyPage from "./pages/PrivacyPage";
 import ContactPage from "./pages/ContactPage";
 import ProtectedRoute from "./components/routes/ProtectedRoute";
 import PublicRouteOnly from "./components/routes/PublicOnlyRoute";
+import SubscriptionRoute from "./components/routes/SubscriptionRoute";
+import VerifyEmailPage from "./pages/VerifyEmailPage";
 
 export default function App() {
   return (
@@ -47,6 +49,8 @@ export default function App() {
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>
+            </Route>
+            <Route element={<SubscriptionRoute />}>
               <Route element={<SubscriptionLayout />}>
                 <Route
                   path="/choose-subscription"
@@ -65,6 +69,7 @@ export default function App() {
               <Route path="/create-account" element={<CreateAccountPage />} />
             </Route>
             <Route element={<InformationLayout />}>
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/terms" element={<TermsAndServicesPage />} />
