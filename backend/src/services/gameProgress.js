@@ -173,12 +173,14 @@ export async function autoConfirmExpiredRounds() {
 
     for (const participant of nonHosts) {
       if (!respondedUserIds.has(participant.user.toString())) {
-        await RoundResponse.create({
-          round: round._id,
-          user: participant.user,
-          isConfirmed: true,
-          respondedAt: new Date(),
-        });
+        // Upsert (not create) on the unique {round,user} key: if two auto-confirm
+        // passes ever overlap, this updates the existing row instead of throwing a
+        // duplicate-key error. Matches how confirmRound writes responses.
+        await RoundResponse.findOneAndUpdate(
+          { round: round._id, user: participant.user },
+          { isConfirmed: true, respondedAt: new Date() },
+          { upsert: true },
+        );
       }
     }
 

@@ -529,17 +529,56 @@ export async function joinGame(req, res) {
 
     // Add the player. Booleans are coerced with === true so a missing flag becomes
     // false (same approach as createGame). A joining player is never the host.
-    await GameParticipation.create({
-      user: req.userId,
-      gameSession: gameId,
-      isHost: false,
-      bringsSet: bringsSet === true,
-      sharesPhoneNumber: sharesPhoneNumber === true,
-      joinedAt: new Date(),
-    });
+    // The count above and this create are two separate steps, so two people joining
+    // at the same moment could both pass the count check and both insert. We handle
+    // that right after (insert-then-verify), and the unique {gameSession,user} index
+    // stops the SAME user being inserted twice (e.g. a double-clicked "Join").
+    let mine;
+    try {
+      mine = await GameParticipation.create({
+        user: req.userId,
+        gameSession: gameId,
+        isHost: false,
+        bringsSet: bringsSet === true,
+        sharesPhoneNumber: sharesPhoneNumber === true,
+        joinedAt: new Date(),
+      });
+    } catch (err) {
+      // 11000 is MongoDB's duplicate-key error code: the unique index fired because
+      // this user already has a seat in this game. Treat it like the "already in"
+      // check above. Anything else is a real failure, so re-throw to the outer catch.
+      if (err.code === 11000) {
+        return res.status(400).json({ message: "You are already in this game." });
+      }
+      throw err;
+    }
 
-    // If this was the 4th player, the game is now full.
-    if (count + 1 === 4) {
+    // Verify capacity AFTER inserting. If a concurrent join pushed us over 4, the
+    // extra player(s) back themselves out. Every request sorts the roster the same
+    // way (joinedAt, then _id as a stable tie-break — same order leaveGame uses to
+    // pick a new host), so all requests agree on who the first four are. A request
+    // that finds its own row is NOT among those four deletes its own row and reports
+    // the game as full; the first four stay. This needs no lock and no counter.
+    const countAfter = await GameParticipation.countDocuments({
+      gameSession: gameId,
+    });
+    if (countAfter > 4) {
+      const firstFour = await GameParticipation.find({ gameSession: gameId })
+        .sort({ joinedAt: 1, _id: 1 })
+        .limit(4);
+      // .some() with _id.equals() checks whether my new row is one of the first four.
+      // ObjectId values must be compared with .equals(), not ===, since they are objects.
+      const iAmIn = firstFour.some((p) => p._id.equals(mine._id));
+      if (!iAmIn) {
+        await GameParticipation.deleteOne({ _id: mine._id });
+        return res.status(400).json({ message: "This game is already full." });
+      }
+    }
+
+    // If the game now has its 4 players, it is full. countAfter >= 4 also covers the
+    // race case where we saw 5 but stayed in the first four: the roster settles at 4.
+    // findByIdAndUpdate to "Full" is idempotent, so it's safe if two survivors run it.
+    if (countAfter >= 4) {
       await GameSession.findByIdAndUpdate(gameId, { status: "Full" });
     }
 

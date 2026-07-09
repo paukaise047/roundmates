@@ -19,4 +19,9 @@ const gameParticipationSchema = new mongoose.Schema({
   joinedAt: { type: Date, default: Date.now },
 });
 
+// One participation per (game, user): a player can hold at most one seat in a game.
+// Makes a double-clicked "Join" (or a concurrent double-submit) fail at the DB
+// instead of creating a duplicate row. joinGame catches the resulting error.
+gameParticipationSchema.index({ gameSession: 1, user: 1 }, { unique: true });
+
 export default mongoose.model('GameParticipation', gameParticipationSchema);
