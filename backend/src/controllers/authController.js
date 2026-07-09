@@ -11,7 +11,10 @@ import {
   validatePhoneNr,
   validatePassword,
 } from "../utils/validators.js";
-import { sendResetPasswordEmail } from "../services/emailService.js";
+import {
+  sendResetPasswordEmail,
+  sendVerifyEmail,
+} from "../services/emailService.js";
 
 export async function login(req, res) {
   try {
@@ -144,10 +147,13 @@ export async function register(req, res) {
       email: email,
       password: passwordHash,
       phoneNr: phoneNr,
-      // When profilePicture is undefined, Mongoose simply leaves the field
-      // unset instead of storing an empty object.
       profilePicture: profilePicture,
     });
+
+    const verifyToken = await buildEmailVerificationToken(newUser);
+    const verifyUrl = `{FRONTEND_URL}/verify-email?token=${verifyToken}`;
+
+    await sendVerifyEmail(newUser, verifyUrl);
 
     const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN);
     res.setHeader("Set-Cookie", sessionCookie);
@@ -249,6 +255,40 @@ export async function resetPassword(req, res) {
   }
 }
 
+export async function verifyEmail(req, res) {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      return res
+        .status(400)
+        .json({ message: "No verification token was provided." });
+    }
+    const hash = crypto.createHash("sha256").update(token).digest("hex");
+    const user = await User.findOne({
+      verifyEmailToken: hash,
+      $gt: { verifyEmailTokenExpires: new Date() },
+    });
+
+    if (!user) {
+      return res
+        .status(400)
+        .json({ message: "Verification link is invalid or has expired." });
+    }
+
+    user.isVerified = true;
+    user.verifyEmailToken = undefined;
+    user.verifyEmailTokenExpires = undefined;
+
+    await user.save();
+    return res
+      .status(200)
+      .json({ message: "Email was successfully verified." });
+  } catch {
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+}
+
 export function logout(req, res) {
   // Overwrite the cookie with an empty, already-expired one (maxAge: 0).
   // The options must match buildSessionCookie's, or the browser won't
@@ -272,4 +312,20 @@ function buildSessionCookie(userId, expiresIn) {
     maxAge: expiresIn,
     path: "/",
   });
+}
+
+// Creates a random token, that is hashed to verify the sent email against
+// similar to forgot password
+async function buildEmailVerificationToken(user) {
+  const rawToken = crypto.randomBytes(32).toString("hex");
+  user.verifyEmailToken = crypto
+    .createHash("sha256")
+    .update(rawToken)
+    .digest("hex");
+
+  //valid for 24 hours
+  user.verifyEmailTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+  await user.save();
+  return rawToken;
 }

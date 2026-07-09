@@ -217,6 +217,50 @@ export async function sendResetPasswordEmail(user, resetUrl) {
   return transporter.sendMail(mailOptions);
 }
 
+export async function sendVerifyEmail(user, verifyUrl) {
+  // Inline CSS only — email clients strip <style> tags and external stylesheets.
+  const html = `
+    <div style="background-color:#F8FAF9;padding:40px 16px;font-family:'Inter',Arial,sans-serif;">
+      <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.04),0 6px 16px rgba(0,0,0,0.06);">
+        <div style="background-color:#1d4436;padding:24px 32px;">
+          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;letter-spacing:-0.2px;">roundmates</p>
+        </div>
+        <div style="padding:28px 32px;">
+          <p style="margin:0 0 20px;font-size:15px;color:#1a201d;">Hi ${user.firstName},</p>
+          <p style="margin:0 0 24px;font-size:15px;color:#1a201d;line-height:1.6;">
+            Welcome to roundmates! Please confirm your email address to activate your account.
+            This link expires in 24 hours.
+          </p>
+          <a href="${verifyUrl}" style="display:inline-block;background-color:#1d4436;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 24px;border-radius:8px;">
+            Verify my email
+          </a>
+          <p style="margin:24px 0 0;font-size:13px;color:#5b6b64;line-height:1.6;">
+            Or open this link: <a href="${verifyUrl}" style="color:#1d4436;">${verifyUrl}</a>
+          </p>
+        </div>
+        <div style="padding:16px 32px;border-top:1px solid #e2e8e4;">
+          <p style="margin:0;font-size:12px;color:#5b6b64;">roundmates · automated notification</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const mailOptions = {
+    from: `roundmates <${GMAIL_USER}>`,
+    to: user.email,
+    subject: `Verify your email`,
+    text:
+      `Hi ${user.firstName},\n\n` +
+      `Welcome to roundmates! Confirm your email to activate your account. ` +
+      `This link expires in 24 hours.\n\n` +
+      `Verify here: ${verifyUrl}\n\n` +
+      `Your roundmates team`,
+    html,
+  };
+
+  return transporter.sendMail(mailOptions);
+}
+
 // ONE email to the host after the review window closes, summarizing everything:
 // which rounds were disputed AND whether a missing round was reported.
 //

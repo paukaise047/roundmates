@@ -5,6 +5,7 @@ import {
   register,
   forgotPassword,
   resetPassword,
+  verifyEmail,
 } from "../controllers/authController.js";
 
 const router = express.Router();
@@ -196,5 +197,38 @@ router.post("/forgot-password", forgotPassword);
  *                  description: An unexpected error occured during database access.
  */
 router.post("/reset-password", resetPassword);
+
+/**
+ *  @openapi
+ *  /api/auth/verify-email:
+ *      post:
+ *          summary: Verify an email address using a token.
+ *          description: >
+ *              Takes the token from the verification link, checks it against the
+ *              stored hash and expiry, and marks the account as verified. The
+ *              token is cleared so the link can only be used once.
+ *          tags:
+ *              - Authentication
+ *          requestBody:
+ *              required: true
+ *              content:
+ *                  application/json:
+ *                      schema:
+ *                          type: object
+ *                          required:
+ *                              - token
+ *                          properties:
+ *                              token:
+ *                                  type: string
+ *                                  description: The token from the emailed verification link.
+ *          responses:
+ *              200:
+ *                  description: Email was verified successfully.
+ *              400:
+ *                  description: Token missing, or the link is invalid or expired.
+ *              500:
+ *                  description: An unexpected error occurred during database access.
+ */
+router.post("/verify-email", verifyEmail);
 
 export default router;
