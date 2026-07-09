@@ -57,6 +57,7 @@ function mapApiRound(r) {
     phase: r.phase,
     myResponse: r.myResponse,
     disputes: r.disputes ?? [],
+    wasCorrected: r.wasCorrected,
     roundNumber: r.roundNumber,
     aPlayer1: r.teamA?.[0]?.id ?? "",
     aPlayer2: r.teamA?.[1]?.id ?? "",
@@ -451,6 +452,7 @@ export default function EnterResultsModal({
                   phase={round.phase}
                   myResponse={round.myResponse}
                   disputes={round.disputes}
+                  wasCorrected={round.wasCorrected}
                   onRespond={(isConfirmed, proposal) =>
                     respondToRound(round.id, isConfirmed, proposal)
                   }
@@ -556,7 +558,7 @@ export default function EnterResultsModal({
 
         <p className="text-xs text-ink-muted">
           {isHost
-            ? "A round only fails to count if at least 2 players dispute it. A disputed round can be corrected once."
+            ? "Any dispute lets you correct the round once. It only stops counting if 2+ dispute again after that."
             : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
         </p>
 
