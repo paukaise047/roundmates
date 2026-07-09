@@ -49,4 +49,8 @@ const roundResponseSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// One response per (round, user). confirmRound already upserts on this key; this
+// index guarantees no duplicate even if two auto-confirm passes overlap.
+roundResponseSchema.index({ round: 1, user: 1 }, { unique: true });
+
 export default mongoose.model('RoundResponse', roundResponseSchema);
