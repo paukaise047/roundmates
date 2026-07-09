@@ -1,10 +1,10 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useRefreshUser, useUser } from "../../hooks/userHooks.jsx";
+import { useClearUser, useUser } from "../../hooks/userHooks.jsx";
 import { BACKEND_URL } from "../../config.js";
 
 export default function AvatarDropdown({ onClose }) {
   const navigate = useNavigate();
-  const refreshUser = useRefreshUser();
+  const clearUser = useClearUser();
 
   const user = useUser();
   const handleLogout = () => {
@@ -20,7 +20,7 @@ export default function AvatarDropdown({ onClose }) {
         return;
       }
 
-      refreshUser();
+      clearUser();
       navigate("/", { replace: true });
     };
 

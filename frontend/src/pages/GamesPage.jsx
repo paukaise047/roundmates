@@ -324,6 +324,8 @@ export default function GamesPage() {
                         }
                         return "View results";
                       })()
+                    : game.rounds?.some((r) => r.phase === "Recheck")
+                    ? "Re-Review"
                     : "Review results"
                 }
                 onAction={() => setActiveGame(game)}

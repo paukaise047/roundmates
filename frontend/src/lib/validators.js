@@ -48,6 +48,31 @@ export function validatePhoneNr(value) {
   return null;
 }
 
+// Spikeball score rules, shared by the host's result form and a non-host's
+// dispute proposal (both used the same checks copy-pasted before). Mirrors
+// the backend's utils/validators.js validateSpikeballScore so both sides
+// agree on what a valid score is.
+// Rules: both non-negative, no tie, someone reaches 21, and past 21 the
+// winning margin must be exactly 2.
+export function validateSpikeballScore(scoreA, scoreB) {
+  if (scoreA === "" || scoreB === "") return "Scores are required.";
+
+  const a = Number(scoreA);
+  const b = Number(scoreB);
+  if (a < 0 || b < 0) return "Scores cannot be negative.";
+  if (a === b) return "Scores cannot be tied.";
+
+  const maxScore = Math.max(a, b);
+  const minScore = Math.min(a, b);
+  if (maxScore < 21) return "At least one team must reach 21.";
+  if (maxScore === 21 && minScore > 19)
+    return "At 21 the gap must be at least 2.";
+  if (maxScore > 21 && maxScore - minScore !== 2)
+    return "Above 21 the gap must be exactly 2.";
+
+  return null;
+}
+
 export function validatePassword(value) {
   if (typeof value !== "string") return "Password must be a string";
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import PlayerSelect from './PlayerSelect'
+import { validateSpikeballScore } from '../../../lib/validators'
 
 // One round (set) inside the Enter-results modal.
 // Props:
@@ -38,7 +39,7 @@ function teamLabel(round, players, tone) {
   return tone === 'a' ? 'Team A' : 'Team B'
 }
 
-export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, phase, myResponse, disputes = [], onRespond }) {
+export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, phase, myResponse, disputes = [], wasCorrected, onRespond }) {
   // All 4 chosen player IDs — used to prevent picking the same player twice.
   const chosen = [round.aPlayer1, round.aPlayer2, round.bPlayer1, round.bPlayer2]
 
@@ -72,21 +73,27 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
 
   // Spikeball score validation only (same rules as the host form).
   function isValidSpikeballScore() {
-    if (propA === '' || propB === '') return false
-    const a = Number(propA)
-    const b = Number(propB)
-    if (a < 0 || b < 0 || a === b) return false
-    const max = Math.max(a, b)
-    const min = Math.min(a, b)
-    if (max < 21) return false
-    if (max === 21) return min <= 19
-    return max - min === 2
+    return validateSpikeballScore(propA, propB) === null
   }
 
   // Is the proposed score identical to the round's current (disputed) score?
   function matchesCurrentScore() {
     if (propA === '' || propB === '') return false
     return Number(propA) === Number(round.scoreA) && Number(propB) === Number(round.scoreB)
+  }
+
+  // Error text for the dispute form, or null if there's nothing to show yet.
+  // Stays quiet while a field is still empty, same as the host's form, so the
+  // error doesn't flash before the player has typed both numbers. Checks
+  // "same as current score" first since that's a more specific, more useful
+  // message than the generic Spikeball rule it would otherwise fail on (a
+  // valid current score is, after all, a valid score).
+  function proposalError() {
+    if (propA === '' || propB === '') return null
+    if (matchesCurrentScore()) {
+      return "That's the current result. Propose a different score to dispute it."
+    }
+    return validateSpikeballScore(propA, propB)
   }
 
   // Send the dispute with the proposed score + comment, then close the form.
@@ -107,6 +114,21 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           <span className="text-xs font-bold tracking-wide text-ink-muted">
             Round {roundNumber}
           </span>
+          {/* Recheck only: tells non-hosts (and the host, as confirmation)
+              whether the host actually changed the score after the dispute,
+              or resubmitted it unchanged. wasCorrected is null for every
+              other phase and for rounds that were never disputed. */}
+          {phase === 'Recheck' && wasCorrected != null && (
+            <span
+              className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                wasCorrected
+                  ? 'bg-green-soft text-green-dark'
+                  : 'bg-amber-50 text-amber-700'
+              }`}
+            >
+              {wasCorrected ? 'Host corrected the score' : 'Host kept the score'}
+            </span>
+          )}
         </div>
         {readOnly ? (
           // Non-host: a status badge, their own dispute state, or a Dispute button
@@ -249,11 +271,28 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
               .filter((d) => d.proposedScoreTeamA != null)
               .map((d, i) => (
               <div key={i} className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-[13px]">
-                <span className="font-semibold text-red-700">{d.firstName}</span>
-                <span className="text-ink-muted"> proposes </span>
-                <span className="font-semibold text-ink">
-                  {d.proposedScoreTeamA} – {d.proposedScoreTeamB}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-red-700">{d.firstName}</span>
+                    <span className="text-ink-muted"> proposes </span>
+                    <span className="font-semibold text-ink">
+                      {d.proposedScoreTeamA} – {d.proposedScoreTeamB}
+                    </span>
+                  </div>
+                  {/* Host, while this round is still editable: fill the score
+                      inputs with this proposal instead of typing it by hand. */}
+                  {!readOnly && !disabled && (
+                    <button
+                      onClick={() => {
+                        onChange('scoreA', String(d.proposedScoreTeamA))
+                        onChange('scoreB', String(d.proposedScoreTeamB))
+                      }}
+                      className="shrink-0 text-xs font-semibold py-1 px-2 rounded-full border border-red-300 text-red-700 hover:bg-red-100 cursor-pointer"
+                    >
+                      Use this
+                    </button>
+                  )}
+                </div>
                 {d.comment && (
                   <p className="text-ink-muted mt-0.5">“{d.comment}”</p>
                 )}
@@ -283,10 +322,8 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
                 className="flex-1 h-10 rounded-lg text-center text-xl font-bold bg-page outline-none"
               />
             </div>
-            {matchesCurrentScore() && (
-              <p className="text-xs text-loss">
-                That's the current result. Propose a different score to dispute it.
-              </p>
+            {proposalError() && (
+              <p className="text-xs text-loss">{proposalError()}</p>
             )}
             <textarea
               value={comment}

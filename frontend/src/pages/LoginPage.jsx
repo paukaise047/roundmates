@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import { BACKEND_URL } from "../config";
 import Card from "../components/ui/Card";
@@ -8,7 +8,6 @@ import { useRefreshUser } from "../hooks/userHooks";
 import { useToast } from "../hooks/useToast";
 
 export default function LoginPage() {
-  const navigate = useNavigate();
   const refreshUser = useRefreshUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,14 +23,19 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
+      const body = await rep.json();
+
       if (!rep.ok) {
-        const body = await rep.json();
         showToast(body.message, false);
         return;
       }
 
+      // On success we only refresh the shared session. This page sits behind
+      // PublicRouteOnly, which then forwards us based on that session: verified
+      // → /discover, unverified → /verify-email. We deliberately don't navigate
+      // here ourselves — doing so races ahead of the refresh and briefly
+      // bounces the URL through /login.
       refreshUser();
-      navigate("/discover", { replace: true });
     } catch {
       // fetch only throws on a network-level failure (backend down, offline),
       // not on a 4xx/5xx — those are handled by the !rep.ok check above.

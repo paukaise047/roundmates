@@ -6,6 +6,12 @@ import { UserContext } from "../hooks/userHooks";
 // It fetches /api/users/me once and shares the result with all children.
 export function UserProvider({ children }) {
   const [user, setUser] = useState(null);
+  // Three-way flag, because "not logged in" and "logged in but email not
+  // verified" need different redirects:
+  //   true  → verified session (user object is loaded)
+  //   false → logged in but not verified yet
+  //   null  → not logged in (or we don't know yet)
+  const [isVerified, setIsVerified] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
 
@@ -17,14 +23,23 @@ export function UserProvider({ children }) {
           credentials: "include",
         });
 
-        if (!userRes.ok) {
+        // The backend is the source of truth on reload: 200 = verified,
+        // 403 = logged in but unverified, 401/anything else = logged out.
+        if (userRes.status === 200) {
+          const userContent = await userRes.json();
+          setUser(userContent);
+          setIsVerified(true);
+        } else if (userRes.status === 403) {
           setUser(null);
-          return;
+          setIsVerified(false);
+        } else {
+          setUser(null);
+          setIsVerified(null);
         }
-        const userContent = await userRes.json();
-        setUser(userContent);
       } catch {
-        // Not logged in or network error — user stays null.
+        // Network error — treat as logged out.
+        setUser(null);
+        setIsVerified(null);
       } finally {
         setLoading(false);
       }
@@ -36,12 +51,22 @@ export function UserProvider({ children }) {
     setRefresh((r) => r + 1);
   }, []);
 
+  // Reset to the logged-out state right away, without waiting for a refetch.
+  // Used after logging out so guards see "no session" on the very next render
+  // instead of the stale logged-in state.
+  const clearUser = useCallback(() => {
+    setUser(null);
+    setIsVerified(null);
+  }, []);
+
   return (
     <UserContext.Provider
       value={{
         user: user,
         refreshUser: refreshUser,
+        clearUser: clearUser,
         loading: loading,
+        isVerified: isVerified,
       }}
     >
       {children}
