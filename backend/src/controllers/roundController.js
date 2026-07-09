@@ -239,6 +239,7 @@ export async function saveRounds(req, res) {
         missingRoundReported: false,
         missingRoundComment: "",
         missingRoundReportedAt: null,
+        missingRoundReportedBy: [],
       });
     }
 
@@ -489,7 +490,9 @@ export async function getRounds(req, res) {
 
 // POST /api/games/:gameId/report-missing-round
 // A non-host flags that a round is missing. This prevents the game from
-// finishing until the host adds it. One flag per game — not per player.
+// finishing until the host adds it. missingRoundReported itself stays one
+// game-wide flag, but we also track WHO reported (missingRoundReportedBy) so
+// each non-host can still file their own report even after someone else did.
 export async function reportMissingRound(req, res) {
   try {
     const { gameId } = req.params;
@@ -523,8 +526,13 @@ export async function reportMissingRound(req, res) {
       : newComment;
 
     await GameSession.findByIdAndUpdate(gameId, {
-      missingRoundReported: true,
-      missingRoundComment: combinedComment,
+      $set: {
+        missingRoundReported: true,
+        missingRoundComment: combinedComment,
+      },
+      // $addToSet instead of $push: adds req.userId only if it isn't already
+      // in the array, so undoing/retrying never lists the same player twice.
+      $addToSet: { missingRoundReportedBy: req.userId },
     });
     res.status(201).json({ message: "Missing round reported" });
   } catch (error) {
