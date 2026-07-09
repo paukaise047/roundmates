@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 // react-map-gl v8 splits its engines: the Mapbox map lives under /mapbox.
 // NavigationControl is the small +/− zoom button box.
 import Map, { NavigationControl } from 'react-map-gl/mapbox'
@@ -6,6 +6,9 @@ import Map, { NavigationControl } from 'react-map-gl/mapbox'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { MapPin } from 'lucide-react'
 import { MAPBOX_TOKEN } from '../../config'
+// Germany-restricted address autocomplete, shared with the Discover location
+// filter (lib/geocode). We reuse it so both search boxes behave the same.
+import { searchAddresses } from '../../lib/geocode'
 
 // Mapbox Geocoding API v6. Forward = text -> coords, reverse = coords -> text.
 const GEOCODE_URL = 'https://api.mapbox.com/search/geocode/v6'
@@ -46,26 +49,6 @@ async function reverseGeocode(longitude, latitude) {
   }
 }
 
-// text -> place. Runs when the user types a name and presses Enter. `proximity`
-// ({ longitude, latitude }) biases results towards where the map is currently
-// looking, so a search for "Rewe" finds the nearest one, not one in Munich.
-async function forwardGeocode(query, proximity) {
-  try {
-    // encodeURIComponent escapes spaces and other special characters in the query.
-    const url = `${GEOCODE_URL}/forward?q=${encodeURIComponent(query)}&limit=1&proximity=${proximity.longitude},${proximity.latitude}&access_token=${MAPBOX_TOKEN}`
-    const response = await fetch(url)
-    if (!response.ok) return null
-    const data = await response.json()
-    const feature = data.features?.[0]
-    if (!feature) return null
-    // Forward results carry their own coordinates in the geometry.
-    const [longitude, latitude] = feature.geometry.coordinates
-    return toPlace(feature, longitude, latitude)
-  } catch {
-    return null
-  }
-}
-
 // A location picker: search by name OR drag the map under a fixed centre pin.
 // Reports the chosen place to the parent via onChange({ name, address, lat, lng }).
 // `center` ({ latitude, longitude }) is where the map starts — the user's own
@@ -80,6 +63,15 @@ export default function LocationPicker({ onChange, center }) {
   // its ticket is still the newest, so a slow reply for an old pin position
   // can't overwrite a newer one.
   const latestMove = useRef(0)
+
+  // Address suggestions for the autocomplete dropdown, plus a timer we use to
+  // debounce the lookup (see handleQueryChange).
+  const [suggestions, setSuggestions] = useState([])
+  const searchTimer = useRef(null)
+
+  // Cancel any pending debounced search if the picker unmounts (modal closed),
+  // so the timer can't fire setSuggestions on a component that's gone.
+  useEffect(() => () => clearTimeout(searchTimer.current), [])
 
   // Where the map opens. If we know the user's location, start there (zoomed in
   // to street level); otherwise fall back to the Munich overview. The map is
@@ -99,20 +91,54 @@ export default function LocationPicker({ onChange, center }) {
     // ticket is stale — drop this result so it can't commit the previous pin.
     if (requestId !== latestMove.current) return
     if (place) {
+      setSuggestions([]) // a committed move closes any open autocomplete list
       setQuery(place.name)
       onChange(place)
     }
   }
 
-  // Enter in the search box jumps the map to the typed place.
+  // Type -> debounced, Germany-restricted address search (searchAddresses uses
+  // country=de). We update the box immediately, then wait 250ms after the last
+  // keystroke before asking Mapbox, so we don't fire a request on every letter.
+  // Under 2 characters clears the list. Map moves set `query` directly (not
+  // through here), so dragging the map never reopens this dropdown.
+  function handleQueryChange(value) {
+    setQuery(value)
+    clearTimeout(searchTimer.current)
+    const text = value.trim()
+    if (text.length < 2) {
+      setSuggestions([])
+      return
+    }
+    searchTimer.current = setTimeout(async () => {
+      const results = await searchAddresses(text)
+      setSuggestions(results)
+    }, 250)
+  }
+
+  // Fly the map to a picked suggestion and close the list; handleMoveEnd then
+  // reverse-geocodes the new centre and reports the spot up, exactly like a
+  // manual drag. We show the suggestion's short name in the box right away.
+  function selectSuggestion(place) {
+    setQuery(place.name)
+    setSuggestions([])
+    if (mapRef.current) {
+      mapRef.current.flyTo({ center: [place.longitude, place.latitude], zoom: 15 })
+    }
+  }
+
+  // Enter picks the first match so keyboard users don't need the mouse. If the
+  // debounce hasn't filled the list yet, we look it up once here. preventDefault
+  // stops it submitting the surrounding "Host a game" form.
   async function handleSearch(event) {
     if (event.key !== 'Enter') return
-    event.preventDefault() // don't submit the surrounding "Host a game" form
-    // Bias search results toward the map's current centre (or Munich fallback).
-    const place = await forwardGeocode(query, center ?? MUNICH)
-    if (place && mapRef.current) {
-      mapRef.current.flyTo({ center: [place.longitude, place.latitude], zoom: 14 })
-      // handleMoveEnd fires when the fly animation ends and updates everything.
+    event.preventDefault()
+    let list = suggestions
+    if (list.length === 0) {
+      list = await searchAddresses(query.trim())
+    }
+    if (list.length > 0) {
+      selectSuggestion(list[0])
     }
   }
 
@@ -124,11 +150,29 @@ export default function LocationPicker({ onChange, center }) {
         <input
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => handleQueryChange(e.target.value)}
           onKeyDown={handleSearch}
-          placeholder="Search for a place"
+          placeholder="City, street or postal code"
           className="w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink placeholder:text-ink-muted focus:outline-none focus:border-green"
         />
+        {/* Autocomplete suggestions, overlaid on the map below (z-20). Clicking
+            one flies the map there (see selectSuggestion). Germany-only, the
+            same list the Discover location filter shows. */}
+        {suggestions.length > 0 && (
+          <ul className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-border bg-card shadow-card">
+            {suggestions.map((suggestion, index) => (
+              <li key={suggestion.display + index}>
+                <button
+                  type="button"
+                  onClick={() => selectSuggestion(suggestion)}
+                  className="block w-full cursor-pointer px-4 py-2 text-left text-sm text-ink hover:bg-green-soft"
+                >
+                  {suggestion.display}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Map with a pin fixed to the centre; the map slides underneath it. */}

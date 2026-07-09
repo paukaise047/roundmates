@@ -216,6 +216,11 @@ export default function MyGameCard({
                   scrollZoom={false}
                   doubleClickZoom={false}
                   touchZoomRotate={false}
+                  // The map can't be panned, so show the normal arrow cursor
+                  // instead of Mapbox's default "grab" hand. `cursor` is a
+                  // react-map-gl prop that sets the canvas cursor; the zoom
+                  // buttons keep their own.
+                  cursor="default"
                   mapStyle="mapbox://styles/mapbox/streets-v12"
                   style={{ width: '100%', height: '100%' }}
                 >
