@@ -65,6 +65,10 @@ export default function JoinGameModal({
   // The two interactive inputs in this modal.
   const [bringsSet, setBringsSet] = useState(false);
   const [shareNumber, setShareNumber] = useState(true);
+  // True while a join request is in flight. We use it to ignore extra clicks
+  // (e.g. a fast double-click) so we never send the POST twice and double-join.
+  // Same pattern as HostGameModal. Starts false; flipped in handleJoin.
+  const [submitting, setSubmitting] = useState(false);
 
   // Nothing to render without a game. We return AFTER the hooks above so they
   // run in the same order on every render (the rules-of-hooks rule).
@@ -124,6 +128,14 @@ export default function JoinGameModal({
   async function handleJoin() {
     // Same guard as the disabled button below, so the two paths can't disagree.
     if (!canJoin) return;
+
+    // Guard against a second submit while the first is still running. Without
+    // this, a quick double-click fires handleJoin twice and joins the game twice.
+    if (submitting) return;
+
+    // From here we're actually sending the request, so block further submits.
+    setSubmitting(true);
+
     try {
       const res = await fetch(`${BACKEND_URL}/games/${game.id}/join`, {
         method: "POST",
@@ -149,6 +161,11 @@ export default function JoinGameModal({
     } catch {
       // Network error, or a response that wasn't JSON — show a red fallback.
       showToast("Could not join the game. Please try again.", false);
+    } finally {
+      // Runs whether we succeeded or failed: allow submitting again. On success
+      // the modal is already closing (and we navigate away), but clearing it
+      // keeps the flag honest for the next time the modal opens.
+      setSubmitting(false);
     }
   }
 
@@ -203,16 +220,23 @@ export default function JoinGameModal({
               >
                 <button
                   onClick={handleJoin}
-                  disabled={!canJoin}
+                  disabled={!canJoin || submitting}
                   className={`text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full whitespace-nowrap ${
-                    canJoin
+                    canJoin && !submitting
                       ? "bg-green-dark text-white hover:opacity-90 cursor-pointer"
                       : "bg-border text-ink-muted pointer-events-none"
                   }`}
                 >
-                  {/* "Join" on phones, "Join game" from sm up — keeps the pill on
+                  {/* While the request is in flight show "Joining…"; otherwise
+                      "Join" on phones, "Join game" from sm up — keeps the pill on
                       one line at narrow widths. */}
-                  Join<span className="hidden sm:inline"> game</span> →
+                  {submitting ? (
+                    "Joining…"
+                  ) : (
+                    <>
+                      Join<span className="hidden sm:inline"> game</span> →
+                    </>
+                  )}
                 </button>
               </span>
             )}
@@ -271,6 +295,10 @@ export default function JoinGameModal({
               scrollZoom={false}
               doubleClickZoom={false}
               touchZoomRotate={false}
+              // The map can't be panned, so show the normal arrow cursor instead
+              // of Mapbox's default "grab" hand. `cursor` is a react-map-gl prop
+              // that sets the canvas cursor; the zoom buttons keep their own.
+              cursor="default"
               mapStyle="mapbox://styles/mapbox/streets-v12"
               style={{ width: "100%", height: "100%" }}
             >
