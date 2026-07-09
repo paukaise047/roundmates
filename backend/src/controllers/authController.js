@@ -41,18 +41,23 @@ export async function login(req, res) {
       return res
         .status(401)
         .json({ message: "Email or password is incorrect." });
-    } else {
-      const correctPassword = await bcrypt.compare(password, user.password);
-      if (correctPassword) {
-        const sessionCookie = buildSessionCookie(user._id, TOKEN_EXPIRES_IN);
-        res.setHeader("Set-Cookie", sessionCookie);
-        return res.status(200).json({ message: "Login Successful!" });
-      } else {
-        return res
-          .status(401)
-          .json({ message: "Email or password is incorrect." });
-      }
     }
+
+    const correctPassword = await bcrypt.compare(password, user.password);
+    if (!correctPassword) {
+      return res
+        .status(401)
+        .json({ message: "Email or password is incorrect." });
+    }
+
+    if (!user.isVerified) {
+      return res
+        .status(403)
+        .json({ message: "Please verify email, before logging in." });
+    }
+    const sessionCookie = buildSessionCookie(user._id, TOKEN_EXPIRES_IN);
+    res.setHeader("Set-Cookie", sessionCookie);
+    return res.status(200).json({ message: "Login Successful!" });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Internal Server Error" });
@@ -151,13 +156,12 @@ export async function register(req, res) {
     });
 
     const verifyToken = await buildEmailVerificationToken(newUser);
-    const verifyUrl = `{FRONTEND_URL}/verify-email?token=${verifyToken}`;
+    const verifyUrl = `${FRONTEND_URL}/verify-email?token=${verifyToken}`;
 
     await sendVerifyEmail(newUser, verifyUrl);
-
-    const sessionCookie = buildSessionCookie(newUser._id, TOKEN_EXPIRES_IN);
-    res.setHeader("Set-Cookie", sessionCookie);
-    return res.status(201).json({ message: "User created successfully." });
+    return res.status(201).json({
+      message: "User created successfully. Waiting for email verification.",
+    });
   } catch (error) {
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Invalid registration details." });
