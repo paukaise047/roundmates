@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 // A Round is one game within a GameSession. It holds the score, which two
 // teams played, and whether the result has been confirmed by the players.
@@ -7,7 +7,7 @@ const roundSchema = new mongoose.Schema(
     // Which game session this round belongs to.
     gameSession: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'GameSession',
+      ref: "GameSession",
       required: true,
     },
 
@@ -28,9 +28,7 @@ const roundSchema = new mongoose.Schema(
     },
 
     // The two teams that played this round (side A and side B).
-    teams: [
-      { type: mongoose.Schema.Types.ObjectId, ref: 'Team' },
-    ],
+    teams: [{ type: mongoose.Schema.Types.ObjectId, ref: "Team" }],
 
     // The round's single source of truth for where it is in its lifecycle.
     //   Draft      — host is still entering results; nobody else can respond.
@@ -43,16 +41,29 @@ const roundSchema = new mongoose.Schema(
     // "terminal" = Confirmed or Unresolved.
     phase: {
       type: String,
-      enum: ['Draft', 'Review', 'Disputed', 'Recheck', 'Confirmed', 'Unresolved'],
-      default: 'Draft',
+      enum: [
+        "Draft",
+        "Review",
+        "Disputed",
+        "Recheck",
+        "Confirmed",
+        "Unresolved",
+      ],
+      default: "Draft",
     },
 
     // When the result became confirmed. Stays empty until the phase is Confirmed.
     confirmedAt: {
       type: Date,
     },
+
+    // Only set on a Recheck round: whether the host actually changed the score
+    // when correcting the Disputed round it replaced, or resubmitted it as-is.
+    wasCorrected: {
+      type: Boolean,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-export default mongoose.model('Round', roundSchema);
+export default mongoose.model("Round", roundSchema);

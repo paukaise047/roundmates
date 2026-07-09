@@ -177,6 +177,13 @@ export async function saveRounds(req, res) {
       newPhase = "Review"; // first review window.
     }
 
+    // Look up each Disputed round by its number, so a Recheck round created
+    // below can tell whether the host actually changed its score or just
+    // resubmitted it as-is (see wasCorrected below).
+    const disputedByNumber = new Map(
+      roundsToReplace.map((r) => [r.roundNumber, r]),
+    );
+
     const saved = await Promise.all(
       numberedRounds
         .filter((round) => !keptNumbers.has(round.roundNumber))
@@ -193,6 +200,16 @@ export async function saveRounds(req, res) {
             players: (round.teamB ?? []).filter(Boolean),
           });
 
+          // Only meaningful for a Recheck round that's actually replacing a
+          // Disputed round (not a brand-new round the host is adding) — undefined
+          // otherwise, so no badge is shown for rounds that were never disputed.
+          const disputedRound = disputedByNumber.get(round.roundNumber);
+          const wasCorrected =
+            newPhase === "Recheck" && disputedRound
+              ? disputedRound.scoreTeamA !== round.scoreTeamA ||
+                disputedRound.scoreTeamB !== round.scoreTeamB
+              : undefined;
+
           return Round.create({
             gameSession: gameId,
             roundNumber: round.roundNumber,
@@ -201,6 +218,7 @@ export async function saveRounds(req, res) {
             teams: [teamA._id, teamB._id],
             phase: newPhase,
             confirmedAt: newPhase === "Confirmed" ? now : undefined,
+            wasCorrected,
           });
         }),
     );
@@ -369,8 +387,6 @@ export async function getRounds(req, res) {
   try {
     const { gameId } = req.params;
 
-    // Whether the requester is the host, used below to hide disputes from
-    // them while a round's review window is still open.
     const participation = await GameParticipation.findOne({
       gameSession: gameId,
       user: req.userId,
@@ -380,7 +396,6 @@ export async function getRounds(req, res) {
         .status(403)
         .json({ message: "You are not part of this game." });
     }
-    const requesterIsHost = participation.isHost;
 
     const rawrounds = await Round.find({ gameSession: gameId })
       .sort({ roundNumber: 1 })
@@ -420,11 +435,15 @@ export async function getRounds(req, res) {
 
     const rounds = rawrounds.map((round) => {
       // The window is still open while the round is in Review or Recheck.
-      // Hide disputes from the host until it closes, so they can't start
-      // reacting before every player has had their full window to respond.
+      // Hide disputes from EVERYONE (host and non-hosts alike) until it closes.
+      // For the host this stops them reacting before every player has had
+      // their full window to respond. For non-hosts it stops them free-riding
+      // on someone else's dispute ("oh, X already disputed, I don't need to") —
+      // each player has to decide on their own, since they can't see what
+      // anyone else proposed until the window is over.
       const windowOpenForRound =
         round.phase === "Review" || round.phase === "Recheck";
-      const hideDisputes = requesterIsHost && windowOpenForRound;
+      const hideDisputes = windowOpenForRound;
 
       return {
         id: round._id,
@@ -432,11 +451,15 @@ export async function getRounds(req, res) {
         scoreTeamA: round.scoreTeamA,
         scoreTeamB: round.scoreTeamB,
         phase: round.phase,
+        // Recheck round only: whether the host actually changed the score
+        // when correcting the Disputed round it replaced. null for every
+        // other phase, or for a brand-new round added during a correction.
+        wasCorrected: round.wasCorrected ?? null,
         // The current user's own response: true = confirmed, false = disputed,
         // null = hasn't responded yet. (?? null turns "undefined" into null.)
         myResponse: myResponseByRound[round._id.toString()] ?? null,
-        // Every dispute on this round, visible to everyone except the host
-        // while the review window is still open (see hideDisputes above).
+        // Every dispute on this round, visible to everyone once the review
+        // window is closed (see hideDisputes above).
         disputes: hideDisputes
           ? []
           : (disputesByRound[round._id.toString()] ?? []),
