@@ -116,6 +116,7 @@ export default function EnterResultsModal({
     setHadDisputedRound(false);
     setLoadingRounds(true);
     async function loadRounds() {
+      setLoadingRounds(true);
       try {
         const res = await fetch(`${BACKEND_URL}/games/${gameId}/rounds`, {
           credentials: "include",

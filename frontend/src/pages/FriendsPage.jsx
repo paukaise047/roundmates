@@ -239,12 +239,10 @@ export default function FriendsPage() {
   });
 
   return (
-    <div className="max-w-content mx-auto px-6 py-8">
+    <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
       <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 sm:gap-6 mb-8">
         <div>
-          <h1 className="text-3xl sm:text-[34px] font-bold tracking-[-0.5px]">
-            Your Friends
-          </h1>
+          <h1 className="text-3xl font-bold">Your Friends</h1>
           <p className="text-ink-muted mt-1">
             See who's playing, who's free, and pull together your next round.
           </p>

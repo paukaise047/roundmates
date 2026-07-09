@@ -28,9 +28,20 @@ export default function TextField({ type = "email", error, ...rest }) {
     phone: "tel",
   };
 
+  // The real HTML input type for each field. 'firstname'/'lastname' aren't
+  // valid input types (they'd fall back to 'text' anyway), and 'phone' needs
+  // 'tel' so mobile browsers show the numeric keypad.
+  const inputTypes = {
+    email: "email",
+    password: "password",
+    firstname: "text",
+    lastname: "text",
+    phone: "tel",
+  };
+
   const isPassword = type === "password";
-  // The actual <input> type: a password field becomes 'text' when revealed.
-  const inputType = isPassword ? (showPassword ? "text" : "password") : type;
+  // A revealed password shows as plain 'text'; otherwise use the mapped type.
+  const inputType = isPassword && showPassword ? "text" : inputTypes[type];
   const LeadingIcon = icons[type];
 
   return (

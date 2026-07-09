@@ -8,13 +8,12 @@ import { useUser, useRefreshUser, useClearUser } from "../hooks/userHooks";
 
 export default function VerifyEmailPage() {
   const showToast = useToast();
-  const navigate = useNavigate();
-  // Verifying logs the user in (the backend sets the session cookie), so we
-  // refresh the shared user and read it back to decide where to forward: the
-  // subscription step right after verifying, or into the app otherwise.
+
   const user = useUser();
-  const refreshUser = useRefreshUser();
   const clearUser = useClearUser();
+  const refreshUser = useRefreshUser();
+
+  const navigate = useNavigate();
 
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
@@ -68,11 +67,7 @@ export default function VerifyEmailPage() {
   }, [token, showToast, refreshUser]);
 
   // A verified session has no reason to sit on the verify page, so forward it
-  // away. If we just verified in this tab (status "success"), continue the
-  // sign-up flow to the subscription step. Otherwise we're an already-verified
-  // session that merely landed here (e.g. a stale tab refreshed after verifying
-  // or subscribing in another tab), so send them into the app like a normal
-  // verified user and let the routes decide.
+  // away.
   useEffect(() => {
     if (!user) return;
     if (status === "success") {
