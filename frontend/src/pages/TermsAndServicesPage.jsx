@@ -46,7 +46,7 @@ const sections = [
     },
     {
         heading: "11. Contact",
-        text: "If you have any questions about these terms, please contact us at support@roundmates.example.",
+        text: "If you have any questions about these terms, please contact us at <YOUR_GMAIL_ADDRESS>.",
     },
 ]
 
