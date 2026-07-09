@@ -271,27 +271,12 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
               .filter((d) => d.proposedScoreTeamA != null)
               .map((d, i) => (
               <div key={i} className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-[13px]">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <span className="font-semibold text-red-700">{d.firstName}</span>
-                    <span className="text-ink-muted"> proposes </span>
-                    <span className="font-semibold text-ink">
-                      {d.proposedScoreTeamA} – {d.proposedScoreTeamB}
-                    </span>
-                  </div>
-                  {/* Host, while this round is still editable: fill the score
-                      inputs with this proposal instead of typing it by hand. */}
-                  {!readOnly && !disabled && (
-                    <button
-                      onClick={() => {
-                        onChange('scoreA', String(d.proposedScoreTeamA))
-                        onChange('scoreB', String(d.proposedScoreTeamB))
-                      }}
-                      className="shrink-0 text-xs font-semibold py-1 px-2 rounded-full border border-red-300 text-red-700 hover:bg-red-100 cursor-pointer"
-                    >
-                      Use this
-                    </button>
-                  )}
+                <div>
+                  <span className="font-semibold text-red-700">{d.firstName}</span>
+                  <span className="text-ink-muted"> proposes </span>
+                  <span className="font-semibold text-ink">
+                    {d.proposedScoreTeamA} – {d.proposedScoreTeamB}
+                  </span>
                 </div>
                 {d.comment && (
                   <p className="text-ink-muted mt-0.5">“{d.comment}”</p>
