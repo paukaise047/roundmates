@@ -72,7 +72,7 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 // Connect to the database first, then start the server.
 async function start() {
   try {
-    await mongoose.connect(MONGODB_URI);
+    await mongoose.connect(MONGODB_URI, { minPoolSize: 5, maxPoolSize: 10 });
     console.log("Connected to MongoDB");
     app.listen(PORT, () => {
       console.log(`Server is running at http://localhost:${PORT}`);

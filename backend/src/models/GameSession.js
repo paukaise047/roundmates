@@ -66,4 +66,11 @@ const gameSessionSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+// Supports the free-tier host-limit count in services/hostLimit.js, which filters
+// GameSession by { createdBy, createdAt >= startOfMonth }. Without this index that
+// count is a full collection scan on every host-eligibility request. Field order
+// matters: the equality field (createdBy) comes first, then the range field
+// (createdAt), so MongoDB can seek straight to this user's games for the month.
+gameSessionSchema.index({ createdBy: 1, createdAt: 1 });
+
 export default mongoose.model('GameSession', gameSessionSchema);
