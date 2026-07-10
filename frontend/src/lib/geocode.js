@@ -41,9 +41,10 @@ export async function reverseGeocode(longitude, latitude) {
 // is the full text shown in the list. Returns [] on no matches or any failure.
 // `autocomplete=true` lets partial words match ("Münc" -> "München"); `types`
 // keeps results to cities / postal codes rather than individual streets.
+// `country=de` limits results to Germany so foreign cities don't show up.
 export async function searchCities(query) {
   try {
-    const url = `${GEOCODE_URL}/forward?q=${encodeURIComponent(query)}&limit=5&autocomplete=true&types=place,locality,postcode,neighborhood,region&proximity=${MUNICH.longitude},${MUNICH.latitude}&access_token=${MAPBOX_TOKEN}`
+    const url = `${GEOCODE_URL}/forward?q=${encodeURIComponent(query)}&limit=5&autocomplete=true&types=place,locality,postcode,neighborhood,region&country=de&proximity=${MUNICH.longitude},${MUNICH.latitude}&access_token=${MAPBOX_TOKEN}`
     const response = await fetch(url)
     if (!response.ok) return []
     const data = await response.json()
@@ -95,7 +96,8 @@ export async function searchAddresses(query) {
 export async function forwardGeocode(query) {
   try {
     // proximity biases results towards Munich; encodeURIComponent escapes spaces.
-    const url = `${GEOCODE_URL}/forward?q=${encodeURIComponent(query)}&limit=1&proximity=${MUNICH.longitude},${MUNICH.latitude}&access_token=${MAPBOX_TOKEN}`
+    // country=de limits results to Germany so foreign cities don't resolve.
+    const url = `${GEOCODE_URL}/forward?q=${encodeURIComponent(query)}&limit=1&country=de&proximity=${MUNICH.longitude},${MUNICH.latitude}&access_token=${MAPBOX_TOKEN}`
     const response = await fetch(url)
     if (!response.ok) return null
     const data = await response.json()
