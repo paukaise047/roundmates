@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import { GMAIL_USER, GMAIL_APP_PASSWORD } from "../config.js";
 
 // nodemailer.createTransport() sets up the connection to Gmail's SMTP server.
-// 'service: gmail' is a shorthand — nodemailer knows Gmail's host and port.
+// 'service: gmail' is a shorthand —> nodemailer knows Gmail's host and port.
 // 'auth' uses the Gmail address and the App Password (not the normal Gmail password).
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -12,20 +12,12 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// Sends an email to all remaining participants of a game when someone drops out
-// less than 60 minutes before the start.
-//
-// game        — the GameSession document (needs .scheduledAt and ._id)
-// dropoutUser — the User document of the person who left (needs .firstName, .lastName)
-// recipients  — array of User documents for everyone still in the game (needs .email, .firstName)
-// bringsSet   — true if the dropout was responsible for bringing the roundnet set
 export async function sendDropoutNotification(
   game,
   dropoutUser,
   recipients,
   bringsSet,
 ) {
-  // Format the start time in a readable English format: "Jun 24, 2026, 6:00 PM"
   const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
     day: "2-digit",
     month: "2-digit",
@@ -105,12 +97,6 @@ export async function sendDropoutNotification(
   );
 }
 
-// Sends an email to a user when someone sends them a friend request. This is a
-// plain notification only — it tells the recipient about the request but does
-// not link back to the platform.
-//
-// recipient — the User who received the request (needs .email, .firstName)
-// requester — the User who sent the request (needs .firstName, .lastName)
 export async function sendFriendRequestNotification(recipient, requester) {
   // Inline CSS only — email clients strip <style> tags and external stylesheets.
   const html = `
@@ -260,13 +246,6 @@ export async function sendVerifyEmail(user, verifyUrl) {
 
   return transporter.sendMail(mailOptions);
 }
-
-// ONE email to the host after the review window closes, summarizing everything:
-// which rounds were disputed AND whether a missing round was reported.
-//
-// host         — User document (needs .email, .firstName)
-// game         — GameSession document (needs .scheduledAt, .missingRoundReported)
-// roundNumbers — array of disputed round numbers, e.g. [2, 3] (may be empty)
 export async function sendReviewSummaryNotification(host, game, roundNumbers) {
   const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
     day: "2-digit",
@@ -284,7 +263,7 @@ export async function sendReviewSummaryNotification(host, game, roundNumbers) {
         ? `Round ${roundNumbers[0]} was`
         : `Rounds ${roundNumbers.join(", ")} were`;
     lines.push(
-      `${label} disputed. Check the proposed scores — you have one chance to correct them. Rounds still disputed by a majority of players after that won't count towards ELO.`,
+      `${label} disputed. Check the proposed scores. You have one chance to correct them. Rounds still disputed by a majority of players after that won't count towards ELO.`,
     );
   }
   if (game.missingRoundReported) {
@@ -322,12 +301,6 @@ export async function sendReviewSummaryNotification(host, game, roundNumbers) {
   });
 }
 
-// Sends an email to all non-host players when the host corrects disputed rounds
-// and re-submits, so they know a new review window has started.
-//
-// recipients — array of User documents for the non-hosts (needs .email, .firstName)
-// host       — User document of the host (needs .firstName, .lastName)
-// game       — GameSession document (needs .scheduledAt)
 export async function sendCorrectionNotification(
   recipients,
   host,
@@ -384,11 +357,6 @@ export async function sendCorrectionNotification(
   );
 }
 
-// Sends an email to a host once they've been suspended from hosting for
-// repeatedly leaving games without submitting results.
-//
-// host        — User document (needs .email, .firstName)
-// bannedUntil — Date the suspension lifts
 export async function sendHostBannedNotification(host, bannedUntil) {
   const untilDate = new Date(bannedUntil).toLocaleString("en-GB", {
     day: "2-digit",
@@ -433,12 +401,6 @@ export async function sendHostBannedNotification(host, bannedUntil) {
   });
 }
 
-// Sends an email to all non-host players when the host first submits the results,
-// so they know to review and dispute if something is wrong.
-//
-// recipients — array of User documents for the non-hosts (needs .email, .firstName)
-// host       — User document of the host (needs .firstName, .lastName)
-// game       — GameSession document (needs .scheduledAt)
 export async function sendResultsSubmittedNotification(recipients, host, game) {
   const startTime = new Date(game.scheduledAt).toLocaleString("en-GB", {
     day: "2-digit",

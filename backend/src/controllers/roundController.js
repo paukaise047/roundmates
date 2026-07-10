@@ -52,8 +52,14 @@ export async function saveRounds(req, res) {
         message: "Waiting for players to respond. You cannot save yet.",
       });
     }
-    // Results exist and there is nothing to fix (no disputes, no drafts, no
-    // reported missing round) → they are final.
+    // Saving a draft is only allowed on the very first entry (no rounds yet, or
+    // still only drafts).
+    if (isDraft && existingRounds.length > 0 && !onlyDrafts) {
+      return res.status(403).json({
+        message: "Cannot save as draft after results were submitted.",
+      });
+    }
+    // Results exist and there is nothing to fix (no disputes, no drafts, no reported missing round)
     if (
       existingRounds.length > 0 &&
       !hasDisputed &&
@@ -66,8 +72,7 @@ export async function saveRounds(req, res) {
     }
 
     // Which rounds get replaced by the host's new input?
-    //   Correcting (some Disputed): replace ONLY the disputed rounds; keep the
-    //     already-confirmed ones untouched.
+    //   Correcting (some Disputed): replace only disputed rounds, keep the already-confirmed ones
     //   First time (all Draft): replace every round.
     const isCorrection = !isDraft && (hasDisputed || game.missingRoundReported);
     const roundsToReplace = hasDisputed
@@ -277,9 +282,16 @@ export async function saveRounds(req, res) {
         }).select("firstName email"),
       ]);
       if (isCorrection) {
-        sendCorrectionNotification(nonHostUsers, host, game, deletedRoundNumbers).catch(() => {});
+        sendCorrectionNotification(
+          nonHostUsers,
+          host,
+          game,
+          deletedRoundNumbers,
+        ).catch(() => {});
       } else {
-        sendResultsSubmittedNotification(nonHostUsers, host, game).catch(() => {});
+        sendResultsSubmittedNotification(nonHostUsers, host, game).catch(
+          () => {},
+        );
       }
     }
 
@@ -398,14 +410,14 @@ export async function getRounds(req, res) {
         .json({ message: "You are not part of this game." });
     }
 
-    const rawrounds = await Round.find({ gameSession: gameId })
+    const rawRounds = await Round.find({ gameSession: gameId })
       .sort({ roundNumber: 1 })
       .populate({
         path: "teams",
         populate: { path: "players", select: "firstName lastName" },
       });
 
-    const roundIds = rawrounds.map((r) => r._id);
+    const roundIds = rawRounds.map((r) => r._id);
 
     // Load every response for these rounds, with the responder's name. We use
     // it for two things: this user's own state (myResponse) AND the list of
@@ -415,11 +427,23 @@ export async function getRounds(req, res) {
     }).populate("user", "firstName lastName");
 
     const myResponseByRound = {};
+    const myDisputeByRound = {};
     const disputesByRound = {};
     responses.forEach((r) => {
       const key = r.round.toString();
       if (r.user._id.toString() === req.userId) {
         myResponseByRound[key] = r.isConfirmed;
+        // Keep the current user's OWN dispute (proposed score + comment) so we
+        // can always show it back to them — even while the window is open and
+        // everyone else's disputes are still hidden below. Seeing your own
+        // dispute can't cause the free-riding the hideDisputes rule prevents.
+        if (!r.isConfirmed) {
+          myDisputeByRound[key] = {
+            proposedScoreTeamA: r.proposedScoreTeamA,
+            proposedScoreTeamB: r.proposedScoreTeamB,
+            comment: r.comment,
+          };
+        }
       }
       // A dispute (isConfirmed false) carries the player's proposed score.
       if (!r.isConfirmed) {
@@ -434,7 +458,7 @@ export async function getRounds(req, res) {
       }
     });
 
-    const rounds = rawrounds.map((round) => {
+    const rounds = rawRounds.map((round) => {
       // The window is still open while the round is in Review or Recheck.
       // Hide disputes from EVERYONE (host and non-hosts alike) until it closes.
       // For the host this stops them reacting before every player has had
@@ -459,6 +483,10 @@ export async function getRounds(req, res) {
         // The current user's own response: true = confirmed, false = disputed,
         // null = hasn't responded yet. (?? null turns "undefined" into null.)
         myResponse: myResponseByRound[round._id.toString()] ?? null,
+        // The current user's OWN dispute (proposed score + comment), or null.
+        // Always sent — unlike `disputes` below, it's never hidden, so a player
+        // can re-read what they proposed while the window is still open.
+        myDispute: myDisputeByRound[round._id.toString()] ?? null,
         // Every dispute on this round, visible to everyone once the review
         // window is closed (see hideDisputes above).
         disputes: hideDisputes
@@ -515,12 +543,26 @@ export async function reportMissingRound(req, res) {
         .json({ message: "Results are not open for review" });
     }
 
+    // A report is only allowed while the first review window is open
+    const reviewRoundOpen = await Round.exists({
+      gameSession: gameId,
+      phase: "Review",
+    });
+    if (!reviewRoundOpen) {
+      return res
+        .status(403)
+        .json({ message: "The review window for reporting has closed." });
+    }
+
     // Different players can flag different missing rounds, so append rather
     // than overwrite — otherwise a second report would silently erase the
     // first one's comment. Prefix with the reporter's name so the host (and
     // anyone else reading it) can tell who said what.
-    const reporter = await User.findById(req.userId).select("firstName");
-    const newComment = `${reporter?.firstName ?? "A player"}: ${stripHtml(comment)}`;
+    const reporter = await User.findById(req.userId).select("firstName lastName");
+    const reporterName = reporter
+      ? `${reporter.firstName} ${reporter.lastName}`
+      : "A player";
+    const newComment = `${reporterName}: ${stripHtml(comment)}`;
     const combinedComment = game.missingRoundComment
       ? `${game.missingRoundComment}\n---\n${newComment}`
       : newComment;
@@ -534,7 +576,11 @@ export async function reportMissingRound(req, res) {
       // in the array, so undoing/retrying never lists the same player twice.
       $addToSet: { missingRoundReportedBy: req.userId },
     });
-    res.status(201).json({ message: "Missing round reported" });
+    // Return the combined, name-prefixed comment so the reporter's banner can
+    // show the exact same text immediately, without waiting for a games refetch.
+    res
+      .status(201)
+      .json({ message: "Missing round reported", missingRoundComment: combinedComment });
   } catch (error) {
     console.error(error);
     res.status(500).json({
