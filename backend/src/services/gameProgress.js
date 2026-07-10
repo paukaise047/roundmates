@@ -14,20 +14,16 @@ import {
   HOST_BAN_DURATION_MS,
 } from "./hostLimit.js";
 
+//This 15 min is for the demo/testing -> In prod it would be 24h.
 const NO_RESULTS_DEADLINE_MS = 15 * 60 * 1000;
 
-// How many non-hosts must dispute a round before it can actually end up
-// Unresolved (no ELO). A single dispute in the first review window still
-// flags the round for the host to check — see autoConfirmExpiredRounds below.
+// How many non-hosts must dispute a round before it can actually end up unresolved (no ELO).
 const MIN_DISPUTES_TO_CONTEST = 2;
 
-// Mark Full games as NoResultsSubmitted when the host hasn't submitted any
-// rounds within the deadline after the scheduled start time.
-//15 minutes is the deadline for testing; in production it should be 24 hours (24 * 60 * 60 * 1000).
+// Mark Full games as NoResultsSubmitted when the host hasn't submitted any rounds within the deadline
 export async function markNoResultsGames() {
   const cutoff = new Date(Date.now() - NO_RESULTS_DEADLINE_MS);
 
-  // Find every game that is still Full and whose scheduled time is past the deadline.
   const overdueSessions = await GameSession.find({
     status: "Full",
     scheduledAt: { $lte: cutoff },
@@ -46,9 +42,7 @@ export async function markNoResultsGames() {
         status: "NoResultsSubmitted",
       });
 
-      // Host abuse prevention: only counts for Elo games, since a missing
-      // result there costs everyone their ELO change. Casual games have
-      // nothing at stake, so a missed submission there doesn't count.
+      // Host abuse prevention -> only counts for Elo games
       if (session.gameType === "Elo") {
         const hostParticipation = await GameParticipation.findOne({
           gameSession: session._id,
@@ -76,11 +70,7 @@ export async function markNoResultsGames() {
   }
 }
 
-// Delete games that never filled up. A game is "Open" only while it has fewer than
-// 4 players, so an Open game whose scheduledAt is in the past can never be played.
-// We remove it and everything attached to it. Open games have no rounds yet (rounds
-// are created only after a game is Full), so this mirrors the last-player teardown in
-// leaveGame.js: participations -> session -> spot.
+// Delete games that never filled up.
 export async function deleteExpiredOpenGames() {
   const now = new Date();
 
@@ -97,32 +87,21 @@ export async function deleteExpiredOpenGames() {
   }
 }
 
-// A round's result is final ("terminal") once it reaches Confirmed or
-// Unresolved. Every other phase (Draft, Review, Disputed, Recheck) still needs
-// something to happen. A Confirmed round counts towards ELO; an Unresolved one
-// stays contested and never does.
 function isTerminal(round) {
   return round.phase === "Confirmed" || round.phase === "Unresolved";
 }
 
-// If every round of a game is terminal, mark the game as Finished and apply the
-// ELO change for every round.
-// Call this AFTER you have already saved the round's new status — it re-reads
-// the rounds from the DB, so it sees your latest change.
+// If every round of a game is terminal, mark the game as Finished and apply the ELO change for every round.
 export async function finishGameIfDone(gameSessionId) {
   const rounds = await Round.find({ gameSession: gameSessionId });
   const game = await GameSession.findById(gameSessionId);
 
-  // Don't finish if a missing round was reported — the host still needs to act.
+  // Don't finish if a missing round was reported
   if (game && game.missingRoundReported) return;
 
   if (rounds.every(isTerminal)) {
     await GameSession.findByIdAndUpdate(gameSessionId, { status: "Finished" });
 
-    // The game is over → update everyone's ELO. applyEloForGame rates only the
-    // Confirmed rounds (an Unresolved round stays contested and must not count),
-    // scores every round against the ratings frozen at the start of the game,
-    // skips Casual games, and never applies twice for the same game.
     await applyEloForGame(gameSessionId);
   }
 }
@@ -142,8 +121,7 @@ export async function finishGameIfDone(gameSessionId) {
 // otherwise it falls back to Confirmed with the original (uncorrected) score.
 // One bundled email tells the host which rounds need correcting.
 export async function autoConfirmExpiredRounds() {
-  // For DEMO: review window shortened to 2 minute so we can click through the flow
-  // without waiting a day.
+  // For DEMO: review window shortened to 2 minute in prod would be 24h
   const WINDOW_MS = 2 * 60 * 1000;
   const cutoff = new Date(Date.now() - WINDOW_MS);
 
@@ -153,13 +131,11 @@ export async function autoConfirmExpiredRounds() {
     updatedAt: { $lte: cutoff },
   });
 
-  // Collect the newly-disputed round numbers per game, so we can send the host
-  // ONE email instead of one per dispute.
+  // Collect the newly-disputed round numbers so we send one email instead of one per dispute.
   const disputedRoundsByGame = {};
 
   for (const round of expiredRounds) {
-    // Record an auto-confirm for every non-host who stayed quiet, so the DB keeps
-    // one response per player.
+    // Record an auto-confirm for every non-host who stayed quiet
     const nonHosts = await GameParticipation.find({
       gameSession: round.gameSession,
       isHost: false,

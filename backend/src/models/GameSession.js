@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 // A GameSession is one hosted game: when it happens, where, and who may join.
 const gameSessionSchema = new mongoose.Schema({
@@ -12,8 +12,8 @@ const gameSessionSchema = new mongoose.Schema({
   // results deadline.
   status: {
     type: String,
-    enum: ['Open', 'Full', 'InReview', 'Finished', 'NoResultsSubmitted'],
-    default: 'Open',
+    enum: ["Open", "Full", "InReview", "Finished", "NoResultsSubmitted"],
+    default: "Open",
   },
 
   // ELO range allowed to join. Used for the "ELO 950–1250" badge in the UI.
@@ -22,13 +22,13 @@ const gameSessionSchema = new mongoose.Schema({
   minElo: {
     type: Number,
     required: function () {
-      return this.gameType === 'Elo';
+      return this.gameType === "Elo";
     },
   },
   maxElo: {
     type: Number,
     required: function () {
-      return this.gameType === 'Elo';
+      return this.gameType === "Elo";
     },
   },
 
@@ -37,35 +37,32 @@ const gameSessionSchema = new mongoose.Schema({
 
   gameType: {
     type: String,
-    enum: ['Casual', 'Elo'],
+    enum: ["Casual", "Elo"],
     required: true,
   },
 
   // The place this game is played at. ref points to the Spot model.
-  spot: { type: mongoose.Schema.Types.ObjectId, ref: 'Spot', required: true },
+  spot: { type: mongoose.Schema.Types.ObjectId, ref: "Spot", required: true },
 
   // The user who created (hosts) this game. This is the immutable source of
   // truth for the free monthly host limit — unlike GameParticipation, it is
   // never deleted on leave-and-rehost and never reassigned on host promotion.
-  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  createdBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+  },
 
   // Set to true when a non-host reports that a round is missing. Reset to false
-  // when the host re-submits. Keeps the game from finishing until the host acts.
-  // No default: the field simply doesn't exist in the DB until the first report,
-  // same as missingRoundReportedAt below. Every read of it checks truthiness
-  // (never === false), so a missing field behaves exactly like false.
+  // when the host re-submits. No default: the field simply doesn't exist in the DB until the first report,.
   missingRoundReported: { type: Boolean },
 
-  // The non-host's description of the missing round (e.g. "we played a 3rd round,
-  // 21–15 Jonas & Tim vs Helen & Laura"). Shown to the host in the correction view.
   missingRoundComment: { type: String },
 
-  // Which non-hosts already filed a missing-round report, so the "Report missing
-  // round" button can hide per-user instead of for the whole game once anyone
-  // reports (missingRoundReported above stays a single game-wide flag).
-  missingRoundReportedBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  missingRoundReportedBy: [
+    { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  ],
 
-  // When the missing-round report was filed. Used to enforce the host's deadline.
   missingRoundReportedAt: { type: Date },
 
   createdAt: { type: Date, default: Date.now },
@@ -78,4 +75,4 @@ const gameSessionSchema = new mongoose.Schema({
 // (createdAt), so MongoDB can seek straight to this user's games for the month.
 gameSessionSchema.index({ createdBy: 1, createdAt: 1 });
 
-export default mongoose.model('GameSession', gameSessionSchema);
+export default mongoose.model("GameSession", gameSessionSchema);
