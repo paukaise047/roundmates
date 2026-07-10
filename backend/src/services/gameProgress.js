@@ -4,7 +4,7 @@ import GameParticipation from "../models/GameParticipation.js";
 import RoundResponse from "../models/RoundResponse.js";
 import Spot from "../models/Spot.js";
 import User from "../models/User.js";
-import { applyEloForRound } from "./eloService.js";
+import { applyEloForGame } from "./eloService.js";
 import {
   sendReviewSummaryNotification,
   sendHostBannedNotification,
@@ -119,15 +119,11 @@ export async function finishGameIfDone(gameSessionId) {
   if (rounds.every(isTerminal)) {
     await GameSession.findByIdAndUpdate(gameSessionId, { status: "Finished" });
 
-    // The game is over → update everyone's ELO, but ONLY for rounds that ended
-    // Confirmed. An Unresolved round stays contested and must not count towards
-    // ELO. applyEloForRound also skips Casual games and never applies twice for
-    // the same round.
-    for (const round of rounds) {
-      if (round.phase === "Confirmed") {
-        await applyEloForRound(round._id);
-      }
-    }
+    // The game is over → update everyone's ELO. applyEloForGame rates only the
+    // Confirmed rounds (an Unresolved round stays contested and must not count),
+    // scores every round against the ratings frozen at the start of the game,
+    // skips Casual games, and never applies twice for the same game.
+    await applyEloForGame(gameSessionId);
   }
 }
 
