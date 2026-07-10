@@ -79,13 +79,6 @@ export default function Leaderboard() {
     // eslint-disable-next-line
   }, [scope]);
 
-  // Scroll to the logged-in user's row (marked with id="me-row" when isMe).
-  const findMe = () => {
-    document
-      .getElementById("me-row")
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
-
   // Rank every player (tie-aware), then split off the top 3 for the podium once
   // there are at least three players to show.
   const ranked = leaders ? withRanks(leaders) : [];
@@ -99,11 +92,8 @@ export default function Leaderboard() {
   );
   const showPinned = scope === "global" && meRow && !meInList;
 
-  // The friends-only-me case shows a nudge card instead of rows, so there is no
-  // row to scroll to; "Find me" only makes sense when actual rows are rendered.
+  // The friends-only-me case shows a nudge card instead of rows.
   const showNudge = scope === "friends" && leaders && leaders.length <= 1;
-  const canFindMe =
-    !loading && me && leaders && leaders.length > 0 && !showNudge;
 
   // Pill styles reused from the friends toolbar.
   const activePill = "bg-green-soft text-green-dark border border-green";
@@ -123,7 +113,7 @@ export default function Leaderboard() {
         <span className="font-medium">Change</span> shows places moved this month.
       </p>
 
-      {/* Scope toggle on the left; "Find me" jumps to your row on the right. */}
+      {/* Scope toggle: switch between the global and friends leaderboards. */}
       <div className="flex items-center gap-2 mt-6">
         <button
           type="button"
@@ -139,15 +129,6 @@ export default function Leaderboard() {
         >
           Friends
         </button>
-        {canFindMe && (
-          <button
-            type="button"
-            onClick={findMe}
-            className={`${pillBase} ${inactivePill} ml-auto`}
-          >
-            Find me
-          </button>
-        )}
       </div>
 
       {loading ? (

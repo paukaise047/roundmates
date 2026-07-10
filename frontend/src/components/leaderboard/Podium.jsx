@@ -29,7 +29,6 @@ function PodiumCard({ item, tier, meId }) {
 
   return (
     <div
-      id={isMe ? 'me-row' : undefined}
       className={`bg-card border border-border rounded-card shadow-card flex flex-col items-center text-center px-3 ${
         tall ? 'py-6' : 'py-4'
       } ${highlight}`}

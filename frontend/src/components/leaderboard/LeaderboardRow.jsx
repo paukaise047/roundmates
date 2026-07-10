@@ -39,9 +39,6 @@ export default function LeaderboardRow({ entry, rank, isMe = false }) {
 
   return (
     <article
-      // id="me-row" marks the logged-in user's row so the "Find me" button can
-      // scroll to it. Only one row is ever "me", so the id stays unique.
-      id={isMe ? 'me-row' : undefined}
       className={`bg-card border border-border rounded-card shadow-card px-5 py-4 flex items-center gap-4 sm:gap-6 ${highlight}`}
     >
       {/* Rank badge: medal for the podium, "#n" otherwise. */}
