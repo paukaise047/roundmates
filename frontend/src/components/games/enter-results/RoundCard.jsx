@@ -13,14 +13,13 @@ import { validateSpikeballScore } from '../../../lib/validators'
 //   readOnly     — true for non-host: inputs are disabled, a Dispute button is shown instead of trash
 //   phase        — the round's lifecycle phase (Draft/Review/Disputed/Recheck/Confirmed/Unresolved)
 //   myResponse   — the current user's own response: false = they disputed, true/null = not
+//   myDispute    — the current user's OWN dispute { proposedScoreTeamA, proposedScoreTeamB, comment } or null, always sent
 //   disputes     — every dispute on this round { firstName, proposedScoreTeamA, proposedScoreTeamB, comment }, shown to all
 //   onRespond    — called as onRespond(isConfirmed, proposal?) to confirm or dispute (non-host)
 
 // Label under a team's score field. If both of the team's players are picked
 // we show their first names ("Jonas & Tim"); otherwise a fallback ("Team A").
-// Removes everything except digits 0-9, so score fields can never end up with
-// letters, minus signs, or decimal points — just whole numbers.
-// \D means "any character that is NOT a digit"; replace with '' deletes it.
+
 function toDigitsOnly(value) {
   return value.replace(/\D/g, '')
 }
@@ -39,7 +38,7 @@ function teamLabel(round, players, tone) {
   return tone === 'a' ? 'Team A' : 'Team B'
 }
 
-export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, phase, myResponse, disputes = [], wasCorrected, onRespond }) {
+export default function RoundCard({ round, roundNumber, players, onChange, onRemove, readOnly, disabled, phase, myResponse, myDispute, disputes = [], wasCorrected, onRespond }) {
   // All 4 chosen player IDs — used to prevent picking the same player twice.
   const chosen = [round.aPlayer1, round.aPlayer2, round.bPlayer1, round.bPlayer2]
 
@@ -83,11 +82,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
   }
 
   // Error text for the dispute form, or null if there's nothing to show yet.
-  // Stays quiet while a field is still empty, same as the host's form, so the
-  // error doesn't flash before the player has typed both numbers. Checks
-  // "same as current score" first since that's a more specific, more useful
-  // message than the generic Spikeball rule it would otherwise fail on (a
-  // valid current score is, after all, a valid score).
+  // Stays quiet while a field is still empty, then shows either a validation error or a "same as current" warning.
   function proposalError() {
     if (propA === '' || propB === '') return null
     if (matchesCurrentScore()) {
@@ -164,10 +159,8 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
             </button>
           )
         ) : (
-          // Host: trash button while the round can still be edited. Once it's
-          // locked in, show the same status badge a non-host sees instead of
-          // just hiding the trash icon — the host can't change it either way,
-          // so they should be told why (settled vs still waiting on players).
+          // Host: trash button while round can still be edited. Once it's
+          // locked in, show status badge instead of just hiding the trash icon
           disabled ? (
             phase === 'Confirmed' ? (
               <span className="text-xs font-semibold text-green-700">✓ Confirmed</span>
@@ -262,9 +255,28 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           </div>
         </div>
 
-        {/* Everyone sees the proposed changes: who suggested what, and why.
-            Only shown when the dispute actually includes a score proposal
-            (Recheck disputes have no proposal). */}
+        {/* The player's OWN dispute, shown back to them while the window is
+            still open */}
+        {readOnly && windowOpen && myResponse === false && myDispute && (
+          <div className="mt-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-[13px]">
+            <div>
+              <span className="font-semibold text-red-700">You disputed</span>
+              {myDispute.proposedScoreTeamA != null && (
+                <>
+                  <span className="text-ink-muted"> — you proposed </span>
+                  <span className="font-semibold text-ink">
+                    {myDispute.proposedScoreTeamA} – {myDispute.proposedScoreTeamB}
+                  </span>
+                </>
+              )}
+            </div>
+            {myDispute.comment && (
+              <p className="text-ink-muted mt-0.5">“{myDispute.comment}”</p>
+            )}
+          </div>
+        )}
+
+        {/* Everyone sees the proposed changes*/}
         {disputes.some((d) => d.proposedScoreTeamA != null) && (
           <div className="mt-4 flex flex-col gap-2">
             {disputes
@@ -272,7 +284,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
               .map((d, i) => (
               <div key={i} className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-[13px]">
                 <div>
-                  <span className="font-semibold text-red-700">{d.firstName}</span>
+                  <span className="font-semibold text-red-700">{d.firstName} {d.lastName}</span>
                   <span className="text-ink-muted"> proposes </span>
                   <span className="font-semibold text-ink">
                     {d.proposedScoreTeamA} – {d.proposedScoreTeamB}

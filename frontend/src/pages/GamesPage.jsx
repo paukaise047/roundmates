@@ -407,6 +407,7 @@ export default function GamesPage() {
           players={activeGame.players}
           subtitle={activeGame.spot?.name}
           gameId={activeGame.id}
+          gameType={activeGame.gameType}
           missingRoundReported={activeGame.missingRoundReported}
           missingRoundReportedByMe={activeGame.missingRoundReportedByMe}
           missingRoundComment={activeGame.missingRoundComment}

@@ -42,6 +42,7 @@ function mapApiRound(r) {
     id: r.id,
     phase: r.phase,
     myResponse: r.myResponse,
+    myDispute: r.myDispute ?? null,
     disputes: r.disputes ?? [],
     wasCorrected: r.wasCorrected,
     roundNumber: r.roundNumber,
@@ -64,6 +65,7 @@ export default function EnterResultsModal({
   subtitle,
   isHost,
   gameId,
+  gameType,
   missingRoundReported = false,
   missingRoundReportedByMe = false,
   missingRoundComment = "",
@@ -71,6 +73,11 @@ export default function EnterResultsModal({
   const showToast = useToast();
   const user = useUser();
   const refreshUser = useRefreshUser();
+
+  // Casual games have no review/dispute window — results are final the moment
+  // the host submits. So we skip the "are you sure? players get 24h to review"
+  // confirm popup for them and submit straight away.
+  const isCasual = gameType === "Casual";
 
   // Rounds data.
   const [rounds, setRounds] = useState([emptyRound()]);
@@ -82,6 +89,11 @@ export default function EnterResultsModal({
   const [reported, setReported] = useState(missingRoundReportedByMe);
   const [showReportForm, setShowReportForm] = useState(false);
   const [reportComment, setReportComment] = useState("");
+  // The authoritative, name-prefixed combined comment shown in the "reported"
+  // banner. Starts from the persisted value (prop) and is overwritten with the
+  // fresh combined string the report endpoint returns, so the banner shows the
+  // same text before and after a page refresh — see the reported banner below.
+  const [reportedComment, setReportedComment] = useState(missingRoundComment);
 
   // Host: submit flow -> "Are you sure?" popup before final submit.
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
@@ -97,6 +109,7 @@ export default function EnterResultsModal({
     setHadDisputedRound(false);
     setLoadingRounds(true);
     setReported(missingRoundReportedByMe);
+    setReportedComment(missingRoundComment);
     async function loadRounds() {
       try {
         const res = await fetch(`${BACKEND_URL}/games/${gameId}/rounds`, {
@@ -115,7 +128,7 @@ export default function EnterResultsModal({
       }
     }
     loadRounds();
-  }, [open, gameId, missingRoundReportedByMe]);
+  }, [open, gameId, missingRoundReportedByMe, missingRoundComment]);
 
   // Non-host only: send a confirm or a dispute for a round. A dispute carries a
   // proposed score + optional comment. After saving we reload so the UI.
@@ -140,7 +153,7 @@ export default function EnterResultsModal({
       }
       refreshUser();
     } catch {
-      alert("Could not update this round. Please try again.");
+      showToast("Could not update this round.", false);
     }
   }
 
@@ -187,7 +200,7 @@ export default function EnterResultsModal({
       if (!isDraft) showToast("Results submitted", true);
       onClose();
     } catch {
-      alert("Could not save rounds. Please try again.");
+      showToast("Could not save rounds.", false);
     } finally {
       // Reset on both success and failure — otherwise, if component is reused for another game, its buttons would stay stuck
       // on "Saving…" forever after a successful save.
@@ -227,32 +240,17 @@ export default function EnterResultsModal({
   const hostIsWaiting =
     isHost && rounds.some((r) => r.phase === "Review" || r.phase === "Recheck");
 
-  // Correcting: the window has closed and there is something to fix (disputed
-  // rounds or a reported missing round). Only shown AFTER the window closes.
-  // !loadingRounds guards against the flash: missingRoundReported arrives as a
-  // prop before the round data (with its phases) has finished loading.
-  // Uses hadDisputedRound (frozen at load) instead of a live check on `rounds`
-  // — otherwise removing the only disputed round via the trash icon hides
-  // this (and the re-submit button with it) before the host can submit.
   const hostCorrecting =
     isHost && !loadingRounds && !hostIsWaiting && (hadDisputedRound || missingRoundReported);
 
-  // Non-host sees this banner while the host is still drafting: either no rounds
-  // exist yet (!r.id = default empty round) or every round is still a Draft.
-  // loadingRounds guards against the flash: don't show it while fetching.
   const hostIsEditing =
     !isHost &&
     !loadingRounds &&
     rounds.every((r) => !r.id || r.phase === "Draft");
 
-  // Non-host, second (final) review window: a round in 'Recheck' has already
-  // been corrected once. Disputing it again skips a second correction — it
-  // just goes straight to 'Unresolved' (see autoConfirmExpiredRounds in the
-  // backend), so we warn them before they click Dispute.
   const inFinalReview = !isHost && rounds.some((r) => r.phase === "Recheck");
 
-  // Everyone in this game except the logged-in user — who "Report a player"
-  // lets you pick from.
+  // Everyone in this game except the logged-in user who "Report a player" lets you pick from.
   const reportablePlayers = players
     .filter((p) => p.id !== user?.id)
     .map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}` }));
@@ -281,7 +279,9 @@ export default function EnterResultsModal({
             {saving === "draft" ? "Saving…" : "Save draft"}
           </button>
           <button
-            onClick={() => setShowConfirmSubmit(true)}
+            onClick={() =>
+              isCasual ? saveToBackend(false) : setShowConfirmSubmit(true)
+            }
             disabled={!allRoundsValid || !!saving}
             className={`text-xs font-semibold py-2 px-4 rounded-full text-white flex items-center justify-center gap-2 sm:text-sm sm:py-2 sm:px-5 ${
               allRoundsValid && !saving
@@ -390,9 +390,7 @@ export default function EnterResultsModal({
             The host is entering the results.
           </div>
         )}
-        {/* Non-host: this is the final review window — the host won't get
-            another chance to correct it. A single dispute here isn't enough
-            on its own; it takes at least 2 players disputing the same round. */}
+        
         {inFinalReview && (
           <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm text-red-700">
             ⚠ This is the final review round. If at least 2 players dispute a
@@ -402,8 +400,7 @@ export default function EnterResultsModal({
         )}
 
         {/* While the real rounds are still loading, show a spinner instead of
-            the default empty round — otherwise the host could start typing
-            into a round that's about to be replaced by the fetched data. */}
+            the default empty round */}
         {loadingRounds ? (
           <div className="flex justify-center py-6">
             <Loader2 size={20} className="animate-spin text-ink-muted" />
@@ -427,6 +424,7 @@ export default function EnterResultsModal({
                   disabled={roundDisabled}
                   phase={round.phase}
                   myResponse={round.myResponse}
+                  myDispute={round.myDispute}
                   disputes={round.disputes}
                   wasCorrected={round.wasCorrected}
                   onRespond={(isConfirmed, proposal) =>
@@ -442,8 +440,8 @@ export default function EnterResultsModal({
         )}
 
         {/* Host only: "Add round" while drafting, and again while correcting
-            if a player reported a missing round.  */}
-        {isHost && !loadingRounds && (!hostSubmitted || missingRoundReported) && (
+            if a player reported a missing round. */}
+        {isHost && !loadingRounds && !hostIsWaiting && (!hostSubmitted || missingRoundReported) && (
           <button
             onClick={addRound}
             className="h-10 rounded-lg border-2 border-dashed border-green/40 text-[13px] font-semibold text-green-dark hover:bg-green-soft cursor-pointer"
@@ -490,10 +488,15 @@ export default function EnterResultsModal({
                         },
                       );
                       if (!res.ok) throw new Error();
+                      // The endpoint returns the combined, name-prefixed comment
+                      // (everyone's reports), so the banner shows the same text
+                      // immediately as it would after a refresh.
+                      const data = await res.json();
+                      setReportedComment(data.missingRoundComment ?? "");
                       setReported(true);
                       setShowReportForm(false);
                     } catch {
-                      alert("Could not report. Please try again.");
+                      showToast("Could not report.", false);
                     }
                   }}
                   className="text-xs font-semibold py-1.5 px-4 rounded-full text-white bg-amber-600 hover:opacity-90 cursor-pointer"
@@ -515,14 +518,10 @@ export default function EnterResultsModal({
             <p className="font-bold text-amber-800">
               Missing round reported. The host will be notified.
             </p>
-            {/* reportComment is what was just typed this session; missingRoundComment
-                is the persisted value from the backend (used after reopening the modal),
-                and may combine more than one player's report. */}
-            {(reportComment || missingRoundComment) && (
+            {/* reportedComment is the backend's combined, name-prefixed string */}
+            {reportedComment && (
               <div className="mt-1 flex flex-col gap-1">
-                {splitMissingRoundComments(
-                  reportComment || missingRoundComment,
-                ).map((c, i) => (
+                {splitMissingRoundComments(reportedComment).map((c, i) => (
                   <p key={i} className="text-amber-900 italic">
                     {c}
                   </p>

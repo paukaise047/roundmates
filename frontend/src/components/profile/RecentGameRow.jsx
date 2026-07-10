@@ -1,5 +1,3 @@
-// One row in the "Recent Games" list on the profile page.
-// Shows where and when the game was, plus the player's ELO change.
 export default function RecentGameRow({ spot, time, eloChange }) {
 
   return (

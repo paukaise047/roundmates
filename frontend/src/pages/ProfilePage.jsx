@@ -9,49 +9,30 @@ import { useUser } from "../hooks/userHooks";
 
 export default function ProfilePage() {
   // The logged-in user's master data comes from the shared UserContext.
-  // No need to fetch /api/users/me here — it's already loaded once at the top.
   const user = useUser();
-
-  // A user is Pro when they have an active Premium subscription.
   const isPro = user?.isPremium;
+  
   const navigate = useNavigate();
 
-  // How many games the logged-in user has played, from /api/users/me/stats.
-  // Starts as null until the request comes back.
+  // Normal stats, from /api/users/me/stats. 
   const [gamesPlayed, setGamesPlayed] = useState(null);
-
-  // The user's busiest day: most games played in a single day, also from
-  // /api/users/me/stats. Starts as null until the request comes back.
   const [mostGamesInOneDay, setMostGamesInOneDay] = useState(null);
 
-  // Win rate as a percentage (0–100), from /api/users/me/stats.
+  // Premium-only stats, from /api/users/me/premium-stats. 
+  const [eloThisMonth, setEloThisMonth] = useState(null);
+  const [globalRankPercent, setGlobalRankPercent] = useState(null);
   const [winRate, setWinRate] = useState(null);
-
-  // Current win streak (consecutive recent wins), from /api/users/me/stats.
   const [winStreak, setWinStreak] = useState(null);
 
-  // Net ELO change this month (can be positive or negative), from /api/users/me/stats.
-  const [eloThisMonth, setEloThisMonth] = useState(null);
-
-  // The user's global rank as a percentage ("Top X%"). This is a premium-only
-  // stat, loaded from /api/users/me/premium-stats further below.
-  const [globalRankPercent, setGlobalRankPercent] = useState(null);
-
-  // The user's games, from /api/games/mine. Starts as an empty list so we can
-  // map over it before the request comes back.
+  // The user's games, from /api/games/mine. Starts as an empty list so we can map over it before the request comes back.
   const [recentGames, setRecentGames] = useState([]);
   // True while that request is in flight. Without this, an empty list looks
-  // the same as "still loading", so "No games yet." flashes before the real
-  // games arrive — /api/games/mine does more work (spots, players) than the
-  // stats endpoint, so it consistently lands a bit later.
+  // the same as "still loading", so "No games yet." 
   const [loadingGames, setLoadingGames] = useState(true);
-
-  // Whether the "How ELO Works" modal is open. Opened by clicking the info
-  // icon on the ELO rating stat card below.
+  // Whether the "How ELO Works" modal is open.
   const [showEloInfo, setShowEloInfo] = useState(false);
 
-  // Load the stats once when the page first renders. credentials:'include'
-  // sends our login cookie, which the endpoint requires.
+  // Load the stats once when the page first renders. 
   useEffect(() => {
     async function loadStats() {
       try {

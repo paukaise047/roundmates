@@ -1,11 +1,5 @@
 import Modal from "../ui/Modal";
 
-// The "How ELO Works" popup, opened from the ⓘ icon on the ELO rating stat
-// card on the Profile page.
-// Props:
-//   open    — whether the modal is shown (owned by the parent page)
-//   onClose — called when the modal should close
-
 // Same K-factor as the backend (Backend/src/services/eloService.js): the
 // most a single round can move your rating.
 const K_FACTOR = 32;
@@ -17,11 +11,7 @@ function expectedScore(ratingGap) {
   return 1 / (1 + 10 ** (-ratingGap / 400));
 }
 
-// A few example rating gaps, from "big underdog" to "big favorite", used to
-// draw the chart below. gap = your rating minus your opponent's. The range is
-// capped at ±200 because ELO games only match players within ±100 of the host
-// (see gameController), so the two teams' average ratings can differ by 200 at
-// most — a bigger gap can never happen in a real game.
+// A few example rating gaps, from "big underdog" to "big favorite", used to draw the chart below. 
 const exampleGaps = [-200, -100, 0, 100, 200];
 
 export default function EloInfoModal({ open, onClose }) {

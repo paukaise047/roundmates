@@ -1,12 +1,8 @@
 import { AlertTriangle } from "lucide-react";
 import Modal from "../../ui/Modal";
 
-// "Are you sure?" popup shown before the host's results become final and
-// notify the other players. Same pattern as DeleteAccountModal: a Modal with
-// a warning box and a Cancel / Confirm footer.
-// Props:
-//   open         — whether the modal is shown
-//   onClose      — called to cancel (keep editing)
+// "Are you sure?" popup shown before the host's results become final
+
 //   onConfirm    — called to go ahead and submit
 //   isCorrection — true for "Re-submit" after a dispute, false for the first submit
 export default function ConfirmSubmitModal({ open, onClose, onConfirm, isCorrection }) {

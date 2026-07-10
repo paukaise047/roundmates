@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 
 export default function StatCard({ value, label, isPro, info, onInfoClick }) {
-  // Toggled by click/tap for the plain-info case below. Using click instead of
-  // the native `title` tooltip means it works the same on mouse and touch —
-  // `title` never shows up on a tap on mobile.
+  // Toggled by click/tap for the plain-info case below. 
   const [showInfo, setShowInfo] = useState(false);
   // Points at the info button itself, so the effect below can tell whether a
-  // click landed inside it (the icon, which toggles) or outside (anywhere
-  // else, which should close the popover).
+  // click landed inside it  or outside 
   const infoButtonRef = useRef(null);
 
   // Close the popover on any click/tap outside the info button. Only listens
-  // while the popover is actually open, and cleans the listener up again —
-  // otherwise every StatCard on the page would keep listening forever.
+  // while the popover is actually open, and cleans the listener up again 
   useEffect(() => {
     if (!showInfo) return;
     function handleOutsideClick(event) {
