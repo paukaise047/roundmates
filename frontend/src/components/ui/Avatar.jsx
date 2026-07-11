@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function Avatar({ initials, src, size = 36, color = 'var(--color-green)', blur = false }) {
 
   // If the image fails to load (404 etc.), we fall back to the initials circle.
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
 
   const style = {
     width: size,
