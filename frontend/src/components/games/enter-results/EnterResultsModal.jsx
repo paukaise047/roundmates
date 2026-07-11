@@ -534,7 +534,7 @@ export default function EnterResultsModal({
         <p className="text-xs text-ink-muted">
           {isHost
             ? "Any dispute lets you correct the round once. It only stops counting if 2+ dispute again after that."
-            : "Anything you don't dispute is auto-confirmed after 24 h. To dispute, propose the correct score."}
+            : "Anything you don't dispute is auto-confirmed after 24 h."}
         </p>
 
         {/* Reporting behavior (e.g. cheating) is separate from disputing a
