@@ -1,6 +1,5 @@
 import Friendship from '../models/Friendship.js';
 import User from '../models/User.js';
-import EloHistory from '../models/EloHistory.js';
 import { getRecentRounds, getLastActive, getOverallWinRate } from '../services/playerHistory.js';
 import { sendFriendRequestNotification } from '../services/emailService.js';
 
@@ -71,29 +70,17 @@ export async function getFriends(req, res) {
       status: 'accepted',
       $or: [{ requester: myId }, { recipient: myId }],
     })
-      .populate('requester', 'firstName lastName elo email')
-      .populate('recipient', 'firstName lastName elo email');
-
-    // The 1st of the current month, computed once and reused for every friend
-    // below. We only sum ELO changes recorded on or after this date.
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      .populate('requester', 'firstName lastName elo peakElo email')
+      .populate('recipient', 'firstName lastName elo peakElo email');
 
     // For each friendship, the "other user" is whichever side is not me. Then
-    // load their last-active date and this month's ELO change. Promise.all runs
-    // these per-friend lookups in parallel; fine for the small number of friends
-    // in a demo (a single aggregation could replace it if the user base grew).
+    // load their last-active date. Promise.all runs these per-friend lookups in
+    // parallel; fine for the small number of friends in a demo (a single
+    // aggregation could replace it if the user base grew).
     const friends = await Promise.all(
       friendships.map(async (f) => {
         const other = sameId(f.requester._id, myId) ? f.recipient : f.requester;
         const lastActive = await getLastActive(other._id);
-
-        // Net ELO change so far this month: every change since the 1st, summed.
-        const monthEntries = await EloHistory.find({
-          user: other._id,
-          createdAt: { $gte: startOfMonth },
-        }).select('eloChange');
-        const eloThisMonth = monthEntries.reduce((sum, entry) => sum + entry.eloChange, 0);
 
         return {
           id: other._id,
@@ -101,7 +88,7 @@ export async function getFriends(req, res) {
           lastName: other.lastName,
           email: other.email,
           elo: other.elo,
-          eloThisMonth,
+          peakElo: other.peakElo,
           lastActive,
         };
       })
