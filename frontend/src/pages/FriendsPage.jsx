@@ -111,14 +111,23 @@ export default function FriendsPage() {
     });
     if (!res.ok) throw new Error("Request failed");
     const data = await res.json();
-    const shape = (entry) => ({
+    // Incoming requests show the mutual-friends count the backend computed (the
+    // FriendRequests card falls back to "N mutual" when no subtitle is given).
+    const shapeIncoming = (entry) => ({
+      requestId: entry.requestId,
+      ...toCard(entry.user),
+      mutual: entry.mutual,
+    });
+    // Sent requests aren't displayed in the panel (only used to look up the id
+    // when cancelling), so a simple ELO subtitle is enough.
+    const shapeSent = (entry) => ({
       requestId: entry.requestId,
       ...toCard(entry.user),
       subtitle: `ELO ${entry.user.elo}`,
     });
     setRequests({
-      incoming: data.incoming.map(shape),
-      sent: data.sent.map(shape),
+      incoming: data.incoming.map(shapeIncoming),
+      sent: data.sent.map(shapeSent),
     });
   }, []);
 
