@@ -25,6 +25,21 @@ function friendshipBetween(myId, otherId) {
   };
 }
 
+// The set of user ids that `userId` is accepted friends with (as strings, so we
+// can compare them with a Set — MongoDB ObjectIds don't compare with ===).
+async function getFriendIds(userId) {
+  const friendships = await Friendship.find({
+    status: 'accepted',
+    $or: [{ requester: userId }, { recipient: userId }],
+  });
+  const ids = new Set();
+  for (const f of friendships) {
+    // The friend is whichever side of the pair is not this user.
+    ids.add(sameId(f.requester, userId) ? String(f.recipient) : String(f.requester));
+  }
+  return ids;
+}
+
 // Turn one populated round into a result summary from the given player's point
 // of view: did they win, who did they play, where, and when.
 function summarizeRound(round, playerId) {
@@ -128,17 +143,33 @@ export async function getRequests(req, res) {
       .populate('requester', 'firstName lastName elo')
       .populate('recipient', 'firstName lastName elo');
 
-    const incoming = pending
-      .filter((f) => sameId(f.recipient._id, myId))
-      .map((f) => ({
-        requestId: f._id,
-        user: {
-          id: f.requester._id,
-          firstName: f.requester.firstName,
-          lastName: f.requester.lastName,
-          elo: f.requester.elo,
-        },
-      }));
+    // My own accepted friends, looked up once so we can count mutuals per request.
+    const myFriendIds = await getFriendIds(myId);
+
+    // For each incoming request, mutual friends = people who are friends with both
+    // me and the requester. Promise.all runs the per-request lookups in parallel,
+    // the same pattern getFriends uses (fine at our demo scale).
+    const incoming = await Promise.all(
+      pending
+        .filter((f) => sameId(f.recipient._id, myId))
+        .map(async (f) => {
+          const theirFriendIds = await getFriendIds(f.requester._id);
+          let mutual = 0;
+          for (const id of theirFriendIds) {
+            if (myFriendIds.has(id)) mutual += 1;
+          }
+          return {
+            requestId: f._id,
+            mutual,
+            user: {
+              id: f.requester._id,
+              firstName: f.requester.firstName,
+              lastName: f.requester.lastName,
+              elo: f.requester.elo,
+            },
+          };
+        })
+    );
 
     const sent = pending
       .filter((f) => sameId(f.requester._id, myId))
