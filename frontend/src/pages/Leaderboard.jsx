@@ -104,7 +104,7 @@ export default function Leaderboard() {
     <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
       <h1 className="text-3xl font-bold">Leaderboard</h1>
       <p className="text-ink-muted mt-1">
-        See where you rank — globally or against your friends.
+        See where you rank. Globally or against your friends.
       </p>
       {/* Tells players what the per-row "Change" arrow measures, so it isn't
           repeated on every row. rankChange is the places moved since the 1st
