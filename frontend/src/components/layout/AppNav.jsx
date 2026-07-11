@@ -66,7 +66,7 @@ export default function AppNav({ pictureVersion }) {
   }, []);
 
   return (
-    <header className="h-16 border-b border-border bg-page">
+    <header className="h-16 border-b border-border bg-white">
       {/* Centered content row with the shared max width. */}
       <div className="max-w-content h-full mx-auto px-6 flex items-center gap-8">
         <div className="flex items-center gap-2.5">

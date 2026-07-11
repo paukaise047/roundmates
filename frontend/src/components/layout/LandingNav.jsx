@@ -5,7 +5,7 @@ import logo from '../../assets/logo.svg'
 // The other pages use AppNav instead. Links are placeholders (href="#") for now.
 function LandingNav() {
   return (
-    <header className="h-16 border-b border-border bg-page">
+    <header className="h-16 border-b border-border bg-white">
       {/* Centered content row with the shared max width. */}
       <div className="max-w-content h-full mx-auto px-6 flex items-center gap-8">
         {/* mr-auto pushes the logo to the left and the login button to the far right. */}

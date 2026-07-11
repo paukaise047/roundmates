@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 // Minimal nav for the sign-up / login pages: just the logo on the left.
 export default function SubscriptionNav() {
   return (
-    <header className="h-16 border-b border-border bg-page">
+    <header className="h-16 border-b border-border bg-white">
       <div className="max-w-content h-full mx-auto px-6 flex items-center gap-8">
         <Link to="/discover">
           <div className="flex items-center gap-2.5">
