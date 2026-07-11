@@ -23,7 +23,7 @@ export default function Banner() {
           always needs <span className="text-mint">four</span>
         </h1>
         <p className="text-[17px] mb-6 opacity-90">
-          Free matchmaking, filter by ELO and have fun.
+          Free matchmaking, join a game anytime and have fun.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
