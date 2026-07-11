@@ -7,6 +7,7 @@ import { getCurrentLocation } from '../../lib/location'
 import { reverseGeocode, forwardGeocode, searchCities } from '../../lib/geocode'
 import { setPendingAction } from '../../lib/pendingAction'
 import GameCard from './GameCard'
+import JoinGameModal from '../games/JoinGameModal'
 
 // Where the section starts before (or without) the visitor's location: Munich.
 const DEFAULT_LOCATION = { latitude: 48.137, longitude: 11.575, label: 'München' }
@@ -60,8 +61,13 @@ function LiveGames() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // This is the public, logged-out page, so a "Join game" click can't actually
-  // join — it sends the visitor to the login page instead.
+  // The game whose "Join this game" popup is open, or null when none is open.
+  // On this public page the popup is a blurred preview — see the modal below.
+  const [selectedGame, setSelectedGame] = useState(null)
+
+  // This is the public, logged-out page. A "Join game" click opens a blurred
+  // preview popup; confirming it there can't actually join, so it sends the
+  // visitor to the login page instead (see the JoinGameModal below).
   const navigate = useNavigate()
 
   // The location we search around: { latitude, longitude, label }. Starts at
@@ -328,18 +334,30 @@ function LiveGames() {
                   <GameCard
                     {...card}
                     blurPlayers={true}
-                    onJoin={() => {
-                      // Remember which game they wanted, then send them to log
-                      // in. After login, Discover opens this game's Join popup.
-                      setPendingAction({ type: 'join', gameId: card.id })
-                      navigate('/login')
-                    }}
+                    // Open the blurred preview popup for this game. `game` is the
+                    // raw backend object, which is the shape JoinGameModal wants.
+                    onJoin={() => setSelectedGame(game)}
                   />
                 </div>
               )
             })}
           </div>
         )}
+
+        {/* The "Join this game" popup, shown as a blurred preview. This is the
+            public, logged-out page, so blurPlayers stays true and the Join
+            button doesn't really join: onJoin remembers which game they wanted
+            and sends them to log in. After login, Discover re-opens this popup. */}
+        <JoinGameModal
+          open={selectedGame !== null}
+          game={selectedGame}
+          blurPlayers={true}
+          onClose={() => setSelectedGame(null)}
+          onJoin={() => {
+            setPendingAction({ type: 'join', gameId: selectedGame.id })
+            navigate('/login')
+          }}
+        />
       </div>
     </section>
   )

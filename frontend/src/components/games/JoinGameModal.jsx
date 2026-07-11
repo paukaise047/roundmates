@@ -46,15 +46,18 @@ function InfoField({ icon: Icon, children }) {
 //   game        — one game from GET /api/games, shape:
 //                 { id, scheduledAt, gameType, spot:{name,latitude,longitude},
 //                   players:[{ id, firstName, lastName, isHost, bringsSet, isPro }] }
-//   blurPlayers — true to blur the player photos (kept for reuse; the Discover
-//                 page is the only caller right now and leaves it false)
+//   blurPlayers — true to blur the player photos (used by the logged-out landing page)
 //   onJoined    — optional; called after a successful join so the page can refetch
+//   onJoin      — optional; when given, the Join button calls THIS instead of
+//                 actually joining. The public landing page passes it to send a
+//                 logged-out visitor to the login page (they can't join yet).
 export default function JoinGameModal({
   open,
   onClose,
   game,
   blurPlayers = false,
   onJoined,
+  onJoin,
 }) {
   const user = useUser();
   // The shared toast popup, so we can confirm success or show an error.
@@ -190,12 +193,17 @@ export default function JoinGameModal({
             >
               Cancel
             </button>
-            {/* Pro-only game and a non-Pro user: swap the Join button for a link
-                to the subscription page. Before leaving we remember which game
-                they wanted to join (sessionStorage, survives the Stripe round
-                trip), so DiscoverPage re-opens this game's Join modal once they
-                come back as a Pro member. */}
-            {proLocked ? (
+            {/* Logged-out landing page: a visitor can't really join yet, so the
+                Join button just runs the caller's onJoin (which sends them to
+                log in). We check this first so it wins over every other case. */}
+            {onJoin ? (
+              <button
+                onClick={onJoin}
+                className="text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full bg-green-dark text-white hover:opacity-90 cursor-pointer whitespace-nowrap"
+              >
+                Join<span className="hidden sm:inline"> game</span> →
+              </button>
+            ) : proLocked ? (
               <Link
                 to="/choose-subscription"
                 onClick={() =>
