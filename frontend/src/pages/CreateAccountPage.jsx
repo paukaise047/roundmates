@@ -35,26 +35,24 @@ export default function CreateAccountPage() {
 
   const [file, setFile] = useState(null);
 
+  //src url to provide to <img> to render the picture from browser memory
   const [previewUrl, setPreviewUrl] = useState("");
 
-  // One object holding the per-field error message (or null/"" when valid).
-  // Filled on blur so the user gets feedback before submitting.
+  // One object holding the per-field error message
   const [errors, setErrors] = useState({});
 
   // Separate error for the picture, shown inside the upload modal.
   const [pictureError, setPictureError] = useState("");
 
   const navigate = useNavigate();
-
   const refreshUser = useRefreshUser();
   const showToast = useToast();
 
   async function handleSubmit(event) {
     event.preventDefault();
 
-    // The backend never sees the confirm field, so this match is the one rule
-    // we must check ourselves before sending.
     if (password !== confirmPassword) {
+      //Call setter with function, react passes latest state
       setErrors((prev) => ({
         ...prev,
         confirmPassword: "Passwords do not match",
@@ -62,6 +60,7 @@ export default function CreateAccountPage() {
       return;
     }
 
+    //FormData can carry binary files
     let data = new FormData();
     data.append("firstName", firstName);
     data.append("lastName", lastName);
@@ -108,6 +107,8 @@ export default function CreateAccountPage() {
     setPictureError("");
     return true;
   }
+
+  //helpers for image modal
 
   function handleFileChange(event) {
     const selectedFile = event.target.files[0];
