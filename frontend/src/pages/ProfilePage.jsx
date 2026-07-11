@@ -5,11 +5,13 @@ import StatCard from "../components/profile/StatCard";
 import Avatar from "../components/ui/Avatar";
 import EloInfoModal from "../components/profile/EloInfoModal";
 import RecentGameRow from "../components/profile/RecentGameRow";
-import { useUser } from "../hooks/userHooks";
+import { useUser, useRefreshUser } from "../hooks/userHooks";
 
 export default function ProfilePage() {
   // The logged-in user's master data comes from the shared UserContext.
   const user = useUser();
+  // Lets us re-fetch that master data (incl. the ELO) after loading the games below.
+  const refreshUser = useRefreshUser();
   const isPro = user?.isPremium;
   
   const navigate = useNavigate();
@@ -92,6 +94,10 @@ export default function ProfilePage() {
           .filter((game) => game.status === "Finished")
           .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
         setRecentGames(newestFirst.slice(0, 5));
+        // Loading /games/mine above makes the backend finish any game whose
+        // review window has passed and apply its new ELO to our user document.
+        // So only now re-fetch that user document, to show the fresh ELO here.
+        refreshUser();
       } catch {
         // Leave recentGames as an empty list; we show a message below.
       } finally {
@@ -99,7 +105,8 @@ export default function ProfilePage() {
       }
     }
     loadGames();
-  }, []);
+    // refreshUser is stable (useCallback in UserProvider), so this still runs once on mount.
+  }, [refreshUser]);
 
   return (
     <main className="min-h-screen">
