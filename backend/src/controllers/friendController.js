@@ -40,7 +40,7 @@ function summarizeRound(round, playerId) {
   return {
     result: myScore > otherScore ? 'W' : 'L',
     score: `${myScore}:${otherScore}`,
-    when: round.confirmedAt,
+    when: round.gameSession?.scheduledAt ?? null,
     place: round.gameSession?.spot?.name ?? null,
     opponents: otherTeam
       ? otherTeam.players.map((p) => ({
