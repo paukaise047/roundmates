@@ -68,7 +68,7 @@ export default function ReportPlayerModal({ open, onClose, gameId, players }) {
       <button
         onClick={close}
         disabled={submitting}
-        className="text-sm text-ink-muted border-ink-muted border-2 rounded-2xl px-4 py-2 hover:opacity-90 cursor-pointer disabled:opacity-40"
+        className="text-sm font-semibold py-2.5 px-4 sm:px-6 rounded-full border border-border text-ink hover:bg-surface cursor-pointer whitespace-nowrap disabled:opacity-40"
       >
         Cancel
       </button>
