@@ -44,9 +44,9 @@ export default function FriendRow({ friend, onRemove }) {
           <p className="text-sm text-ink-muted mt-1 truncate">{friend.lastGamePlace}</p>
         </div>
 
-        {/* Last 5 games — W/L tally, five colored dots, and the games-played line */}
+        {/* Last 5 rounds — W/L tally, five colored dots, and the games-played line */}
         <div className="sm:w-44 sm:shrink-0">
-          <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase mb-1">Last 5 games</p>
+          <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase mb-1">Last 5 rounds</p>
           <div className="flex items-center gap-2">
             <span className="font-bold text-[15px]">
               <span className="text-green">{friend.wins}W</span> –{' '}
