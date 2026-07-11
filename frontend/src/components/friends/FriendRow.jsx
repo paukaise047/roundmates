@@ -4,22 +4,6 @@ import Avatar from '../ui/Avatar'
 // in four columns: who they are, their ELO, their last game, and a last-5-games summary.
 // onRemove(friend) is called when the user clicks the remove (✕) button.
 export default function FriendRow({ friend, onRemove }) {
-  // eloThisMonth drives the little arrow under the ELO: up = green, down = red, 0 = flat/grey.
-  // We pick the symbol and color once here so the JSX below stays readable.
-  let deltaSymbol = '—'
-  let deltaColor = 'text-ink-muted'
-  let deltaValue = 0
-  if (friend.eloThisMonth > 0) {
-    deltaSymbol = '▲'
-    deltaColor = 'text-green'
-    deltaValue = friend.eloThisMonth
-  } else if (friend.eloThisMonth < 0) {
-    deltaSymbol = '▼'
-    deltaColor = 'text-loss'
-    // Math.abs() drops the minus sign so we show "12", not "-12", next to the ▼.
-    deltaValue = Math.abs(friend.eloThisMonth)
-  }
-
   return (
     // On phones this is a stacked card (name row on top, stats grid below); from
     // sm up it's the original single row. flex-col → sm:flex-row does the switch.
@@ -45,17 +29,11 @@ export default function FriendRow({ friend, onRemove }) {
           `contents` display makes this wrapper stop being its own box, so its
           three children rejoin the article's flex row as the original columns. */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:contents">
-        {/* ELO, with the trend arrow on its own line below. The arrow/number is
-            the friend's net ELO change this month. */}
+        {/* ELO, with the friend's all-time peak ELO on its own line below. */}
         <div className="sm:w-28 sm:shrink-0">
           <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase mb-1">ELO</p>
           <p className="font-bold text-[17px]">{friend.elo}</p>
-          <p className="text-sm mt-1">
-            <span className={`font-semibold ${deltaColor}`}>
-              {deltaSymbol} {deltaValue}
-            </span>{' '}
-            <span className="text-ink-muted">this month</span>
-          </p>
+          <p className="text-sm text-ink-muted mt-1">Peak {friend.peakElo}</p>
         </div>
 
         {/* Last game date + place. truncate so a long spot name can't widen a

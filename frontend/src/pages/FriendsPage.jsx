@@ -19,6 +19,7 @@ function toCard(user) {
     src: `${BACKEND_URL}/users/${user.id}/picture`,
     email: user.email,
     elo: user.elo,
+    peakElo: user.peakElo,
   };
 }
 
@@ -72,7 +73,6 @@ export default function FriendsPage() {
           const results = games.results ?? [];
           return {
             ...card,
-            eloThisMonth: friend.eloThisMonth,
             results,
             wins: results.filter((r) => r === "W").length,
             losses: results.filter((r) => r === "L").length,
@@ -86,7 +86,6 @@ export default function FriendsPage() {
         } catch {
           return {
             ...card,
-            eloThisMonth: friend.eloThisMonth,
             results: [],
             wins: 0,
             losses: 0,
