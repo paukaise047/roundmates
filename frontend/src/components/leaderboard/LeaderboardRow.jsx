@@ -1,5 +1,6 @@
 import Avatar from '../ui/Avatar'
 import { initials, avatarColor } from '../../lib/games'
+import { BACKEND_URL } from '../../config'
 
 // Look-and-feel for the top three ranks. medal is the emoji, badge styles the
 // rank circle, ring is a soft accent border on the whole card so the podium
@@ -51,7 +52,7 @@ export default function LeaderboardRow({ entry, rank, isMe = false }) {
       </span>
 
       <Avatar
-        src={entry.profilePicture}
+        src={`${BACKEND_URL}/users/${entry.id}/picture`}
         initials={initials(entry)}
         color={avatarColor(String(entry.id))}
         size={podium ? 56 : 48}

@@ -1,5 +1,6 @@
 import Avatar from '../ui/Avatar'
 import { initials, avatarColor } from '../../lib/games'
+import { BACKEND_URL } from '../../config'
 
 // Medal + accent ring per rank. Silver/bronze aren't theme tokens yet, so they
 // use Tailwind bracket colors (same shades as the list rows).
@@ -36,7 +37,7 @@ function PodiumCard({ item, tier, meId }) {
       <span className={tall ? 'text-3xl' : 'text-2xl'}>{style.medal}</span>
       <div className="mt-2">
         <Avatar
-          src={entry.profilePicture}
+          src={`${BACKEND_URL}/users/${entry.id}/picture`}
           initials={initials(entry)}
           color={avatarColor(String(entry.id))}
           size={avatarSize}
