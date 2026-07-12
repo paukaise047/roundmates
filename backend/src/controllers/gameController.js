@@ -7,7 +7,9 @@ import {
   autoConfirmExpiredRounds,
   markNoResultsGames,
   deleteExpiredOpenGames,
+  demoAdvanceGame,
 } from "../services/gameProgress.js";
+import { DEMO_MODE } from "../config.js";
 import EloHistory from "../models/EloHistory.js";
 import leaveGameById from "../services/leaveGame.js";
 import { getHostEligibility as computeHostEligibility } from "../services/hostLimit.js";
@@ -617,6 +619,33 @@ export async function leaveGame(req, res) {
     }
     console.error(error);
     res.status(500).json({ message: "Failed to leave the game." });
+  }
+}
+
+// POST /api/games/:id/demo-advance  (DEMO ONLY)
+// Advances one game past its current review window so we don't have to wait for
+// the timer during a live demo. Guarded by DEMO_MODE, so once demo mode is off
+// this endpoint refuses and stops being a usable shortcut.
+export async function advanceGameForDemo(req, res) {
+  try {
+    if (!DEMO_MODE) {
+      return res.status(403).json({ message: "Demo mode is off." });
+    }
+    // Only someone actually in this game may advance it.
+    const participation = await GameParticipation.findOne({
+      gameSession: req.params.id,
+      user: req.userId,
+    });
+    if (!participation) {
+      return res
+        .status(403)
+        .json({ message: "You are not part of this game." });
+    }
+    await demoAdvanceGame(req.params.id);
+    res.status(200).json({ message: "Game advanced." });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to advance the game." });
   }
 }
 

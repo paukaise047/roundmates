@@ -558,7 +558,9 @@ export async function reportMissingRound(req, res) {
     // than overwrite — otherwise a second report would silently erase the
     // first one's comment. Prefix with the reporter's name so the host (and
     // anyone else reading it) can tell who said what.
-    const reporter = await User.findById(req.userId).select("firstName lastName");
+    const reporter = await User.findById(req.userId).select(
+      "firstName lastName",
+    );
     const reporterName = reporter
       ? `${reporter.firstName} ${reporter.lastName}`
       : "A player";
@@ -580,7 +582,10 @@ export async function reportMissingRound(req, res) {
     // show the exact same text immediately, without waiting for a games refetch.
     res
       .status(201)
-      .json({ message: "Missing round reported", missingRoundComment: combinedComment });
+      .json({
+        message: "Missing round reported",
+        missingRoundComment: combinedComment,
+      });
   } catch (error) {
     console.error(error);
     res.status(500).json({
