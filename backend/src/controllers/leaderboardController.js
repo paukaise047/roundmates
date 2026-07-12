@@ -37,17 +37,25 @@ export async function getLeaderboard(req, res) {
         .select("firstName lastName elo");
     }
 
-    // Each player's most recent ranked-game elo change, in ONE aggregation
-    // instead of one find() per leader. We match this board's players, sort newest-first, then $first
-    // per user picks the latest entry's eloChange. Players who have never
-    // played a ranked game simply don't appear in the result.
+    // Anything recorded within the last 3 days (72 hours), computed once and
+    // reused for every user. We only sum elo changes recorded on or after this.
+    const windowStart = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+
+    // Net elo change over the last 3 days per player, in ONE aggregation instead
+    // of one find() per leader. We match this board's players whose entries fall
+    // within the window, then $sum their eloChange grouped by user. Players with
+    // no games in the last 3 days simply don't appear in the result.
     const changeRows = await EloHistory.aggregate([
-      { $match: { user: { $in: leaders.map((u) => u._id) } } },
-      { $sort: { createdAt: -1 } },
-      { $group: { _id: "$user", lastChange: { $first: "$eloChange" } } },
+      {
+        $match: {
+          user: { $in: leaders.map((u) => u._id) },
+          createdAt: { $gte: windowStart },
+        },
+      },
+      { $group: { _id: "$user", recentChange: { $sum: "$eloChange" } } },
     ]);
-    const lastChangeByUser = new Map(
-      changeRows.map((r) => [String(r._id), r.lastChange]),
+    const recentChangeByUser = new Map(
+      changeRows.map((r) => [String(r._id), r.recentChange]),
     );
 
     const entries = leaders.map((user) => ({
@@ -55,23 +63,23 @@ export async function getLeaderboard(req, res) {
       firstName: user.firstName,
       lastName: user.lastName,
       elo: user.elo,
-      // Elo delta from this player's last game (0 if they've never played).
+      // Net elo delta over the last 3 days (0 if they've played nothing recent).
       // ?? returns the left value unless it is null or undefined.
-      lastChange: lastChangeByUser.get(String(user._id)) ?? 0,
+      recentChange: recentChangeByUser.get(String(user._id)) ?? 0,
     }));
 
-    // Rebuild the board as it stood just before everyone's most recent game by
-    // subtracting each player's last elo change, then rank that ordering.
-    // previousRank[id] = position (1-based) on that "before the last game" board.
-    const beforeLastGame = [...entries].sort(
-      (a, b) => b.elo - b.lastChange - (a.elo - a.lastChange),
+    // Rebuild the board as it stood 3 days ago by subtracting each player's
+    // recent elo change, then rank that ordering.
+    // previousRank[id] = position (1-based) on that "3 days ago" board.
+    const beforeWindow = [...entries].sort(
+      (a, b) => b.elo - b.recentChange - (a.elo - a.recentChange),
     );
     const previousRank = new Map();
-    beforeLastGame.forEach((entry, index) => {
+    beforeWindow.forEach((entry, index) => {
       previousRank.set(String(entry.id), index + 1);
     });
 
-    // rankChange > 0 means they moved UP (better) as a result of their last game.
+    // rankChange > 0 means they moved UP (better) over the last 3 days.
     const result = entries.map((entry, index) => {
       const currentRank = index + 1;
       const rankChange = previousRank.get(String(entry.id)) - currentRank;

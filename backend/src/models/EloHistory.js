@@ -46,7 +46,7 @@ const eloHistorySchema = new mongoose.Schema(
 
 // Compound index keyed by user first, then createdAt: it groups each user's
 // entries together and keeps them time-sorted, so "this user's entries since
-// date X" (the leaderboard's monthly-change aggregation and the profile
+// date X" (the leaderboard's 3-day change aggregation and the profile
 // progression chart) resolves without a full collection scan or a separate sort.
 eloHistorySchema.index({ user: 1, createdAt: 1 });
 
