@@ -9,7 +9,7 @@ const router = express.Router();
  * /api/leaderboard:
  *   get:
  *     summary: Get the leaderboard (top 20, or friends)
- *     description: Returns players ordered from highest to lowest elo. By default this is the top 20 players overall; with scope=friends it is the logged-in user plus their accepted friends. Profile pictures are inlined as a base64 data URI, or null if they have none.
+ *     description: Returns players ordered from highest to lowest elo. By default this is the top 20 players overall; with scope=friends it is the logged-in user plus their accepted friends.
  *     security:
  *       - cookieAuth: []
  *     parameters:
@@ -38,10 +38,6 @@ const router = express.Router();
  *                     type: string
  *                   elo:
  *                     type: number
- *                   profilePicture:
- *                     type: string
- *                     nullable: true
- *                     description: A base64 image data URI, or null if the player has no picture.
  *       401:
  *         description: No session token was sent, or the token is invalid or expired.
  *       500:
@@ -73,10 +69,6 @@ router.get("/", requireAuth, getLeaderboard);
  *                   type: string
  *                 elo:
  *                   type: number
- *                 profilePicture:
- *                   type: string
- *                   nullable: true
- *                   description: A base64 image data URI, or null if the user has no picture.
  *                 rank:
  *                   type: number
  *                   description: The user's position among all players by elo (1 = highest).
