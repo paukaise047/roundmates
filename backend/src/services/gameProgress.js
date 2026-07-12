@@ -53,7 +53,7 @@ export async function markNoResultsGames() {
           const host = await User.findByIdAndUpdate(
             hostParticipation.user,
             { $inc: { noResultsSubmittedCount: 1 } },
-            { returnDocument: "after" },
+            { returnDocument: "after", projection: { profilePicture: 0 } },
           );
           // Too many strikes → temporarily ban the host.
           if (

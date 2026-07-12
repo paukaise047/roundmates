@@ -20,7 +20,7 @@ export async function updateFirstName(req, res) {
     const user = await User.findByIdAndUpdate(
       req.userId,
       { firstName: firstName.trim() },
-      { returnDocument: "after" },
+      { returnDocument: "after", projection: { profilePicture: 0 } },
     );
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -43,7 +43,7 @@ export async function updateLastName(req, res) {
     const user = await User.findByIdAndUpdate(
       req.userId,
       { lastName: lastName.trim() },
-      { returnDocument: "after" },
+      { returnDocument: "after", projection: { profilePicture: 0 } },
     );
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -66,7 +66,7 @@ export async function updatePhoneNr(req, res) {
     const user = await User.findByIdAndUpdate(
       req.userId,
       { phoneNr: phoneNr.trim() },
-      { returnDocument: "after" },
+      { returnDocument: "after", projection: { profilePicture: 0 } },
     );
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -89,7 +89,7 @@ export async function updateEmail(req, res) {
 
     // Store emails lowercased (the model does the same) to ensure uniqueness
     const normalized = email.trim().toLowerCase();
-    const existing = await User.findOne({ email: normalized });
+    const existing = await User.findOne({ email: normalized }).select("_id");
     if (existing && String(existing._id) !== String(req.userId)) {
       return res.status(409).json({ message: "Email is already used." });
     }
@@ -97,7 +97,7 @@ export async function updateEmail(req, res) {
     const user = await User.findByIdAndUpdate(
       req.userId,
       { email: normalized },
-      { returnDocument: "after" },
+      { returnDocument: "after", projection: { profilePicture: 0 } },
     );
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -136,7 +136,8 @@ export async function updateProfilePicture(req, res) {
     const user = await User.findByIdAndUpdate(
       req.userId,
       { profilePicture: { data: data, contentType: mimetype } },
-      { returnDocument: "after" },
+      // Don't return the blob we just wrote — we only respond with a message.
+      { returnDocument: "after", projection: { profilePicture: 0 } },
     );
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -164,7 +165,7 @@ export async function updatePassword(req, res) {
     const error = validatePassword(newPassword);
     if (error) return res.status(400).json({ message: error });
 
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select("-profilePicture");
     if (!user) return res.status(404).json({ message: "User not found" });
 
     // bcrypt.compare hashes currentPassword and compares against stored hash

@@ -21,7 +21,7 @@ export const HOST_BAN_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 // reason/hostBannedUntil are only present when canHost is false because of a
 // hosting-abuse suspension (applies regardless of isPremium).
 export async function getHostEligibility(userId) {
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).select("-profilePicture");
 
   // Hosting-abuse suspension takes priority over the premium/free-limit rules
   // below, since it applies to premium and free users alike.

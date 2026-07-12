@@ -2,16 +2,6 @@ import User from "../models/User.js";
 import EloHistory from "../models/EloHistory.js";
 import Friendship from "../models/Friendship.js";
 
-// Turn a user's stored profile picture (binary data + content type) into a
-// base64 data URI the client can drop straight into an <img src>
-function encodePicture(picture) {
-  if (picture && picture.data) {
-    const base64 = picture.data.toString("base64");
-    return `data:${picture.contentType};base64,${base64}`;
-  }
-  return null;
-}
-
 // GET /api/leaderboard?scope=global|friends
 // global (default): the top 20 players by elo.
 // friends: the logged-in user plus their accepted friends, ranked among
@@ -38,13 +28,13 @@ export async function getLeaderboard(req, res) {
       // No limit here: a friends list is small enough to show in full.
       leaders = await User.find({ _id: { $in: [...ids] } })
         .sort({ elo: -1 })
-        .select("firstName lastName elo profilePicture");
+        .select("firstName lastName elo");
     } else {
       // Top 20 players by elo, highest first.
       leaders = await User.find()
         .sort({ elo: -1 })
         .limit(20)
-        .select("firstName lastName elo profilePicture");
+        .select("firstName lastName elo");
     }
 
     // The 1st of the current month, computed once and reused for every user.
@@ -70,8 +60,11 @@ export async function getLeaderboard(req, res) {
           firstName: user.firstName,
           lastName: user.lastName,
           elo: user.elo,
-          profilePicture: encodePicture(user.profilePicture),
-         
+          // The image is fetched separately by the client via
+          // GET /api/users/:id/profile-picture, so we no longer inline the
+          // (up to ~2.8 MB) base64 blob into this response.
+          // eloThisMonth is not sent to the client; it is only used below to
+          // work out each player's rank a month ago (elo - eloThisMonth).
           eloThisMonth,
         };
       }),
@@ -96,7 +89,6 @@ export async function getLeaderboard(req, res) {
         firstName: entry.firstName,
         lastName: entry.lastName,
         elo: entry.elo,
-        profilePicture: entry.profilePicture,
         rankChange,
       };
     });
@@ -114,7 +106,7 @@ export async function getLeaderboard(req, res) {
 export async function getMyRank(req, res) {
   try {
     const me = await User.findById(req.userId).select(
-      "firstName lastName elo profilePicture",
+      "firstName lastName elo",
     );
     if (!me) {
       return res.status(404).json({ message: "User not found" });
@@ -129,7 +121,6 @@ export async function getMyRank(req, res) {
       firstName: me.firstName,
       lastName: me.lastName,
       elo: me.elo,
-      profilePicture: encodePicture(me.profilePicture),
       rank: higher + 1,
     });
   } catch (error) {

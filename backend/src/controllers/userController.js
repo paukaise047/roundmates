@@ -10,7 +10,10 @@ import { stripe } from "../config.js";
 // the URL; it comes from req.userId, which requireAuth read from the token.
 export async function getMe(req, res) {
   try {
-    const userdata = await User.findById(req.userId);
+    // Exclude the embedded profile-picture blob: this endpoint never returns it
+    // (the image is served separately by GET /api/users/:id/profile-picture), so
+    // pulling up to ~2.8 MB from Atlas on every app load is pure waste.
+    const userdata = await User.findById(req.userId).select("-profilePicture");
 
     if (!userdata) {
       return res.status(404).json({ message: "User not found" });
@@ -40,7 +43,7 @@ export async function getMe(req, res) {
 
 export async function deleteMe(req, res) {
   try {
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select("-profilePicture");
     if (!user) {
       return res.status(404).json({ message: "User was not found" });
     }
@@ -69,7 +72,7 @@ export async function deleteMe(req, res) {
       $or: [{ requester: req.userId }, { recipient: req.userId }],
     });
 
-    await User.findByIdAndDelete(req.userId);
+    await User.findByIdAndDelete(req.userId, { projection: { profilePicture: 0 } });
 
     const expiredCookie = serialize("sessionToken", "", {
       httpOnly: true,

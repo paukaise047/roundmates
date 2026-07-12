@@ -38,7 +38,7 @@ async function handleCheckoutCompleted(session) {
   if (session.mode !== "subscription") return; //ignore one time payments
 
   const userId = session.client_reference_id;
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).select("-profilePicture");
 
   if (!user) {
     // just acknowledge so stripe does not retry
@@ -61,7 +61,9 @@ async function handleCheckoutCompleted(session) {
 }
 
 async function handleSubscriptionUpdated(subscription) {
-  const user = await User.findOne({ stripeCustomerId: subscription.customer });
+  const user = await User.findOne({
+    stripeCustomerId: subscription.customer,
+  }).select("-profilePicture");
   if (!user) return;
 
   const item = subscription.items.data[0];
@@ -79,7 +81,9 @@ async function handleSubscriptionUpdated(subscription) {
 }
 
 async function handleSubscriptionDeleted(subscription) {
-  const user = await User.findOne({ stripeCustomerId: subscription.customer });
+  const user = await User.findOne({
+    stripeCustomerId: subscription.customer,
+  }).select("-profilePicture");
   if (!user) return;
 
   user.isPremium = false;

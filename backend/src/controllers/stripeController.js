@@ -5,7 +5,7 @@ export async function createCheckoutSession(req, res) {
   const { plan } = req.body;
 
   try {
-    const user = await User.findOne({ _id: req.userId });
+    const user = await User.findOne({ _id: req.userId }).select("-profilePicture");
 
     if (user.isPremium) {
       return res
@@ -49,7 +49,7 @@ export async function createCheckoutSession(req, res) {
 
 export async function createPortalSession(req, res) {
   try {
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select("-profilePicture");
     if (!user || !user.stripeCustomerId) {
       return res
         .status(400)

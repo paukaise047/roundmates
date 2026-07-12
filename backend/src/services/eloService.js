@@ -103,7 +103,11 @@ export async function applyEloForGame(gameSessionId) {
   // The same player can appear in several rounds, so we save the running total,
   // not a per-round value.
   for (const [id, elo] of currentElo) {
-    await User.findByIdAndUpdate(id, { elo, peakElo: peakElo.get(id) });
+    await User.findByIdAndUpdate(
+      id,
+      { elo, peakElo: peakElo.get(id) },
+      { projection: { profilePicture: 0 } },
+    );
   }
 }
 

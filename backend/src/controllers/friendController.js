@@ -199,7 +199,7 @@ export async function sendRequest(req, res) {
       return res.status(400).json({ message: 'You cannot add yourself' });
     }
 
-    const target = await User.findById(userId);
+    const target = await User.findById(userId).select('-profilePicture');
     if (!target) {
       return res.status(404).json({ message: 'User not found' });
     }

@@ -32,7 +32,9 @@ export async function login(req, res) {
         .json({ message: "Email address or password was not provided." });
     }
 
-    const user = await User.findOne({ email: email });
+    // Exclude the profile-picture blob: login only needs the password hash and
+    // isVerified, so there's no reason to pull up to ~2.8 MB from Atlas.
+    const user = await User.findOne({ email: email }).select("-profilePicture");
 
     if (!user) {
       return res
@@ -106,7 +108,8 @@ export async function register(req, res) {
       return res.status(400).json({ message: inputError });
     }
 
-    const existingUser = await User.findOne({ email: email });
+    // Existence check only — fetch just the id, never the profile-picture blob.
+    const existingUser = await User.findOne({ email: email }).select("_id");
 
     if (existingUser) {
       return res.status(409).json({ message: "Email is already used." });
@@ -181,7 +184,7 @@ export async function forgotPassword(req, res) {
         .json({ message: "Email address was not provided." });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select("-profilePicture");
 
     if (!user) {
       return res.status(200).json({
@@ -235,7 +238,7 @@ export async function resetPassword(req, res) {
     const user = await User.findOne({
       resetPasswordToken: hash,
       resetPasswordTokenExpires: { $gt: new Date() },
-    });
+    }).select("-profilePicture");
 
     if (!user) {
       return res
@@ -268,7 +271,7 @@ export async function verifyEmail(req, res) {
     const user = await User.findOne({
       verifyEmailToken: hash,
       verifyEmailTokenExpires: { $gt: new Date() },
-    });
+    }).select("-profilePicture");
 
     if (!user) {
       return res
@@ -304,7 +307,7 @@ export function logout(req, res) {
 // Sends a new verification email to the logged-in user.
 export async function resendVerification(req, res) {
   try {
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select("-profilePicture");
     if (!user) {
       return res.status(401).json({ message: "Not logged in." });
     }
