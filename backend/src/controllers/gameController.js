@@ -14,19 +14,12 @@ import EloHistory from "../models/EloHistory.js";
 import leaveGameById from "../services/leaveGame.js";
 import { getHostEligibility as computeHostEligibility } from "../services/hostLimit.js";
 import { stripHtml } from "../utils/sanitize.js";
-
-// Spot is used directly in createGame (Spot.create) and is also referenced by
-// name inside .populate() below. Importing it registers the model with Mongoose,
-// otherwise populate throws "Schema hasn't been registered for model ...".
 import Spot from "../models/Spot.js";
 
-// Center of Munich. We only show landing-page games whose spot is close to here.
+// Fallback location if no location is passed to request
 const MUNICH_CENTER = { latitude: 48.137, longitude: 11.575 };
-// How far (in km) a spot may be from the center to still count as "in Munich".
+// How far (in km) a spot may be from the passed center
 const RADIUS_KM = 30;
-// Every new account starts at 1000 ELO (see the User model's `elo` default). The
-// landing page is for visitors who aren't logged in yet, so we only show games a
-// brand-new 1000-ELO user could actually join — no dead-end "join then can't" flow.
 const STARTING_ELO = 1000;
 
 // Distance in kilometers between two { latitude, longitude } points, using the
@@ -51,8 +44,8 @@ function distanceInKm(from, to) {
 }
 
 // GET /api/games/mine
-// Returns every game the current user takes part in, including the
-// spot and the full list of players, so the frontend can render the page.
+// Returns every game the current user takes/took part in, including the
+// spot and the full list of players and rounds
 export async function getMyGames(req, res) {
   try {
     // Lazily auto-confirm any rounds older than 24h before loading games.
@@ -92,11 +85,7 @@ export async function getMyGames(req, res) {
             })
             .sort({ roundNumber: 1 });
 
-          // For Elo games: sum the user's ELO changes across all rounds of this
-          // game, and also remember each round's own change so we can attach it
-          // to that round below. For Casual games: eloChange stays null (no ELO
-          // is affected) and the per-round map stays empty.
-          // We reuse the rounds array loaded above — no second DB query needed.
+          // Query and store Elo change per gameSession and round
           let eloChange = null;
           // Map keyed by round id (as a string) -> that round's eloChange for
           // this user. A Map keeps lookups simple: eloChangeByRound.get(id).
@@ -120,6 +109,7 @@ export async function getMyGames(req, res) {
             }
           }
 
+          // Build the actual object
           return {
             id: session._id,
             scheduledAt: session.scheduledAt,
@@ -133,8 +123,7 @@ export async function getMyGames(req, res) {
             eloChange,
             missingRoundReported: session.missingRoundReported || false,
             missingRoundComment: session.missingRoundComment || '',
-            // Per-user flag: did THIS player already report, as opposed to
-            // missingRoundReported above which is true once ANYONE has.
+            // Per-user flag: did I report vs. did anyone report
             // .some(...) over the ObjectId array since MongoDB ids don't
             // compare equal with === — they need string conversion first.
             missingRoundReportedByMe: (session.missingRoundReportedBy || []).some(
@@ -152,19 +141,14 @@ export async function getMyGames(req, res) {
                 email: p.user.email,
                 ...(p.sharesPhoneNumber && { phoneNr: p.user.phoneNr }),
               })),
-            // The game's rounds with score and both teams. Shaped like the
-            // GET /api/games/:gameId/rounds endpoint so the frontend sees the
-            // same fields. .find(...side === 'A') picks the side-A team; the ?.
-            // guards a round that has no team yet (e.g. a draft).
+            // the ?.guards a round that has no team yet (e.g. a draft)
             rounds: rounds.map((round) => ({
               id: round._id,
               roundNumber: round.roundNumber,
               scoreTeamA: round.scoreTeamA,
               scoreTeamB: round.scoreTeamB,
               phase: round.phase,
-              // This user's ELO change for this one round. null for Casual
-              // games and for rounds with no history yet (e.g. drafts or
-              // rounds not confirmed). ?? null turns a missing Map lookup
+              // ?? null turns a missing Map lookup
               // (undefined) into null so the JSON field is always present.
               eloChange: eloChangeByRound.get(String(round._id)) ?? null,
               teamA: round.teams
@@ -649,11 +633,6 @@ export async function advanceGameForDemo(req, res) {
   }
 }
 
-// GET /api/games/live
-// PUBLIC (no auth): returns the open, upcoming games whose spot is near Munich.
-// Used by the public landing page to show real games to visitors who aren't
-// logged in yet. Same response shape as getOpenGames so the frontend can reuse
-// its card-shaping logic.
 // GET /api/games/:id
 // Public: returns one game's details (spot + players) so a shared game link can
 // show a preview to a logged-out visitor before they log in. Same public shape
@@ -704,6 +683,11 @@ export async function getGameById(req, res) {
   }
 }
 
+// GET /api/games/live
+// PUBLIC (no auth): returns the open, upcoming games whose spot is near Munich.
+// Used by the public landing page to show real games to visitors who aren't
+// logged in yet. Same response shape as getOpenGames so the frontend can reuse
+// its card-shaping logic.
 export async function getLiveGames(req, res) {
   try {
     // 0. The search center comes from optional ?lat=&lng= query params (the
