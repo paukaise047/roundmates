@@ -55,7 +55,7 @@ export default function LeaderboardRow({ entry, rank, isMe = false }) {
         size={podium ? 56 : 48}
       />
 
-      {/* Name fills the leftover space so the arrow + ELO sit on the right.
+      {/* Name fills the leftover space so the ELO sits on the right.
           The "You" chip only shows on the logged-in user's own row. */}
       <p className="font-semibold text-[17px] truncate flex-1 min-w-0">
         {name}
