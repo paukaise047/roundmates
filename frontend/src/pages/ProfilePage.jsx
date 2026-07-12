@@ -8,7 +8,6 @@ import RecentGameRow from "../components/profile/RecentGameRow";
 import { useUser, useRefreshUser } from "../hooks/userHooks";
 
 export default function ProfilePage() {
-  // The logged-in user's master data comes from the shared UserContext.
   const user = useUser();
   // Lets us re-fetch that master data (incl. the ELO) after loading the games below.
   const refreshUser = useRefreshUser();
@@ -88,8 +87,7 @@ export default function ProfilePage() {
           throw new Error("Request failed");
         }
         const data = await response.json();
-        // Sort by date, newest first, then keep only Finished games
-        // (disputed games that closed are also Finished), then take top 5.
+        // Sort by date, newest first, then keep only top 5 finished games 
         const newestFirst = data
           .filter((game) => game.status === "Finished")
           .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
