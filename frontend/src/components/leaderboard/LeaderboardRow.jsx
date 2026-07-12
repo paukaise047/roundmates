@@ -73,7 +73,6 @@ export default function LeaderboardRow({ entry, rank, isMe = false }) {
 
       <Avatar
         src={`${BACKEND_URL}/users/${entry.id}/picture`}
-        src={`${BACKEND_URL}/users/${entry.id}/picture`}
         initials={initials(entry)}
         color={avatarColor(String(entry.id))}
         size={podium ? 56 : 48}
