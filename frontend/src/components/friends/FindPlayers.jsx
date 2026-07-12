@@ -6,11 +6,10 @@ import Avatar from '../ui/Avatar'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import { useToast } from '../../hooks/useToast'
 
-// Fetch helpers live at module scope (outside the component) so they are stable
-// — they take everything they need as arguments and never touch React state, so
-// the effects below can call them without listing them as dependencies.
+// Fetch helpers at module scope: stable, no React state, so effects can call
+// them without listing them as dependencies.
 
-// Players from my recent games I am not yet connected to. Returns [] on any error.
+// Recent opponents I'm not yet connected to. Returns [] on error.
 async function fetchRecentlyPlayedWith() {
   try {
     const res = await fetch(`${BACKEND_URL}/friends/recently-played-with`, {
@@ -23,7 +22,7 @@ async function fetchRecentlyPlayedWith() {
   }
 }
 
-// Players matching a name search. Returns [] on any error.
+// Players matching a name search. Returns [] on error.
 async function fetchSearch(term) {
   try {
     const res = await fetch(
@@ -37,35 +36,28 @@ async function fetchSearch(term) {
   }
 }
 
-// Sidebar card for finding new players. It manages its own search box and the
-// "recently played with" list. When the search box is empty we show players from
-// recent games; once you type, we show search matches. `onAdd(userId)` is called
-// when Add is pressed; the parent sends the request and we reload our lists.
+// Sidebar card for finding players. Shows recent opponents when the search box
+// is empty, search matches once you type. `onAdd(userId)` sends a request.
 export default function FindPlayers({ onAdd, onCancel }) {
-  const showToast = useToast() // pops the small "Friend request sent" message
+  const showToast = useToast()
 
   const [query, setQuery] = useState('')
   const [recentPlayers, setRecentPlayers] = useState([])
   const [results, setResults] = useState([])
 
-  // Local, instant button state so the UI updates the moment you click, without
-  // waiting for the server. `overrides` maps a userId to the relationship we want
-  // to show right now ('pending_sent' after Add, 'none' after Undo). `sentIds`
-  // remembers the request id we got back, so Undo knows which request to cancel.
+  // Optimistic button state. `overrides` maps a userId to the relationship to
+  // show right now; `sentIds` remembers each request id so Undo can cancel it.
   const [overrides, setOverrides] = useState({})
   const [sentIds, setSentIds] = useState({})
 
-  // The user whose sent request we're about to revoke, or null when the confirm
-  // dialog is closed. Clicking "Sent" sets this; the dialog reads it.
+  // User whose request is staged for revoke, or null when the dialog is closed.
   const [revokeUserId, setRevokeUserId] = useState(null)
 
-  // The relationship to show for a player: our optimistic override wins, then the
-  // value the search sent us, then 'none' (recently-played-with have no relationship).
+  // Relationship to show: optimistic override wins, then the search value, then 'none'.
   const relationshipOf = (player) =>
     overrides[player.id] ?? player.relationship ?? 'none'
 
-  // Load the recently-played-with list once. The `active` flag stops us setting
-  // state if the component unmounts before the fetch finishes.
+  // Load recent opponents once. `active` skips the state update if we unmount first.
   useEffect(() => {
     let active = true
     async function load() {
@@ -78,14 +70,9 @@ export default function FindPlayers({ onAdd, onCancel }) {
     }
   }, [])
 
-  // Re-run the search whenever the query changes. We skip fetching while it is
-  // empty (the recently-played-with list is shown instead), so there is no state
-  // update on that path. The `active` flag also drops out-of-order responses.
-  //
-  // Debounce: instead of firing a request on every keystroke, we wait 300 ms
-  // after the last change before searching. setTimeout schedules the fetch;
-  // clearTimeout in the cleanup cancels it if the user types again before the
-  // 300 ms are up, so typing "Helen" sends one request, not five.
+  // Search whenever the query changes; skip while empty. `active` drops
+  // out-of-order responses. Debounce: wait 300 ms after the last keystroke, so
+  // clearTimeout cancels the pending fetch if the user keeps typing.
   useEffect(() => {
     const term = query.trim()
     if (term === '') return
@@ -100,9 +87,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
     }
   }, [query])
 
-  // Send a request. Flip the button to "Sent" immediately, then let the network
-  // call finish in the background; if it fails, flip back so we never show "Sent"
-  // for a request that did not go through.
+  // Send a request. Flip to "Sent" immediately; flip back if the call fails.
   async function handleAdd(userId) {
     setOverrides((o) => ({ ...o, [userId]: 'pending_sent' }))
     try {
@@ -115,9 +100,8 @@ export default function FindPlayers({ onAdd, onCancel }) {
     }
   }
 
-  // Revoke a request we sent. Same idea: flip back to "Add" right away, then ask
-  // the server to delete it. We pass the remembered request id when we have it
-  // (just sent); otherwise the parent looks it up by user id (sent earlier).
+  // Revoke a sent request. Flip back to "Add" right away; flip forward if it
+  // fails. Pass the remembered id when we have it, else the parent looks it up.
   async function handleCancel(userId) {
     setOverrides((o) => ({ ...o, [userId]: 'none' }))
     try {
@@ -129,12 +113,11 @@ export default function FindPlayers({ onAdd, onCancel }) {
     }
   }
 
-  // The action button. Its icon and label depend on the relationship:
-  // - none: "Add" (sends a request)
-  // - pending_sent: "Sent", clickable to revoke (opens a confirm dialog)
-  // - friends / pending_received: a plain, non-clickable status
+  // The action button; icon and label depend on the relationship:
+  // none → "Add", pending_sent → "Sent" (click to revoke),
+  // friends / pending_received → plain non-clickable status.
   function addButton(relationship, userId) {
-    // Shared sizing; min-w keeps the width steady across the different labels.
+    // Shared sizing; min-w keeps the width steady across labels.
     const base =
       'shrink-0 inline-flex items-center justify-center gap-1.5 text-sm font-semibold rounded-lg py-2 px-3 min-w-[88px]'
 
@@ -149,8 +132,8 @@ export default function FindPlayers({ onAdd, onCancel }) {
     }
 
     if (relationship === 'pending_sent') {
-      // Clicking opens the confirm dialog rather than revoking straight away, so
-      // an accidental click (the cursor is still here right after "Add") is safe.
+      // Open the confirm dialog instead of revoking directly, so a stray click
+      // right after "Add" is safe.
       return (
         <button
           type="button"
@@ -175,7 +158,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
     )
   }
 
-  // Whether we are showing search results or the recently-played-with list.
+  // Showing search results, or the recent-opponents list?
   const searching = query.trim() !== ''
 
   return (
@@ -266,8 +249,7 @@ export default function FindPlayers({ onAdd, onCancel }) {
       )}
     </article>
 
-    {/* Confirm before revoking a sent request. open is true whenever a user is
-        staged for revoke; confirming runs the (optimistic) cancel. */}
+    {/* Confirm before revoking a sent request; confirming runs the cancel. */}
     <ConfirmDialog
       open={revokeUserId !== null}
       title="Revoke friend request?"

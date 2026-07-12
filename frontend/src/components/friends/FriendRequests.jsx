@@ -1,22 +1,21 @@
 import Avatar from '../ui/Avatar'
 
-// Static demo data, used when no `requests` prop is passed (e.g. the landing page).
+// Demo data, used when no `requests` prop is passed (e.g. the landing page).
 const demoRequests = [
   { initials: 'AB', name: 'Anna Brenner', mutual: 2, color: '#1a201d', src: 'https://randomuser.me/api/portraits/women/90.jpg' },
   { initials: 'MS', name: 'Manish Shander', mutual: 0, color: '#c47f3d', src: 'https://randomuser.me/api/portraits/men/45.jpg' },
   { initials: 'CM', name: 'Clara Mendel', mutual: 5, color: '#4a90c4', src: 'https://randomuser.me/api/portraits/women/33.jpg' },
 ]
 
-// The "Friend requests" card. On the landing page it shows the demo data above as a
-// marketing mock (no handlers). The Friends pag
-// e passes its own `requests` array plus
-// onAccept/onDecline. The buttons call those handlers with the request; on the landing
-// page the handlers are undefined, so optional chaining (?.) makes the clicks no-ops.
+// The "Friend requests" card. Landing page: shows the demo data as a mock (no
+// handlers). Friends page: passes its own `requests` plus onAccept/onDecline.
+// Buttons call those handlers; on the landing page they're undefined, so
+// optional chaining (?.) makes the clicks no-ops.
 // Each request is { requestId?, id?, name, initials, color, src?, subtitle? | mutual? }.
 export default function FriendRequests({ requests = demoRequests, onAccept, onDecline }) {
-  // On the Friends page real handlers are passed, so the buttons act. On the
-  // landing-page preview there are none, so we make the buttons purely visual:
-  // `pointer-events-none` stops clicks, the cursor change, and the hover effect.
+  // Friends page passes real handlers, so buttons act. Landing-page preview has
+  // none, so buttons are purely visual: `pointer-events-none` stops clicks, the
+  // cursor change, and the hover effect.
   const interactive = Boolean(onAccept || onDecline)
 
   return (
@@ -31,7 +30,7 @@ export default function FriendRequests({ requests = demoRequests, onAccept, onDe
       {requests.length === 0 ? (
         <p className="text-sm text-ink-muted">No pending requests.</p>
       ) : (
-        // max-h-62 (248px) fits ~5 rows (40px avatar + 12px gap each); overflow-y-auto scrolls the rest.
+        // max-h-62 (248px) fits ~5 rows; overflow-y-auto scrolls the rest.
         <ul className="flex flex-col gap-3 max-h-62 overflow-y-auto pr-1">
           {requests.map((request) => (
             <li key={request.requestId ?? request.name} className="flex items-center justify-between">
@@ -39,7 +38,7 @@ export default function FriendRequests({ requests = demoRequests, onAccept, onDe
                 <Avatar src={request.src} initials={request.initials} size={40} color={request.color} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{request.name}</p>
-                  {/* Real requests pass a subtitle ("ELO 1234"); the demo passes mutual. */}
+                  {/* Real requests pass a subtitle ("ELO 1234"); demo passes mutual. */}
                   <p className="text-[13px] text-ink-muted">
                     {request.subtitle ?? `${request.mutual} mutual`}
                   </p>

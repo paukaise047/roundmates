@@ -1,17 +1,16 @@
 import Modal from "../ui/Modal";
 
-// Same K-factor as the backend (Backend/src/services/eloService.js): the
-// most a single round can move your rating.
+// Same K-factor as the backend (Backend/src/services/eloService.js): the most
+// a single round can move your rating.
 const K_FACTOR = 32;
 
-// Mirrors the backend's expected-score formula exactly, just with one rating
-// gap instead of two separate team ratings. "10 ** x" is the same as
-// Math.pow(10, x). A gap of 0 always gives exactly 0.5 (a coin flip).
+// Mirrors the backend's expected-score formula, with one rating gap instead of
+// two team ratings. "10 ** x" is Math.pow(10, x). A gap of 0 gives 0.5.
 function expectedScore(ratingGap) {
   return 1 / (1 + 10 ** (-ratingGap / 400));
 }
 
-// A few example rating gaps, from "big underdog" to "big favorite", used to draw the chart below. 
+// Example rating gaps, underdog to favorite, used to draw the chart below.
 const exampleGaps = [-200, -100, 0, 100, 200];
 
 export default function EloInfoModal({ open, onClose }) {
@@ -41,12 +40,12 @@ export default function EloInfoModal({ open, onClose }) {
 
               return (
                 <div key={gap} className="flex items-center gap-3">
-                  {/* Rating gap label, e.g. "+200" or "0" */}
+                  {/* Rating gap label, e.g. "+200" */}
                   <span className="w-12 shrink-0 text-xs font-semibold text-ink-muted text-right">
                     {gap > 0 ? `+${gap}` : gap}
                   </span>
 
-                  {/* Win-chance bar: track + filled portion sized to winChance */}
+                  {/* Win-chance bar: filled portion sized to winChance */}
                   <div className="flex-1 h-2.5 rounded-full bg-border overflow-hidden">
                     <div
                       className="h-full bg-green-dark rounded-full"

@@ -8,8 +8,7 @@ import FriendRequests from "../components/friends/FriendRequests";
 import FindPlayers from "../components/friends/FindPlayers";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 
-// Turn a backend user ({ id, firstName, lastName, elo }) into the display fields
-// the friend components expect (a single name, initials, avatar color + photo).
+// Map a backend user to the display fields the friend components expect.
 function toCard(user) {
   return {
     id: user.id,
@@ -24,7 +23,7 @@ function toCard(user) {
 }
 
 export default function FriendsPage() {
-  const showToast = useToast(); // small "X removed from friends" message
+  const showToast = useToast();
 
   // Server data.
   const [friends, setFriends] = useState([]);
@@ -37,15 +36,12 @@ export default function FriendsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // The friend the user is about to remove, or null when the confirm dialog is
-  // closed. We keep the whole friend object so the dialog can show their name.
+
   const [friendToRemove, setFriendToRemove] = useState(null);
 
-  // Load the friends list, then each friend's recent games to fill their row.
-  // The list endpoint stays lightweight; the per-friend games come from a
-  // separate endpoint, so we fetch them in parallel with Promise.all.
+  // Load the friends list, then each friend's recent games in parallel with
+  // Promise.all (games come from a separate per-friend endpoint).
   const loadFriends = useCallback(async (sortValue) => {
-    // The backend only sorts by active|elo; "name" is sorted on the client.
     const sortParam = sortValue === "name" ? "active" : sortValue;
     const listRes = await fetch(
       `${BACKEND_URL}/friends?sort=${sortParam}`,
@@ -67,9 +63,8 @@ export default function FriendsPage() {
             },
           );
           const games = gamesRes.ok ? await gamesRes.json() : {};
-          // The backend sends a results array like ['W','L','W'] but no win/loss
-          // counts, so we derive them here. filter() keeps only the matching
-          // entries and .length counts them.
+          // Backend sends results like ['W','L','W'] but no counts, so we
+          // derive them: filter() keeps matching entries, .length counts them.
           const results = games.results ?? [];
           return {
             ...card,
@@ -77,7 +72,6 @@ export default function FriendsPage() {
             wins: results.filter((r) => r === "W").length,
             losses: results.filter((r) => r === "L").length,
             gamesPlayed: games.gamesPlayed ?? 0,
-            // Show a friendly "Today · 17:00" label, or a dash if never played.
             lastGameWhen: games.lastGameWhen
               ? formatDayTime(games.lastGameWhen)
               : "—",
@@ -111,15 +105,14 @@ export default function FriendsPage() {
     });
     if (!res.ok) throw new Error("Request failed");
     const data = await res.json();
-    // Incoming requests show the mutual-friends count the backend computed (the
-    // FriendRequests card falls back to "N mutual" when no subtitle is given).
+    // Incoming requests show the backend's mutual-friends count.
     const shapeIncoming = (entry) => ({
       requestId: entry.requestId,
       ...toCard(entry.user),
       mutual: entry.mutual,
     });
-    // Sent requests aren't displayed in the panel (only used to look up the id
-    // when cancelling), so a simple ELO subtitle is enough.
+    // Sent requests are only used to look up the id when cancelling, so a
+    // simple ELO subtitle is enough.
     const shapeSent = (entry) => ({
       requestId: entry.requestId,
       ...toCard(entry.user),
@@ -182,19 +175,17 @@ export default function FriendsPage() {
     }
   }
 
-  // Actually remove the friend the user confirmed. Removing can't be undone from
-  // the UI — the only way back is a fresh friend request — which is why we ask
-  // first via the confirm dialog below.
+  // Remove a friend with ConfirmDialog as it can't be undone.
   async function confirmRemoveFriend() {
     const friend = friendToRemove;
-    setFriendToRemove(null); // close the dialog right away
+    setFriendToRemove(null); 
     try {
       const res = await fetch(`${BACKEND_URL}/friends/${friend.id}`, {
         method: "DELETE",
         credentials: "include",
       });
       if (!res.ok) throw new Error("Request failed");
-      // Reload the list so the removed friend disappears and the count updates.
+      // Reload so the removed friend disappears and the count updates.
       await loadFriends(sort);
       showToast(`${friend.name} removed from friends`, 'neutral');
     } catch {
@@ -202,9 +193,8 @@ export default function FriendsPage() {
     }
   }
 
-  // Send a friend request (from the Find players / recent opponents list).
-  // Returns the new request's id so the list can cancel it later, and throws on
-  // failure so the list can undo its optimistic "Sent" state.
+  // Send a friend request. Returns the new request's id so the list can cancel
+  // it later; throws on failure so the list can undo its optimistic "Sent".
   async function addFriend(userId) {
     const res = await fetch(`${BACKEND_URL}/friends/requests`, {
       method: "POST",
@@ -218,9 +208,9 @@ export default function FriendsPage() {
     return data.requestId;
   }
 
-  // Revoke a request we sent. The list passes the request id when it has it (just
-  // sent); otherwise we look it up in our sent list by the target user's id (for
-  // requests sent in an earlier session). Throws on failure so the list can undo.
+  // Revoke a sent request. The list passes the id if it has it; otherwise we
+  // look it up in sent by user id (earlier-session requests). Throws so the
+  // list can undo.
   async function cancelRequest(userId, requestId) {
     const id =
       requestId ?? requests.sent.find((r) => r.id === userId)?.requestId;
@@ -235,9 +225,8 @@ export default function FriendsPage() {
 
   // --- Derived (client-side) filtering ---------------------------------------
 
-  // Apply the search box. A friend matches if the term appears in their name or
-  // their email. toLowerCase() on both sides makes the match case-insensitive;
-  // (f.email ?? "") guards against a friend whose email somehow wasn't sent.
+  // Search filter: match term against name or email, case-insensitive via
+  // toLowerCase(). (f.email ?? "") guards a friend whose email wasn't sent.
   const visibleFriends = friends.filter((f) => {
     const term = search.toLowerCase();
     return (
@@ -303,8 +292,8 @@ export default function FriendsPage() {
         </aside>
       </div>
 
-      {/* Confirm before removing a friend. open is true whenever a friend is
-          staged for removal; cancelling just clears that state. */}
+      {/* Confirm before removing a friend. open is true while one is staged;
+          cancelling clears that state. */}
       <ConfirmDialog
         open={friendToRemove !== null}
         title="Remove friend?"
