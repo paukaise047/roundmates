@@ -20,29 +20,6 @@ const PODIUM = {
   },
 };
 
-// Arrow + count for how the player moved on the leaderboard over the last 3 days:
-// ▲ green = moved up, ▼ red = moved down, — grey = no change. Math.abs() drops
-// the minus sign so a drop shows "▼ 1", not "▼ -1". title gives a tooltip too.
-function RankArrow({ change }) {
-  if (change > 0)
-    return (
-      <span className="text-green" title="Moved up">
-        ▲ {change}
-      </span>
-    );
-  if (change < 0)
-    return (
-      <span className="text-loss" title="Moved down">
-        ▼ {Math.abs(change)}
-      </span>
-    );
-  return (
-    <span className="text-ink-muted" title="No change">
-      —
-    </span>
-  );
-}
-
 // One row in the leaderboard. Takes an entry (from GET /leaderboard) and its
 // rank (1-based). Ranks 1-3 get a medal + colored badge; the rest get "#n".
 // isMe highlights the logged-in user's own row so they can spot themselves.
@@ -89,15 +66,7 @@ export default function LeaderboardRow({ entry, rank, isMe = false }) {
         )}
       </p>
 
-      {/* Movement over the last 3 days, then the ELO — each with a small label above it. */}
-      <div className="w-14 text-right shrink-0">
-        <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
-          Change
-        </p>
-        <p className="font-semibold text-[15px]">
-          <RankArrow change={entry.rankChange} />
-        </p>
-      </div>
+      {/* The player's ELO, with a small label above it. */}
       <div className="w-16 text-right shrink-0">
         <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
           ELO

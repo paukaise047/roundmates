@@ -104,14 +104,6 @@ export default function Leaderboard() {
       <p className="text-ink-muted mt-1">
         See where you rank. Globally or against your friends.
       </p>
-      {/* Tells players what the per-row "Change" arrow measures, so it isn't
-          repeated on every row. rankChange is the places moved over the last
-          3 days (see leaderboardController.js). */}
-      <p className="text-ink-muted text-sm mt-1">
-        <span className="font-medium">Change</span> shows places moved in the last
-        3 days.
-      </p>
-
       {/* Scope toggle: switch between the global and friends leaderboards. */}
       <div className="flex items-center gap-2 mt-6">
         <button
