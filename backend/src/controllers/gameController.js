@@ -182,12 +182,11 @@ export async function getMyGames(req, res) {
 // GET /api/games
 // Returns every game that is still "Open" (looking for players) that the current
 // user is NOT already part of. Used by the Discover page so users can find games
-// to join; games they host or already joined show on the "My Games" page instead.
+// to join.
 export async function getOpenGames(req, res) {
   try {
     // 1. Find the ids of the sessions the user already takes part in, so we can
-    //    leave them out. .distinct('gameSession') returns just an array of those
-    //    ids (not full participation documents).
+    //    leave them out.
     const myGameIds = await GameParticipation.find({
       user: req.userId,
     }).distinct("gameSession");
@@ -197,11 +196,8 @@ export async function getOpenGames(req, res) {
     const me = await User.findById(req.userId).select("elo");
     const myElo = me.elo;
 
-    // 3. Load all open, upcoming games the user is not in. $gte: new Date() keeps
-    //    only games whose start time is now or later (past games drop out). $nin
-    //    means "_id not in this list". The $or keeps Casual games (open to anyone)
-    //    plus Elo games whose minElo–maxElo band contains the user's ELO ($lte =
-    //    "<=", $gte = ">="). Sort soonest-first, and pull in each game's spot.
+    // 3. Load all open, upcoming games the user is not in.
+    //   filter for casual games or elo games where the users elo fits in
     const sessions = await GameSession.find({
       status: "Open",
       scheduledAt: { $gte: new Date() },
@@ -259,7 +255,6 @@ export async function getOpenGames(req, res) {
 //   2. a GameSession (the game itself, which references the spot),
 //   3. a GameParticipation for the logged-in user, marked as the host.
 // The host comes from the session token (req.userId), never from the body.
-
 export async function createGame(req, res) {
   try {
     const {
@@ -275,7 +270,6 @@ export async function createGame(req, res) {
 
     // new Date(undefined) is an "Invalid Date" and new Date(null) is 1970, so we
     // reject a missing value first, then check the parsed date is real.
-    // isNaN(date.getTime()) is the standard way to test for an invalid Date.
     const startDate = new Date(scheduledAt);
     if (!scheduledAt || isNaN(startDate.getTime())) {
       return res
@@ -308,10 +302,6 @@ export async function createGame(req, res) {
     }
 
     // --- Freemium limit / host-abuse suspension ---
-    // The rule lives in the hostLimit service so this guard and the
-    // /host-eligibility endpoint stay in sync. Premium users always pass,
-    // unless they're under a hostBanned suspension (reason === "hostBanned"),
-    // which applies regardless of isPremium.
     const eligibility = await computeHostEligibility(req.userId);
     if (!eligibility.canHost) {
       if (eligibility.reason === "hostBanned") {
@@ -327,9 +317,6 @@ export async function createGame(req, res) {
     }
 
     // --- Pro-only games require a Premium host ---
-    // A Pro-only game is a Premium feature. The UI already hides it for free
-    // users, but we must enforce it here too so the rule can't be bypassed by
-    // calling the API directly. We reuse eligibility.isPremium from the check
     // above, so this costs no extra query.
     if (proOnly === true && !eligibility.isPremium) {
       return res.status(403).json({
@@ -339,9 +326,6 @@ export async function createGame(req, res) {
     }
 
     // --- ELO band (only for Elo games) ---
-    // Casual games have no ELO restriction, so minElo/maxElo stay undefined and
-    // Mongoose simply omits them. For Elo games we centre a ±100 band on the
-    // host's current ELO, e.g. a 1000-ELO host creates a 900–1100 game.
     let minElo;
     let maxElo;
     if (gameType === "Elo") {
@@ -355,10 +339,7 @@ export async function createGame(req, res) {
 
     // --- Create the documents in order: Spot -> GameSession -> GameParticipation ---
     // The session references the spot and the participation references the session,
-    // so each must exist before the next is created. We don't use a DB transaction:
-    // real transactions need a MongoDB replica set and add complexity we don't need.
-    // If a later step failed it could leave an orphaned Spot/GameSession behind, but
-    // that risk is tiny for our app.
+    // so each must exist before the next is created.
 
     const newSpot = await Spot.create({
       name: stripHtml(spot.name),
@@ -397,8 +378,7 @@ export async function createGame(req, res) {
 
 // GET /api/games/host-eligibility
 // Tells the frontend whether the logged-in user may host another game, so the
-// "Host a game" button can be blocked before the user tries. Same rule as the
-// guard in createGame (both call the hostLimit service).
+// "Host a game" button can be blocked before the user tries.
 export async function getHostEligibility(req, res) {
   try {
     const eligibility = await computeHostEligibility(req.userId);
@@ -414,18 +394,12 @@ export async function getHostEligibility(req, res) {
 // POST /api/games/:id/join
 // Adds the logged-in user to an existing game as a normal player (not the host).
 // The joining user comes from the session token (req.userId), like createGame.
-//
-// Expected request body:
-//   bringsSet          boolean — is this player bringing a set
-//   sharesPhoneNumber  boolean — may the other players see this player's phone number
 export async function joinGame(req, res) {
   try {
     const gameId = req.params.id;
     const { bringsSet, sharesPhoneNumber } = req.body;
 
-    // 404 if the id isn't a valid ObjectId or no game has it. We check the id
-    // shape first because GameSession.findById(<garbage>) would otherwise throw a
-    // CastError and end up as a 500. isValid is a Mongoose helper for exactly this.
+    // 404 if the id isn't a valid ObjectId or no game has it.
     if (!mongoose.Types.ObjectId.isValid(gameId)) {
       return res.status(404).json({ message: "Game not found." });
     }
@@ -435,25 +409,21 @@ export async function joinGame(req, res) {
     }
 
     // 400 if the game is no longer open for joining. Only "Open" games are
-    // still looking for players; "Full", "InReview", "Finished" and
-    // "NoResultsSubmitted" games have all moved past the join phase.
+    // still looking for players
     if (session.status !== "Open") {
       return res
         .status(400)
         .json({ message: "This game is no longer open to join." });
     }
 
-    // 400 if the game's start time has already passed. new Date() is "now", and
-    // comparing two Date objects with < compares their underlying timestamps, so
-    // this is true only when the scheduled start is in the past.
+    // 400 if the game's start time has already passed.
     if (session.scheduledAt < new Date()) {
       return res.status(400).json({
         message: "This game has already started and can no longer be joined.",
       });
     }
 
-    // 400 if the user is already in this game. findOne returns null when there is
-    // no match. This also covers the host, who already has a participation row.
+    // 400 if the user is already in this game.
     const existing = await GameParticipation.findOne({
       gameSession: gameId,
       user: req.userId,
@@ -481,10 +451,8 @@ export async function joinGame(req, res) {
       return res.status(400).json({ message: "This game is already full." });
     }
 
-    // Elo games are limited to a band (set when the game was created). A user
-    // whose Elo falls outside it can't join — block it here and tell them which
-    // way they missed, so they can browse a fitting game or host their own.
-    // Casual games have no band, so this only applies to Elo games.
+    // 400 if user doesn't fit the elo range
+    // Return appropriate comment if elo is too low or high
     if (session.gameType === "Elo") {
       const user = await User.findById(req.userId).select("elo");
       if (!user) {
@@ -502,11 +470,8 @@ export async function joinGame(req, res) {
       }
     }
 
-    // A game needs at least one set to be playable. If this join fills the game
-    // (this is the 4th and last player) and this player isn't bringing a set, we
-    // check whether anyone already in the game brings one. findOne returns the
-    // first matching participation or null, so !someoneBringsSet means "nobody in
-    // the game has a set yet" — in that case the last player must bring one.
+    // 400 if you are the last player, set is still needed
+    // and you are not bringing one
     if (count + 1 === 4 && bringsSet !== true) {
       const someoneBringsSet = await GameParticipation.findOne({
         gameSession: gameId,
@@ -520,12 +485,7 @@ export async function joinGame(req, res) {
       }
     }
 
-    // Add the player. Booleans are coerced with === true so a missing flag becomes
-    // false (same approach as createGame). A joining player is never the host.
-    // The count above and this create are two separate steps, so two people joining
-    // at the same moment could both pass the count check and both insert. We handle
-    // that right after (insert-then-verify), and the unique {gameSession,user} index
-    // stops the SAME user being inserted twice (e.g. a double-clicked "Join").
+    // Add the player
     let mine;
     try {
       mine = await GameParticipation.create({
@@ -546,12 +506,7 @@ export async function joinGame(req, res) {
       throw err;
     }
 
-    // Verify capacity AFTER inserting. If a concurrent join pushed us over 4, the
-    // extra player(s) back themselves out. Every request sorts the roster the same
-    // way (joinedAt, then _id as a stable tie-break — same order leaveGame uses to
-    // pick a new host), so all requests agree on who the first four are. A request
-    // that finds its own row is NOT among those four deletes its own row and reports
-    // the game as full; the first four stay. This needs no lock and no counter.
+    // Verify capacity AFTER inserting.
     const countAfter = await GameParticipation.countDocuments({
       gameSession: gameId,
     });
@@ -568,9 +523,7 @@ export async function joinGame(req, res) {
       }
     }
 
-    // If the game now has its 4 players, it is full. countAfter >= 4 also covers the
-    // race case where we saw 5 but stayed in the first four: the roster settles at 4.
-    // findByIdAndUpdate to "Full" is idempotent, so it's safe if two survivors run it.
+    // update game status
     if (countAfter >= 4) {
       await GameSession.findByIdAndUpdate(gameId, { status: "Full" });
     }
