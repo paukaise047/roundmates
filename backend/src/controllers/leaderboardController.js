@@ -1,5 +1,4 @@
 import User from "../models/User.js";
-import EloHistory from "../models/EloHistory.js";
 import Friendship from "../models/Friendship.js";
 
 // GET /api/leaderboard?scope=global|friends
@@ -37,60 +36,12 @@ export async function getLeaderboard(req, res) {
         .select("firstName lastName elo");
     }
 
-    // Anything recorded within the last 3 days (72 hours), computed once and
-    // reused for every user. We only sum elo changes recorded on or after this.
-    const windowStart = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
-
-    // Net elo change over the last 3 days per player, in ONE aggregation instead
-    // of one find() per leader. We match this board's players whose entries fall
-    // within the window, then $sum their eloChange grouped by user. Players with
-    // no games in the last 3 days simply don't appear in the result.
-    const changeRows = await EloHistory.aggregate([
-      {
-        $match: {
-          user: { $in: leaders.map((u) => u._id) },
-          createdAt: { $gte: windowStart },
-        },
-      },
-      { $group: { _id: "$user", recentChange: { $sum: "$eloChange" } } },
-    ]);
-    const recentChangeByUser = new Map(
-      changeRows.map((r) => [String(r._id), r.recentChange]),
-    );
-
-    const entries = leaders.map((user) => ({
+    const result = leaders.map((user) => ({
       id: user._id,
       firstName: user.firstName,
       lastName: user.lastName,
       elo: user.elo,
-      // Net elo delta over the last 3 days (0 if they've played nothing recent).
-      // ?? returns the left value unless it is null or undefined.
-      recentChange: recentChangeByUser.get(String(user._id)) ?? 0,
     }));
-
-    // Rebuild the board as it stood 3 days ago by subtracting each player's
-    // recent elo change, then rank that ordering.
-    // previousRank[id] = position (1-based) on that "3 days ago" board.
-    const beforeWindow = [...entries].sort(
-      (a, b) => b.elo - b.recentChange - (a.elo - a.recentChange),
-    );
-    const previousRank = new Map();
-    beforeWindow.forEach((entry, index) => {
-      previousRank.set(String(entry.id), index + 1);
-    });
-
-    // rankChange > 0 means they moved UP (better) over the last 3 days.
-    const result = entries.map((entry, index) => {
-      const currentRank = index + 1;
-      const rankChange = previousRank.get(String(entry.id)) - currentRank;
-      return {
-        id: entry.id,
-        firstName: entry.firstName,
-        lastName: entry.lastName,
-        elo: entry.elo,
-        rankChange,
-      };
-    });
 
     res.status(200).json(result);
   } catch (error) {
