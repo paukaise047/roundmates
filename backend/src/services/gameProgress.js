@@ -14,8 +14,8 @@ import {
   HOST_BAN_DURATION_MS,
 } from "./hostLimit.js";
 
-//This 15 min is for the demo/testing -> In prod it would be 24h.
-const NO_RESULTS_DEADLINE_MS = 15 * 60 * 1000;
+// Host must submit at least one round within 24h of the scheduled start.
+const NO_RESULTS_DEADLINE_MS = 24 * 60 * 60 * 1000;
 
 // How many non-hosts must dispute a round before it can actually end up unresolved (no ELO).
 const MIN_DISPUTES_TO_CONTEST = 2;
@@ -106,6 +106,30 @@ export async function finishGameIfDone(gameSessionId) {
   }
 }
 
+// DEMO ONLY: skip the review-window wait during a live presentation.
+// A game's rounds normally resolve only once their review window (2 min here,
+// 24 h in prod) has elapsed — see autoConfirmExpiredRounds below. This backdates
+// the game's open rounds so that window reads as already closed, then runs the
+// exact same resolver. Nothing about the real logic changes; we only remove the
+// wait. Only rounds in an open window (Review/Recheck) are touched — a Disputed
+// round is waiting on the host to correct it, not on a timer, so we leave it.
+export async function demoAdvanceGame(gameSessionId) {
+  // Far enough in the past to clear any review-window length (> 24h window).
+  const longAgo = new Date(Date.now() - 48 * 60 * 60 * 1000);
+
+  // { timestamps: false } stops Mongoose from auto-refreshing updatedAt back to
+  // "now" on this update — without it our backdate would be undone instantly.
+  await Round.updateMany(
+    { gameSession: gameSessionId, phase: { $in: ["Review", "Recheck"] } },
+    { $set: { updatedAt: longAgo } },
+    { timestamps: false },
+  );
+
+  // Run the normal resolver. It picks up the just-backdated rounds (their window
+  // now reads as closed) and moves each one on exactly as it would in prod.
+  await autoConfirmExpiredRounds();
+}
+
 // Resolve rounds whose review window has closed.
 // Called lazily when a user loads their games. During the window non-hosts may
 // dispute; here we read those responses and move the round on:
@@ -121,8 +145,8 @@ export async function finishGameIfDone(gameSessionId) {
 // otherwise it falls back to Confirmed with the original (uncorrected) score.
 // One bundled email tells the host which rounds need correcting.
 export async function autoConfirmExpiredRounds() {
-  // For DEMO: review window shortened to 2 minute in prod would be 24h
-  const WINDOW_MS = 2 * 60 * 1000;
+  // Players have 24h to review (dispute/confirm) a round before it resolves.
+  const WINDOW_MS = 24 * 60 * 60 * 1000;
   const cutoff = new Date(Date.now() - WINDOW_MS);
 
   // Rounds whose review window (first or second) has closed.

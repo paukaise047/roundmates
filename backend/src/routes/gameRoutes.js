@@ -8,6 +8,7 @@ import {
   leaveGame,
   joinGame,
   getHostEligibility,
+  advanceGameForDemo,
 } from "../controllers/gameController.js";
 import requireAuth from "../middleware/authMiddleware.js";
 import { reportMissingRound } from "../controllers/roundController.js";
@@ -143,6 +144,10 @@ router.post("/:id/join", requireAuth, joinGame);
  *         description: Something went wrong while leaving the game.
  */
 router.post("/:id/leave", requireAuth, leaveGame);
+
+// DEMO ONLY: advance a game past its current review window (skips the timer wait
+// so we can show the enter-results flow live). Guarded by DEMO_MODE in the controller.
+router.post("/:id/demo-advance", requireAuth, advanceGameForDemo);
 
 /**
  * @openapi
