@@ -8,3 +8,7 @@ export const MAPBOX_TOKEN =
 // Absolute base URL for every backend API call (already includes "/api").
 // All fetches use this, so requests go straight to the backend on :8080.
 export const BACKEND_URL = "http://localhost:8080/api";
+
+// DEMO ONLY: shows a "DEMO" button on in-review games that skips the review-
+// window wait, so we can walk the enter-results flow live in the presentation.
+export const DEMO_MODE = true;

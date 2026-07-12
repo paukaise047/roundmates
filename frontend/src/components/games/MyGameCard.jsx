@@ -29,6 +29,9 @@ export default function MyGameCard({
   bringing,
   actionLabel,
   onAction,
+  // DEMO ONLY: when set, renders a small "DEMO" button that advances this game
+  // past its review window. Left undefined on cards where there's nothing to advance.
+  onDemoAdvance,
 }) {
   const isLive = variant === 'live'
 
@@ -109,6 +112,17 @@ export default function MyGameCard({
           >
             {actionLabel}
           </button>
+          {/* DEMO ONLY: skip the review-window wait for this game.
+              active:bg-amber-300 darkens the button while it's being pressed, so
+              you get a clear "it was clicked" flash. transition-colors animates it. */}
+          {onDemoAdvance && (
+            <button
+              onClick={onDemoAdvance}
+              className="text-sm font-bold py-2 px-3.5 rounded-lg cursor-pointer bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 active:bg-amber-300 transition-colors"
+            >
+              DEMO
+            </button>
+          )}
           {/* Toggles the detail section below (contacts + spot location). */}
           <button
             onClick={() => setExpanded(!expanded)}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BACKEND_URL } from "../config";
+import { BACKEND_URL, DEMO_MODE } from "../config";
 import { useUser } from "../hooks/userHooks";
 import { useToast } from "../hooks/useToast";
 import { useHostEligibility } from "../hooks/useHostEligibility";
@@ -97,6 +97,21 @@ export default function GamesPage() {
       await loadGames();
     } catch {
       showToast("Could not leave the game. Please try again.", false);
+    }
+  }
+
+  // DEMO ONLY: advance one game past its current review window, then reload the
+  // list so its new phase shows. Lets us walk the flow live without the timer wait.
+  async function demoAdvance(gameId) {
+    try {
+      const res = await fetch(`${BACKEND_URL}/games/${gameId}/demo-advance`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Request failed");
+      await loadGames();
+    } catch {
+      showToast("Could not advance the game.", false);
     }
   }
 
@@ -321,6 +336,7 @@ export default function GamesPage() {
                     : "Review results"
                 }
                 onAction={() => setActiveGame(game)}
+                onDemoAdvance={DEMO_MODE ? () => demoAdvance(game.id) : undefined}
               />
             ))}
           </div>
