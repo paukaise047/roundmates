@@ -17,8 +17,6 @@ export async function updateFirstName(req, res) {
     const error = validateName(firstName);
     if (error) return res.status(400).json({ message: error });
 
-    // returnDocument: "after" makes findByIdAndUpdate return the document
-    // *after* the change, so user.firstName below is the saved value.
     const user = await User.findByIdAndUpdate(
       req.userId,
       { firstName: firstName.trim() },
@@ -29,9 +27,7 @@ export async function updateFirstName(req, res) {
     res.status(200).json({ firstName: user.firstName });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to update first name" });
+    res.status(500).json({ message: "Failed to update first name" });
   }
 }
 
@@ -54,9 +50,7 @@ export async function updateLastName(req, res) {
     res.status(200).json({ lastName: user.lastName });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to update last name" });
+    res.status(500).json({ message: "Failed to update last name" });
   }
 }
 
@@ -79,9 +73,7 @@ export async function updatePhoneNr(req, res) {
     res.status(200).json({ phoneNr: user.phoneNr });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to update phone number" });
+    res.status(500).json({ message: "Failed to update phone number" });
   }
 }
 
@@ -95,11 +87,8 @@ export async function updateEmail(req, res) {
     const error = validateEmail(email);
     if (error) return res.status(400).json({ message: error });
 
-    // Store emails lowercased (the model does the same) so the uniqueness
-    // check and future logins are not tripped up by capitalisation.
+    // Store emails lowercased (the model does the same) to ensure uniqueness
     const normalized = email.trim().toLowerCase();
-
-    // Email must stay unique. Reject if a *different* user already has it.
     const existing = await User.findOne({ email: normalized });
     if (existing && String(existing._id) !== String(req.userId)) {
       return res.status(409).json({ message: "Email is already used." });
@@ -115,20 +104,14 @@ export async function updateEmail(req, res) {
     res.status(200).json({ email: user.email });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to update email" });
+    res.status(500).json({ message: "Failed to update email" });
   }
 }
 
 // PUT /api/settings/update-profile-picture
-// Replaces the logged-in user's profile picture. The image is sent as
-// multipart/form-data under the field name "file" (same as registration),
-// and express-fileupload puts it on req.files.
+// Replaces the logged-in user's profile picture.
 export async function updateProfilePicture(req, res) {
   try {
-    // req.files is undefined when no file part was sent. Optional chaining
-    // (?.) short-circuits to undefined instead of throwing on req.files.file.
     const file = req.files?.file;
     if (!file) {
       return res.status(400).json({ message: "No image was uploaded." });
@@ -178,18 +161,17 @@ export async function updatePassword(req, res) {
         .status(400)
         .json({ message: "Both the current and new password are required." });
     }
-
-    // The frontend already confirms the two new-password fields match, so here
-    // we only check the new password's strength with the shared validator.
     const error = validatePassword(newPassword);
     if (error) return res.status(400).json({ message: error });
 
     const user = await User.findById(req.userId);
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    // bcrypt.compare hashes currentPassword the same way and checks it against
-    // the stored hash. We never store or compare raw passwords.
-    const correctPassword = await bcrypt.compare(currentPassword, user.password);
+    // bcrypt.compare hashes currentPassword and compares against stored hash
+    const correctPassword = await bcrypt.compare(
+      currentPassword,
+      user.password,
+    );
     if (!correctPassword) {
       return res
         .status(401)
@@ -203,8 +185,6 @@ export async function updatePassword(req, res) {
     res.status(200).json({ message: "Password updated successfully." });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to update password" });
+    res.status(500).json({ message: "Failed to update password" });
   }
 }

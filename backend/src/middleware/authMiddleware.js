@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../config.js";
 
 // Checks if the sessionToken cookie is valid and retrieves the id and verification status
+// Only used for resending verification endpoint
 export function requireSession(req, res, next) {
   const cookies = parse(req.headers.cookie || "");
   const sessionToken = cookies.sessionToken;

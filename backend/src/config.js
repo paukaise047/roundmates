@@ -13,22 +13,18 @@ export const GMAIL_USER = "<YOUR_GMAIL_ADDRESS>";
 export const GMAIL_APP_PASSWORD = "<YOUR_GMAIL_APP_PASSWORD>";
 export const FRONTEND_URL = "http://localhost:5173";
 
-export const stripe = new Stripe(
-  "<YOUR_STRIPE_SECRET_KEY>",
-);
-
 // Whitelist of the price IDs the user is allowed to subscribe to.
-// The frontend sends a plan name ("monthly" / "yearly"), NOT a price ID, so a
-// user can no longer smuggle in an arbitrary (e.g. free) price and get premium.
-// TODO: replace these placeholders with the real Stripe price IDs.
+// The frontend sends a plan name ("monthly" / "yearly")
 export const PREMIUM_PRICE_IDS = {
   monthly: "price_1TlOWAPqXaW7K21hKiDpCoWF",
   yearly: "price_1TlOWBPqXaW7K21hul0w1ZMF",
 };
 
-// This MUST be the signing secret that `stripe listen` derives for the Stripe
-// key above — the two are linked. It is NOT random: regenerate with
-//   stripe listen --api-key <the sk_test_ key above> --print-secret
-// If you ever change the Stripe key, re-run that command and paste the result.
+export const stripe = new Stripe(
+  "<YOUR_STRIPE_SECRET_KEY>",
+);
+
+// This MUST be the signing secret that `stripe listen` derives for the Stripe key above.
+// Regenerate with: stripe listen --api-key <the sk_test_ key above> --print-secret
 export const STRIPE_WEBHOOK_SECRET =
   "<YOUR_STRIPE_WEBHOOK_SECRET>";

@@ -3,8 +3,7 @@ import EloHistory from "../models/EloHistory.js";
 import Friendship from "../models/Friendship.js";
 
 // Turn a user's stored profile picture (binary data + content type) into a
-// base64 data URI the client can drop straight into an <img src>, or null if
-// they have no picture. Used by both handlers below.
+// base64 data URI the client can drop straight into an <img src>
 function encodePicture(picture) {
   if (picture && picture.data) {
     const base64 = picture.data.toString("base64");
@@ -67,7 +66,7 @@ export async function getLeaderboard(req, res) {
         }).select("eloChange");
         const eloThisMonth = monthEntries.reduce(
           (sum, entry) => sum + entry.eloChange,
-          0
+          0,
         );
 
         return {
@@ -80,16 +79,11 @@ export async function getLeaderboard(req, res) {
           // work out each player's rank a month ago (elo - eloThisMonth).
           eloThisMonth,
         };
-      })
+      }),
     );
 
-    // Rank change over this month, computed WITHIN the returned set only (the
-    // top 20, or me + my friends). It is a simple approximation: it can be off
-    // if someone entered or left the set. `entries` is already in current-elo
-    // order, so an entry's current rank is its index + 1. A user's elo a month
-    // ago is their current elo minus what they gained/lost this month.
     const byMonthAgo = [...entries].sort(
-      (a, b) => b.elo - b.eloThisMonth - (a.elo - a.eloThisMonth)
+      (a, b) => b.elo - b.eloThisMonth - (a.elo - a.eloThisMonth),
     );
 
     // previousRank[id] = position (1-based) in the month-ago ordering.
@@ -116,9 +110,7 @@ export async function getLeaderboard(req, res) {
     res.status(200).json(result);
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to load leaderboard" });
+    res.status(500).json({ message: "Failed to load leaderboard" });
   }
 }
 
@@ -128,7 +120,7 @@ export async function getLeaderboard(req, res) {
 export async function getMyRank(req, res) {
   try {
     const me = await User.findById(req.userId).select(
-      "firstName lastName elo profilePicture"
+      "firstName lastName elo profilePicture",
     );
     if (!me) {
       return res.status(404).json({ message: "User not found" });
@@ -150,8 +142,6 @@ export async function getMyRank(req, res) {
     });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to load your rank" });
+    res.status(500).json({ message: "Failed to load your rank" });
   }
 }

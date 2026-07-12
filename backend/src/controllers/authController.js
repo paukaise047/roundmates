@@ -20,10 +20,7 @@ export async function login(req, res) {
   try {
     const { email, password } = req.body;
 
-    // Require both to be non-empty strings. Checking the type (not just
-    // truthiness) blocks NoSQL operator injection: a body like
-    // {"email": {"$ne": null}} would otherwise reach findOne as an object and
-    // be read by Mongo as the "$ne" operator instead of a plain value.
+    // Also checking the type blocks NoSQL operator injection.
     if (
       typeof email !== "string" ||
       typeof password !== "string" ||
@@ -50,10 +47,6 @@ export async function login(req, res) {
         .json({ message: "Email or password is incorrect." });
     }
 
-    // We no longer block unverified users here. Instead we log them in and
-    // report their verification status, so the frontend can send them to the
-    // verify-email page. This also gives them a session, which the
-    // resend-verification endpoint needs to know who they are.
     const sessionCookie = buildSessionCookie(
       user._id,
       user.isVerified,
@@ -73,9 +66,7 @@ export async function register(req, res) {
   try {
     const { firstName, lastName, email, password, phoneNr } = req.body;
 
-    // Check each required field on its own so we can tell the user exactly
-    // which one is missing instead of one generic "information is incomplete".
-    // The profile picture is optional, so it is not checked here.
+    // Craft individual error message
     if (!firstName) {
       return res.status(400).json({ message: "First name is required." });
     }
@@ -92,10 +83,6 @@ export async function register(req, res) {
       return res.status(400).json({ message: "Phone number is required." });
     }
 
-    // Reuse the same validators the settings endpoints use, so a name, email
-    // or phone number that is rejected later cannot get in here either.
-    // firstName and lastName share validateName, whose message starts with
-    // "Name". We swap that word so the user knows which name field failed.
     const firstNameError = validateName(firstName);
     if (firstNameError) {
       return res
@@ -188,9 +175,6 @@ export async function forgotPassword(req, res) {
   try {
     const { email } = req.body;
 
-    // Same guard as login: email must be a non-empty string, so an object like
-    // {"$ne": null} can't inject a Mongo operator and steer the reset onto
-    // whichever account happens to match first.
     if (typeof email !== "string" || !email) {
       return res
         .status(400)
@@ -299,9 +283,7 @@ export async function verifyEmail(req, res) {
     await user.save();
 
     // Issue a fresh session cookie carrying isVerified: true, so the user is
-    // immediately logged in and verified. The user was found via the emailed
-    // token, so this works even if they clicked the link in a browser that had
-    // no session cookie.
+    // immediately logged in and verified.
     const sessionCookie = buildSessionCookie(user._id, true, TOKEN_EXPIRES_IN);
     res.setHeader("Set-Cookie", sessionCookie);
     return res
@@ -314,19 +296,12 @@ export async function verifyEmail(req, res) {
 
 export function logout(req, res) {
   // Overwrite the cookie with an empty, already-expired one (maxAge: 0).
-  // The options must match buildSessionCookie's, or the browser won't
-  // treat it as the same cookie and won't clear it.
-  // The isVerified value is irrelevant here (the cookie expires immediately),
-  // but the signature now requires it.
   const sessionCookie = buildSessionCookie("", false, 0);
   res.setHeader("Set-Cookie", sessionCookie);
   res.status(200).json({ message: "Successfully logged out." });
 }
 
-// Sends a new verification email to the logged-in user. Takes no body: the
-// user is identified by their session cookie (see requireSession), so they
-// don't have to type their email again. Reuses the same token helper and email
-// sender as register.
+// Sends a new verification email to the logged-in user.
 export async function resendVerification(req, res) {
   try {
     const user = await User.findById(req.userId);
@@ -349,7 +324,7 @@ export async function resendVerification(req, res) {
 }
 
 // Signs a session JWT for the user and returns it as a serialized
-// Set-Cookie header string (an httpOnly cookie named sessionToken).
+// Bakes in both user Id and verification status for frontend route protection
 function buildSessionCookie(userId, isVerified, expiresIn) {
   const sessionToken = jwt.sign(
     { userId: userId, isVerified: isVerified },
@@ -360,7 +335,7 @@ function buildSessionCookie(userId, isVerified, expiresIn) {
   );
   return serialize("sessionToken", sessionToken, {
     httpOnly: true,
-    // Currently only http and not all browsers acknowledge localhost as secure. There false for now
+    // Currently only http because not all browsers acknowledge localhost as secure.
     secure: false,
     sameSite: "strict",
     maxAge: expiresIn,
@@ -368,8 +343,7 @@ function buildSessionCookie(userId, isVerified, expiresIn) {
   });
 }
 
-// Creates a random token, that is hashed to verify the sent email against
-// similar to forgot password
+// Creates a random token, that is hashed to verify email against
 async function buildEmailVerificationToken(user) {
   const rawToken = crypto.randomBytes(32).toString("hex");
   user.verifyEmailToken = crypto
@@ -377,7 +351,6 @@ async function buildEmailVerificationToken(user) {
     .update(rawToken)
     .digest("hex");
 
-  //valid for 24 hours
   user.verifyEmailTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
   await user.save();
