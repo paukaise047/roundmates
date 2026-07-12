@@ -4,22 +4,9 @@ import PlayerSelect from './PlayerSelect'
 import { validateSpikeballScore } from '../../../lib/validators'
 
 // One round (set) inside the Enter-results modal.
-// Props:
-//   round        — this round's data { aPlayer1, aPlayer2, bPlayer1, bPlayer2, scoreA, scoreB }
-//   roundNumber  — the number shown in the header ("Round 1")
-//   players      — the list of players for the dropdowns
-//   onChange     — called with (field, value) when any field changes (host only)
-//   onRemove     — called when the trash button is clicked (host only)
-//   readOnly     — true for non-host: inputs are disabled, a Dispute button is shown instead of trash
-//   phase        — the round's lifecycle phase (Draft/Review/Disputed/Recheck/Confirmed/Unresolved)
-//   myResponse   — the current user's own response: false = they disputed, true/null = not
-//   myDispute    — the current user's OWN dispute { proposedScoreTeamA, proposedScoreTeamB, comment } or null, always sent
-//   disputes     — every dispute on this round { firstName, proposedScoreTeamA, proposedScoreTeamB, comment }, shown to all
-//   onRespond    — called as onRespond(isConfirmed, proposal?) to confirm or dispute (non-host)
 
 // Label under a team's score field. If both of the team's players are picked
-// we show their first names ("Jonas & Tim"); otherwise a fallback ("Team A").
-
+// we show their first names; otherwise a fallback ("Team A").
 function toDigitsOnly(value) {
   return value.replace(/\D/g, '')
 }
@@ -109,10 +96,8 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           <span className="text-xs font-bold tracking-wide text-ink-muted">
             Round {roundNumber}
           </span>
-          {/* Recheck only: tells non-hosts (and the host, as confirmation)
-              whether the host actually changed the score after the dispute,
-              or resubmitted it unchanged. wasCorrected is null for every
-              other phase and for rounds that were never disputed. */}
+          {/* Recheck only: tells whether the host actually changed the score or not
+              wasCorrected is null for every other phase or never disputed. rounds*/}
           {phase === 'Recheck' && wasCorrected != null && (
             <span
               className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
@@ -255,7 +240,7 @@ export default function RoundCard({ round, roundNumber, players, onChange, onRem
           </div>
         </div>
 
-        {/* The player's OWN dispute, shown back to them while the window is
+        {/* The player's own dispute, shown back to them while the window is
             still open */}
         {readOnly && windowOpen && myResponse === false && myDispute && (
           <div className="mt-4 bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-[13px]">

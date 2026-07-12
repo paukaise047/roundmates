@@ -2,7 +2,6 @@ import { AlertTriangle } from "lucide-react";
 import Modal from "../../ui/Modal";
 
 // "Are you sure?" popup shown before the host's results become final
-
 //   onConfirm    — called to go ahead and submit
 //   isCorrection — true for "Re-submit" after a dispute, false for the first submit
 export default function ConfirmSubmitModal({ open, onClose, onConfirm, isCorrection }) {
