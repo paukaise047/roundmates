@@ -89,15 +89,11 @@ const userSchema = new mongoose.Schema(
     stripeSubscriptionId: {
       type: String,
     },
-    // Counts games this user hosted that ended with no result submitted
-    // (see markNoResultsGames in gameProgress.js). Reset to 0 once it
-    // triggers a hostBannedUntil suspension.
+    // Reset to 0 once it triggers a hostBannedUntil suspension.
     noResultsSubmittedCount: {
       type: Number,
       default: 0,
     },
-    // While set to a future date, this user cannot host new games
-    // (see getHostEligibility in services/hostLimit.js).
     hostBannedUntil: {
       type: Date,
     },

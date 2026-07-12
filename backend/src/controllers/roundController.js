@@ -13,11 +13,10 @@ import { validateSpikeballScore } from "../utils/validators.js";
 import { stripHtml } from "../utils/sanitize.js";
 
 // POST /api/games/:gameId/rounds
-// The host saves all rounds for a game at once.
-//   isDraft: true  → "Save draft": rounds stay in phase 'Draft', nobody else responds.
-//   isDraft: false → "Enter results": rounds open for review ('Review'), or, when the
-//                    host is correcting disputed rounds, re-open as 'Recheck'.
-// Casual games skip the review window and are 'Confirmed' immediately.
+// The host saves all rounds at once.
+//   isDraft: true  → 'Draft', nobody else responds.
+//   isDraft: false → opens for 'Review', or 'Recheck' when correcting disputes.
+// Casual games skip review and go straight to 'Confirmed'.
 export async function saveRounds(req, res) {
   try {
     const { gameId } = req.params;
@@ -52,14 +51,13 @@ export async function saveRounds(req, res) {
         message: "Waiting for players to respond. You cannot save yet.",
       });
     }
-    // Saving a draft is only allowed on the very first entry (no rounds yet, or
-    // still only drafts).
+    // Drafts are only allowed on the first entry (no rounds yet, or only drafts).
     if (isDraft && existingRounds.length > 0 && !onlyDrafts) {
       return res.status(403).json({
         message: "Cannot save as draft after results were submitted.",
       });
     }
-    // Results exist and there is nothing to fix (no disputes, no drafts, no reported missing round)
+    // Results exist and there's nothing left to fix.
     if (
       existingRounds.length > 0 &&
       !hasDisputed &&
@@ -72,7 +70,7 @@ export async function saveRounds(req, res) {
     }
 
     // Which rounds get replaced by the host's new input?
-    //   Correcting (some Disputed): replace only disputed rounds, keep the already-confirmed ones
+    //   Correcting (some Disputed): replace only disputed rounds, keep confirmed ones.
     //   First time (all Draft): replace every round.
     const isCorrection = !isDraft && (hasDisputed || game.missingRoundReported);
     const roundsToReplace = hasDisputed
@@ -86,27 +84,18 @@ export async function saveRounds(req, res) {
         .map((r) => r.roundNumber),
     );
 
-    // Resolve each incoming round's number once, up front — a round without
-    // an explicit roundNumber falls back to its position in the array. Doing
-    // this here, instead of separately in the validation loop and the
-    // creation step below, guarantees both agree on the same number. Before
-    // this, an omitted roundNumber could validate against one number but
-    // get filtered against a different one, silently dropping the round.
+    // Resolve each round's number once, up front (falling back to its array
+    // position), so validation and creation below agree on the same number.
     const numberedRounds = rounds.map((round, index) => ({
       ...round,
       roundNumber: round.roundNumber ?? index + 1,
     }));
 
-    // Validate players and scores on final submit (not on drafts) BEFORE
-    // touching the database. We skip rounds we kept (their scores were
-    // already accepted). Any 400 below must happen before the deleteMany
-    // calls further down, otherwise a rejected request would still have
-    // permanently deleted the rounds it was rejecting.
+    // Validate on final submit (not drafts) BEFORE touching the DB, so a 400
+    // can't leave already-deleted rounds behind. Kept rounds are skipped.
     if (!isDraft) {
-      // The exact set of this game's participant ids. A round's 4 slots must be
-      // filled with exactly these ids (no strangers, no repeats) — otherwise a
-      // malicious host could hand ELO to (or take it from) an arbitrary user via
-      // eloService.applyDeltaToPlayers.
+      // A round's 4 slots must be exactly this game's participants (no
+      // strangers, no repeats) — otherwise a host could hand ELO to any user.
       const allParticipations = await GameParticipation.find({
         gameSession: gameId,
       }).select("user");
@@ -135,8 +124,6 @@ export async function saveRounds(req, res) {
             .json({ message: "Each team must have 2 players." });
         }
 
-        // The 4 ids across both teams must be exactly the game's participants,
-        // each appearing once (Set dedupes, so a shrunk size means a repeat).
         const roundPlayerIds = [...round.teamA, ...round.teamB];
         const roundPlayerSet = new Set(roundPlayerIds);
         const matchesParticipants =
@@ -159,9 +146,8 @@ export async function saveRounds(req, res) {
       }
     }
 
-    // Only now, once every incoming round has passed validation, do we touch
-    // the database: delete the rounds we're replacing, plus their teams and
-    // responses. Nothing above this point can fail anymore.
+    // Validation passed → delete the rounds we're replacing, plus their teams
+    // and responses.
     const replaceIds = roundsToReplace.map((r) => r._id);
     const replaceTeamIds = roundsToReplace.flatMap((r) => r.teams);
     await RoundResponse.deleteMany({ round: { $in: replaceIds } });
@@ -170,7 +156,6 @@ export async function saveRounds(req, res) {
 
     const now = new Date();
 
-    // The phase every newly created round starts in.
     let newPhase;
     if (isDraft) {
       newPhase = "Draft";
@@ -182,9 +167,8 @@ export async function saveRounds(req, res) {
       newPhase = "Review"; // first review window.
     }
 
-    // Look up each Disputed round by its number, so a Recheck round created
-    // below can tell whether the host actually changed its score or just
-    // resubmitted it as-is (see wasCorrected below).
+    // Index Disputed rounds by number so a Recheck round can tell whether the
+    // host changed its score (see wasCorrected).
     const disputedByNumber = new Map(
       roundsToReplace.map((r) => [r.roundNumber, r]),
     );
@@ -193,9 +177,8 @@ export async function saveRounds(req, res) {
       numberedRounds
         .filter((round) => !keptNumbers.has(round.roundNumber))
         .map(async (round) => {
-          // Create the two teams for this round. A draft round may have an
-          // empty slot (player not picked yet) —> filter those out, since an
-          // empty string isn't a valid player id and would crash Team.create.
+          // Create the two teams. A draft round may have empty slots (player
+          // not picked yet) — filter them out, they'd crash Team.create.
           const teamA = await Team.create({
             side: "A",
             players: (round.teamA ?? []).filter(Boolean),
@@ -205,9 +188,8 @@ export async function saveRounds(req, res) {
             players: (round.teamB ?? []).filter(Boolean),
           });
 
-          // Only meaningful for a Recheck round that's actually replacing a
-          // Disputed round (not a brand-new round the host is adding) — undefined
-          // otherwise, so no badge is shown for rounds that were never disputed.
+          // Only set for a Recheck round replacing a Disputed one — undefined
+          // otherwise, so no badge shows for rounds that were never disputed.
           const disputedRound = disputedByNumber.get(round.roundNumber);
           const wasCorrected =
             newPhase === "Recheck" && disputedRound
@@ -228,17 +210,15 @@ export async function saveRounds(req, res) {
         }),
     );
 
-    // Rounds we meant to replace but that never came back as a new round —
-    // the host deleted them instead of correcting them.
+    // Rounds we meant to replace that never came back — host deleted them.
     const savedNumbers = new Set(saved.map((r) => r.roundNumber));
     const deletedRoundNumbers = roundsToReplace
       .map((r) => r.roundNumber)
       .filter((n) => !savedNumbers.has(n));
 
-    // Clear the missing-round flag before finishGameIfDone runs below —
-    // finishGameIfDone re-reads the flag from the DB and bails out while
-    // it's still true, so clearing it after would leave the game stuck
-    // "InReview" even once nothing else needs review.
+    // Clear the missing-round flag before finishGameIfDone runs below — it
+    // re-reads the flag and bails while true, so clearing it after would
+    // leave the game stuck "InReview".
     if (isCorrection && game.missingRoundReported) {
       await GameSession.findByIdAndUpdate(gameId, {
         missingRoundReported: false,
@@ -249,14 +229,11 @@ export async function saveRounds(req, res) {
     }
 
     if (newPhase === "Confirmed") {
-      // Casual submit: every round is settled, close the game and record stats.
       await finishGameIfDone(gameId);
     } else if (newPhase === "Review" || newPhase === "Recheck") {
-      // A correction can delete a disputed round outright (submit it without
-      // a replacement) instead of fixing it. If nothing is actually left to
-      // review, don't open a review window that never closes — nothing would
-      // ever call finishGameIfDone for this game again, so it would stay
-      // "InReview" forever. Finish it right away instead.
+      // A correction can delete a disputed round instead of fixing it. If
+      // nothing is left to review, finish now instead of opening a window that
+      // never closes (nothing would call finishGameIfDone again → stuck).
       const stillNeedsReview = await Round.exists({
         gameSession: gameId,
         phase: { $in: ["Draft", "Review", "Disputed", "Recheck"] },
@@ -268,8 +245,8 @@ export async function saveRounds(req, res) {
       }
     }
 
-    // Tell the non-hosts what happened. First submit → "results are in, review them".
-    // Correction → "the host corrected disputed rounds, review again".
+    // Notify non-hosts: first submit → "results are in"; correction →
+    // "host corrected disputed rounds, review again".
     if (newPhase === "Review" || isCorrection) {
       const nonHostParticipations = await GameParticipation.find({
         gameSession: gameId,
@@ -308,11 +285,9 @@ export async function confirmRound(req, res) {
     const { isConfirmed, proposedScoreTeamA, proposedScoreTeamB, comment } =
       req.body;
 
-    // Every check below relies on JS truthy/falsy rules (!isConfirmed,
-    // isConfirmed ? ... : ...), which only agree with "confirmed or
-    // disputed" when isConfirmed is a real boolean — an omitted field
-    // (undefined) would otherwise read as a dispute, and a non-boolean
-    // truthy value like the string "false" would read as a confirm.
+    // Checks below rely on truthy/falsy, which only mean "confirmed vs
+    // disputed" for a real boolean — an omitted field would read as a dispute,
+    // and the string "false" would read as a confirm.
     if (typeof isConfirmed !== "boolean") {
       return res
         .status(400)
@@ -322,9 +297,8 @@ export async function confirmRound(req, res) {
     const round = await Round.findById(roundId);
     if (!round) return res.status(404).json({ message: "Round not found" });
 
-    // Only a non-host participant of this round's game may confirm/dispute it.
-    // The host already submitted the result and responds by correcting it via
-    // saveRounds, not through this endpoint.
+    // Only a non-host participant may confirm/dispute — the host responds by
+    // correcting via saveRounds, not here.
     const participation = await GameParticipation.findOne({
       gameSession: round.gameSession,
       user: req.userId,
@@ -342,8 +316,7 @@ export async function confirmRound(req, res) {
         .json({ message: "This round is not open for responses." });
     }
 
-    // A dispute in the first window (Review) must include a valid proposed score.
-    // In the second window (Recheck) the player can only dispute without a proposal.
+    // A Review dispute needs a valid proposed score; a Recheck dispute has none.
     if (!isConfirmed && round.phase === "Review") {
       const scoreError = validateSpikeballScore(
         proposedScoreTeamA,
@@ -352,8 +325,8 @@ export async function confirmRound(req, res) {
       if (scoreError) {
         return res.status(400).json({ message: scoreError });
       }
-      // Proposing the exact current score isn't a dispute — it wouldn't change
-      // anything, so reject it here too (the frontend already blocks this).
+      // Proposing the exact current score isn't a dispute — reject it (the
+      // frontend already blocks this).
       if (
         Number(proposedScoreTeamA) === round.scoreTeamA &&
         Number(proposedScoreTeamB) === round.scoreTeamB
@@ -364,18 +337,14 @@ export async function confirmRound(req, res) {
       }
     }
 
-    // Record the response. When disputing we store the proposal + comment; when
-    // confirming (or undoing a dispute) we clear them. The round itself is only
-    // resolved later, once its window closes (autoConfirmExpiredRounds), so every
-    // player has the full window to react.
-    // upsert: true means "insert if not found"; new: true returns the updated doc.
+    // Store the response only — the round is resolved later when its window
+    // closes (autoConfirmExpiredRounds), so everyone gets the full window.
     const response = await RoundResponse.findOneAndUpdate(
       { round: roundId, user: req.userId },
       {
         isConfirmed,
         respondedAt: new Date(),
-        // In the Recheck window players can only dispute without a proposal,
-        // so proposedScore fields stay null. In the Review window they are required.
+        // Recheck disputes carry no proposal (stays null); Review disputes require one.
         proposedScoreTeamA:
           !isConfirmed && proposedScoreTeamA != null
             ? Number(proposedScoreTeamA)
@@ -419,9 +388,8 @@ export async function getRounds(req, res) {
 
     const roundIds = rawRounds.map((r) => r._id);
 
-    // Load every response for these rounds, with the responder's name. We use
-    // it for two things: this user's own state (myResponse) AND the list of
-    // disputes (proposals + comments), which is shown to ALL players.
+    // All responses for these rounds — used for both this user's own state
+    // and the dispute list shown to everyone.
     const responses = await RoundResponse.find({
       round: { $in: roundIds },
     }).populate("user", "firstName lastName");
@@ -433,10 +401,8 @@ export async function getRounds(req, res) {
       const key = r.round.toString();
       if (r.user._id.toString() === req.userId) {
         myResponseByRound[key] = r.isConfirmed;
-        // Keep the current user's OWN dispute (proposed score + comment) so we
-        // can always show it back to them — even while the window is open and
-        // everyone else's disputes are still hidden below. Seeing your own
-        // dispute can't cause the free-riding the hideDisputes rule prevents.
+        // Keep the user's own dispute so we can always show it back to them,
+        // even while everyone else's is still hidden.
         if (!r.isConfirmed) {
           myDisputeByRound[key] = {
             proposedScoreTeamA: r.proposedScoreTeamA,
@@ -445,7 +411,6 @@ export async function getRounds(req, res) {
           };
         }
       }
-      // A dispute (isConfirmed false) carries the player's proposed score.
       if (!r.isConfirmed) {
         if (!disputesByRound[key]) disputesByRound[key] = [];
         disputesByRound[key].push({
@@ -459,16 +424,11 @@ export async function getRounds(req, res) {
     });
 
     const rounds = rawRounds.map((round) => {
-      // The window is still open while the round is in Review or Recheck.
-      // Hide disputes from EVERYONE (host and non-hosts alike) until it closes.
-      // For the host this stops them reacting before every player has had
-      // their full window to respond. For non-hosts it stops them free-riding
-      // on someone else's dispute ("oh, X already disputed, I don't need to") —
-      // each player has to decide on their own, since they can't see what
-      // anyone else proposed until the window is over.
-      const windowOpenForRound =
+      // Hide disputes from everyone while the window is open: the host can't
+      // react early, and players can't free-ride on someone else's dispute —
+      // each has to decide on their own before the window closes.
+      const hideDisputes =
         round.phase === "Review" || round.phase === "Recheck";
-      const hideDisputes = windowOpenForRound;
 
       return {
         id: round._id,
@@ -476,19 +436,13 @@ export async function getRounds(req, res) {
         scoreTeamA: round.scoreTeamA,
         scoreTeamB: round.scoreTeamB,
         phase: round.phase,
-        // Recheck round only: whether the host actually changed the score
-        // when correcting the Disputed round it replaced. null for every
-        // other phase, or for a brand-new round added during a correction.
+        // Recheck only: did the host change the score when correcting? null otherwise.
         wasCorrected: round.wasCorrected ?? null,
-        // The current user's own response: true = confirmed, false = disputed,
-        // null = hasn't responded yet. (?? null turns "undefined" into null.)
+        // This user's response: true = confirmed, false = disputed, null = no response.
         myResponse: myResponseByRound[round._id.toString()] ?? null,
-        // The current user's OWN dispute (proposed score + comment), or null.
-        // Always sent — unlike `disputes` below, it's never hidden, so a player
-        // can re-read what they proposed while the window is still open.
+        // This user's own dispute — always sent, never hidden.
         myDispute: myDisputeByRound[round._id.toString()] ?? null,
-        // Every dispute on this round, visible to everyone once the review
-        // window is closed (see hideDisputes above).
+        // Every dispute, only once the window is closed (see hideDisputes).
         disputes: hideDisputes
           ? []
           : (disputesByRound[round._id.toString()] ?? []),
@@ -517,10 +471,9 @@ export async function getRounds(req, res) {
 }
 
 // POST /api/games/:gameId/report-missing-round
-// A non-host flags that a round is missing. This prevents the game from
-// finishing until the host adds it. missingRoundReported itself stays one
-// game-wide flag, but we also track WHO reported (missingRoundReportedBy) so
-// each non-host can still file their own report even after someone else did.
+// A non-host flags a missing round, blocking the game from finishing until the
+// host adds it. missingRoundReported is a single flag, but we also track who
+// reported so each non-host can file their own report.
 export async function reportMissingRound(req, res) {
   try {
     const { gameId } = req.params;
@@ -554,10 +507,8 @@ export async function reportMissingRound(req, res) {
         .json({ message: "The review window for reporting has closed." });
     }
 
-    // Different players can flag different missing rounds, so append rather
-    // than overwrite — otherwise a second report would silently erase the
-    // first one's comment. Prefix with the reporter's name so the host (and
-    // anyone else reading it) can tell who said what.
+    // Append rather than overwrite so a second report doesn't erase the first,
+    // and prefix with the reporter's name so the host can tell who said what.
     const reporter = await User.findById(req.userId).select(
       "firstName lastName",
     );
@@ -574,12 +525,10 @@ export async function reportMissingRound(req, res) {
         missingRoundReported: true,
         missingRoundComment: combinedComment,
       },
-      // $addToSet instead of $push: adds req.userId only if it isn't already
-      // in the array, so undoing/retrying never lists the same player twice.
+      // $addToSet so retrying never lists the same player twice.
       $addToSet: { missingRoundReportedBy: req.userId },
     });
-    // Return the combined, name-prefixed comment so the reporter's banner can
-    // show the exact same text immediately, without waiting for a games refetch.
+    // Return the combined comment so the reporter's banner updates immediately.
     res
       .status(201)
       .json({
