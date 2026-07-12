@@ -1,8 +1,6 @@
 // Geocoding helpers for the landing page, using Mapbox's Geocoding API v6.
 // "Forward" turns text (a city or postal code) into coordinates; "reverse" turns
-// coordinates into a place name. These mirror the same two calls used inside
-// components/games/LocationPicker.jsx — kept here as a small, separate copy so the
-// public landing page doesn't depend on the logged-in Host-game flow.
+// coordinates into a place name.
 import { MAPBOX_TOKEN } from '../config'
 
 const GEOCODE_URL = 'https://api.mapbox.com/search/geocode/v6'

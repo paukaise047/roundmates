@@ -11,22 +11,17 @@ import GameCard from "../components/landing/GameCard";
 import HostGameModal from "../components/games/HostGameModal";
 import JoinGameModal from "../components/games/JoinGameModal";
 
-// Roundnet is played 2 vs 2, so a game holds 4 players.
+// roundmate game can have max 4 players
 const MAX_PLAYERS = 4;
 
-// Where we measure distances from before (or without) a browser/manual location:
-// the middle of Munich. Same coordinates the landing page uses.
+// middle of munich, this is the fallback location from where we show games distances from
 const MUNICH = { latitude: 48.137, longitude: 11.575, label: "München" };
 
-// localStorage key for a location the user has picked themselves. We remember it
-// so it survives a page reload (and future visits) until they change it again.
+// if a user picks a location themselves we save it here in LocalStorage so it
+// survives reload. 
 const SAVED_LOCATION_KEY = "discoverLocation";
 
-// Read the user's saved location choice from localStorage. Returns a location
-// object, `null` if they explicitly cleared it (via Reset — that should stick,
-// not auto-refill from the browser), or `undefined` if they've never made a
-// choice yet (then we still auto-detect once). Wrapped in try/catch so a
-// corrupt value can never crash the page.
+// Read the user's saved location choice from localStorage. 
 function readSavedLocation() {
   const raw = localStorage.getItem(SAVED_LOCATION_KEY)
   if (raw === null) return undefined
@@ -39,7 +34,6 @@ function readSavedLocation() {
 
 // Shape one backend game into the props the GameCard component expects.
 function toCardProps(game) {
-  // .find returns the first matching player, or undefined if none match.
   const carrier = game.players.find((player) => player.bringsSet);
   const host = game.players.find((player) => player.isHost);
 
@@ -47,18 +41,17 @@ function toCardProps(game) {
     id: game.id,
     title: game.spot.name,
     time: formatDayTime(game.scheduledAt),
-    // ELO range string for Elo games ("950–1250"), or null for Casual games.
+
     eloRange: game.gameType === "Elo" ? `${game.minElo}–${game.maxElo}` : null,
     total: MAX_PLAYERS,
     players: game.players.map((player) => ({
       id: player.id,
       initials: initials(player),
       color: avatarColor(player.id),
-      // Real profile photo; Avatar falls back to the initials circle if missing.
+      // Real profile photo; if missing then go for initials
       src: pictureUrl(player.id),
     })),
     bringing: carrier ? `${carrier.firstName} is bringing the set` : null,
-    // Every game has a host, but guard with a fallback just in case.
     host: host
       ? {
           initials: initials(host),
@@ -72,9 +65,7 @@ function toCardProps(game) {
   };
 }
 
-// The selections the page starts with. They are deliberately permissive (max
-// distance, everything "Any") so the page shows all joinable games on load and
-// the user narrows down from there. Reset returns to exactly this.
+// this is the default filters when opening the discover page. falls back to this when hitting reset
 const DEFAULT_FILTERS = {
   distance: 20,
   date: "Any",
@@ -87,33 +78,23 @@ const DEFAULT_FILTERS = {
 // dates on the same local day always match (no timezone slip).
 function localDateKey(date) {
   const year = date.getFullYear();
-  // getMonth() is 0-based, so +1. padStart makes "6" into "06".
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
-// Rendered inside MainLayout, which already supplies the AppNav and Footer, so
-// this only builds the page body: the filter bar plus the games grid.
 export default function DiscoverPage() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   // What a logged-out visitor wanted to do before they signed in: join a
   // specific game, host one, or nothing. We read it once (take = read-and-clear)
-  // here with a lazy initializer, so it runs a single time on mount. "Host" is
-  // handled right below (it opens the popup immediately); "join" is handled in
-  // the effect further down, once the games have loaded.
+  // here with a lazy initializer, so it runs a single time on mount.
   const [pending, setPending] = useState(() => takePendingAction());
 
-  // Whether the "Host a game" popup is open. It starts open when the visitor
-  // arrived here wanting to host — so they land straight on the host form.
+
   const [isModalOpen, setIsModalOpen] = useState(
     () => pending?.type === "host",
   );
-
-  // The game whose "Join this game" popup is open, or null when none is. We keep
-  // the whole game object (not just its id) because the Join modal needs all of
-  // its details — spot coordinates, players, host — to fill the popup.
   const [selectedGame, setSelectedGame] = useState(null);
 
   // State: the fetched open games, a loading flag, and an error message (or null).
@@ -121,23 +102,15 @@ export default function DiscoverPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // The point we measure distances from: { latitude, longitude, label }, or null
-  // when there's none to measure from (then every game passes the distance
-  // check — see gameDistance). The lazy initializer (a function passed to
-  // useState, run once on mount) picks up a location the user chose earlier
-  // (which may itself be null, if they'd cleared it via Reset), and otherwise
-  // starts at Munich while we wait to ask the browser for their real position.
+
   const [location, setLocation] = useState(() => {
     const saved = readSavedLocation()
     return saved === undefined ? MUNICH : saved
   })
 
-  // True once the user has made their own choice — picked a location, or
-  // cleared it via Reset — now or on an earlier visit. While true, the
-  // browser-geolocation effect below leaves `location` alone, so their choice
-  // is never silently overwritten. False only means "never chosen yet", which
-  // is when we still auto-detect once. useRef holds a value across renders
-  // without causing one.
+
+  // True once user has made own choice (picked location, or cleared via reset)
+  // If it's true the browser location leaves "location" alone.
   const manualRef = useRef(readSavedLocation() !== undefined)
 
   // A counter we bump to re-run the fetch effect below. Starts at 0; changing it
@@ -146,13 +119,10 @@ export default function DiscoverPage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Whether the user can still host this month (free users have a monthly cap).
-  // `refetch` runs after a game is created so the remaining count updates.
   const { eligibility, refetch: refetchEligibility } = useHostEligibility();
 
   // Fetch the open games when the page first renders, again each time
   // refreshKey changes, and once more right after we consume a pending "join"
-  // (when `pending` flips to null) — that extra fetch is harmless, the popup is
-  // already open by then. It never loops because `pending` only changes once.
   useEffect(() => {
     async function loadGames() {
       try {
@@ -167,15 +137,13 @@ export default function DiscoverPage() {
         setGames(data);
         // If the visitor came from the Landing page wanting to join a specific
         // game, open that game's Join popup now that we have its full details.
-        // We clear `pending` either way: if the game isn't in the list anymore
-        // (gone or full) there's nothing to open, so we just stop trying.
         if (pending?.type === "join") {
           const game = data.find((item) => item.id === pending.gameId);
           if (game) setSelectedGame(game);
           setPending(null);
         }
       } catch {
-        setError("Could not load games. Is the backend running?");
+        setError("Could not load games. Please try again later.");
       } finally {
         setLoading(false);
       }
@@ -184,11 +152,7 @@ export default function DiscoverPage() {
   }, [refreshKey, pending]);
 
   // Ask the browser where the user is, to replace the current location with
-  // their real position (and a matching label). We skip this entirely if
-  // they've manually set their own location, and re-check that flag before
-  // applying the result so a slow geolocation answer can't overwrite a choice
-  // they made while it was still loading. If they block the prompt we keep
-  // whatever we have.
+  // their real position (and a matching label).
   async function loadBrowserLocation() {
     if (manualRef.current) return
     try {
@@ -212,9 +176,7 @@ export default function DiscoverPage() {
 
   // Switch to a location the user picked, remember it (so it survives a
   // reload), and mark it manual so the geolocation effect won't override it.
-  // `place` is a { name, latitude, longitude } — either a suggestion from the
-  // location filter's autocomplete, or the browser's own position (from its
-  // "Use my current location" button).
+
   function handleLocationChange(place) {
     const next = {
       latitude: place.latitude,
@@ -226,12 +188,7 @@ export default function DiscoverPage() {
     localStorage.setItem(SAVED_LOCATION_KEY, JSON.stringify(next));
   }
 
-  // Clear the location filter. With no location to measure from, every game
-  // passes the distance check (see gameDistance) and shows up. We remember
-  // this as an explicit choice (storing `null`, not just removing the key) and
-  // mark it manual, so a reload won't quietly ask the browser again — from here
-  // the user has to pick a location themselves, via search or the "Use my
-  // current location" button, to turn distance filtering back on.
+  // Clear the location filter. 
   function handleLocationReset() {
     setLocation(null)
     manualRef.current = true
@@ -240,9 +197,6 @@ export default function DiscoverPage() {
 
   // Distance in km from our location to a game's spot, or null when there's no
   // location to measure from, or the spot has no usable coordinates.
-  // Number.isFinite rejects undefined/NaN, so a spot missing latitude/longitude
-  // is treated as "unknown" instead of producing a NaN distance that would
-  // silently slip past the filter.
   function gameDistance(game) {
     if (
       !location ||
@@ -257,24 +211,21 @@ export default function DiscoverPage() {
 
   // Return a copy of the games ordered for the feed: games hosted by a Premium
   // ("pro") player come first, then nearest-first within each group. Games we
-  // can't measure (no distance) go to the end of their group. We copy with
-  // [...list] so we don't mutate state.
+  // can't measure (no distance) go to the end of their group.
   function sortByDistance(list) {
     return [...list].sort((a, b) => {
-      // Pro-hosted games first. !== compares the two booleans; if they differ,
-      // the pro one (true) wins.
+
       if (a.hostIsPro !== b.hostIsPro) return a.hostIsPro ? -1 : 1;
       const distA = gameDistance(a);
       const distB = gameDistance(b);
-      if (distA === null) return 1; // a has no distance → put it after b
-      if (distB === null) return -1; // b has no distance → put it after a
-      return distA - distB; // both known → the closer one comes first
+      if (distA === null) return 1; 
+      if (distB === null) return -1;
+      return distA - distB;
     });
   }
 
   // Update one field of the filters object. We spread the existing fields and
-  // then overwrite just [key] (a computed property name), so the other filters
-  // keep their values and React gets a brand-new object to re-render from.
+  // then overwrite just [key]
   function handleChange(key, value) {
     setFilters({ ...filters, [key]: value });
   }
@@ -301,7 +252,6 @@ export default function DiscoverPage() {
       return localDateKey(when) === localDateKey(tomorrow);
     }
     if (filters.date === "This week") {
-      // From the start of today until the end of the 7th day from now.
       const start = new Date(now);
       start.setHours(0, 0, 0, 0);
       const end = new Date(now);
@@ -309,7 +259,6 @@ export default function DiscoverPage() {
       end.setHours(23, 59, 59, 999);
       return when >= start && when <= end;
     }
-    // Otherwise it's an exact day from the date picker.
     return localDateKey(when) === filters.date;
   }
 
@@ -343,7 +292,7 @@ export default function DiscoverPage() {
       return false;
     }
 
-    // Game Type: compare case-insensitively ("ELO" pill vs "Elo" in the data).
+    // Game Type
     if (
       filters.gameType !== "Any" &&
       game.gameType.toLowerCase() !== filters.gameType.toLowerCase()
@@ -355,7 +304,7 @@ export default function DiscoverPage() {
   }
 
   // The games actually shown: still has an open slot to join AND passes the
-  // filters. A game holds MAX_PLAYERS, so fewer players means there is room left.
+  // filters.
   const visibleGames = games.filter(
     (game) => game.players.length < MAX_PLAYERS && matchesFilters(game),
   );

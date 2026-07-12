@@ -9,10 +9,8 @@ import { setPendingAction } from '../../lib/pendingAction'
 import GameCard from './GameCard'
 import JoinGameModal from '../games/JoinGameModal'
 
-// Where the section starts before (or without) the visitor's location: Munich.
 const DEFAULT_LOCATION = { latitude: 48.137, longitude: 11.575, label: 'München' }
 
-// Roundnet is played 2 vs 2, so a game holds 4 players.
 const MAX_PLAYERS = 4
 
 // Shape one backend game into the props GameCard expects. Same idea as the
@@ -27,7 +25,6 @@ function toCardProps(game) {
     id: game.id,
     title: game.spot.name,
     time: formatDayTime(game.scheduledAt),
-    // ELO range string for Elo games ("950–1250"), or null for Casual games.
     eloRange: game.gameType === 'Elo' ? `${game.minElo}–${game.maxElo}` : null,
     total: MAX_PLAYERS,
     players: game.players.map((player) => ({
@@ -38,8 +35,7 @@ function toCardProps(game) {
       src: `${BACKEND_URL}/users/${player.id}/picture`,
     })),
     bringing: carrier ? `${carrier.firstName} is bringing the set` : null,
-    // Every game has a host, but guard with a fallback just in case.
-    // Landing page shows only the host's first name (privacy / cleaner cards).
+
     host: host
       ? { initials: initials(host), name: host.firstName, src: pictureUrl(host.id) }
       : { initials: '?', name: 'Unknown host' },
@@ -47,9 +43,7 @@ function toCardProps(game) {
 }
 
 function LiveGames() {
-  // PLACEHOLDER faint grid pattern behind the section: two thin line gradients
-  // tiled every 40px. Kept inline because the repeating grid is hard to read as
-  // Tailwind classes; the section's base color stays the bg-green-soft class.
+
   const gridPattern = {
     backgroundImage:
       'linear-gradient(rgba(29, 68, 54, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(29, 68, 54, 0.05) 1px, transparent 1px)',
@@ -70,8 +64,6 @@ function LiveGames() {
   // visitor to the login page instead (see the JoinGameModal below).
   const navigate = useNavigate()
 
-  // The location we search around: { latitude, longitude, label }. Starts at
-  // Munich, then updates from the browser's geolocation or the city the visitor types.
   const [location, setLocation] = useState(DEFAULT_LOCATION)
 
   // City-chip editor: whether the input is open, its current text, and the
@@ -128,10 +120,7 @@ function LiveGames() {
     loadGames()
   }, [location])
 
-  // While the editor is open, look up suggestions for what the visitor has typed.
-  // We wait 250ms after the last keystroke (a "debounce") so we don't fire a
-  // request on every letter; clearTimeout cancels the pending one when they keep
-  // typing. setSuggestions runs inside the timeout, never directly in the effect.
+
   useEffect(() => {
     if (!editing) return
     const query = cityInput.trim()
@@ -163,7 +152,6 @@ function LiveGames() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [editing])
 
-  // Open the city editor with an empty box (placeholder guides what to type).
   function startEditing() {
     setCityInput('')
     setSuggestions([])

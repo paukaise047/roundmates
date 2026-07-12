@@ -5,19 +5,13 @@ import { getCurrentLocation } from "../../lib/location";
 
 // The address input shown inside the "Location" filter pill. It searches Munich
 // places/postal codes with an autocomplete list and reports the chosen place up
-// via onSelect. It only owns the search box + its suggestions — the page owns the
-// actual location. onSelect gets a { name, display, latitude, longitude } object
-// (the "Use my current location" button reports through the same callback, with
-// just { name, latitude, longitude }). onReset is called when the user clicks
-// "Reset", to clear the location entirely.
+// via onSelect. onReset is called when the user clicks "Reset", to clear the location entirely.
 export default function LocationFilter({ onSelect, onReset }) {
-  // The text typed into the box, and the suggestions shown under it.
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
 
   // Whether we're waiting on the browser's location right now, and an error
-  // message to show if that failed (e.g. the user blocked the permission
-  // prompt). Both reset to "nothing" at the start of every attempt.
+  // message to show if that failed.
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(null);
 
@@ -36,8 +30,7 @@ export default function LocationFilter({ onSelect, onReset }) {
         setLocationError("Couldn't find an address for your location. Try searching instead.");
       }
     } catch (error) {
-      // A GeolocationPositionError has a numeric .code; 1 means the browser's
-      // permission prompt was denied (just now, or on an earlier visit).
+     
       setLocationError(
         error.code === 1
           ? "Location access is blocked. Allow it in your browser settings and try again."
@@ -48,10 +41,8 @@ export default function LocationFilter({ onSelect, onReset }) {
     }
   }
 
-  // Look up suggestions for what was typed, but wait 250ms after the last
-  // keystroke (a "debounce") so we don't fire a request on every letter.
-  // clearTimeout cancels the pending lookup when the user keeps typing, and the
-  // cleanup runs it again before the next effect. We only search from 2 letters.
+  // Look up suggestions for what was typed, but waiting 250ms after the last
+  // keystroke  so we don't fire a request on every letter. Only search from 2 letters.
   useEffect(() => {
     const text = query.trim();
     const timeoutId = setTimeout(async () => {
