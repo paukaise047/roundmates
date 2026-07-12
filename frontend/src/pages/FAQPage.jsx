@@ -1,8 +1,5 @@
 import Card from "../components/ui/Card";
 
-// Answers to the questions players actually ask about the result/dispute
-// flow. One array so the markup below stays short — same pattern as
-// TermsAndServicesPage.
 const sections = [
   {
     heading: "What happens if the host doesn't submit any results?",
