@@ -348,7 +348,9 @@ export async function getRecentlyPlayedWith(req, res) {
     const recentGames = new Set(gameIds.slice(0, 10));
 
     // Collect every OTHER player from rounds in those games — both teams, so
-    // teammates count too, not just opponents. 
+    // teammates count too, not just opponents. Keyed by player id so each
+    // person is stored only once (their most recent game).
+    const seen = new Map();
     for (const round of rounds) {
       if (!recentGames.has(String(round.gameSession?._id))) continue;
       for (const team of round.teams) {
