@@ -72,7 +72,9 @@ export async function getMyGames(req, res) {
 
           const allParticipants = await GameParticipation.find({
             gameSession: session._id,
-          }).populate("user", "firstName lastName elo email phoneNr");
+          })
+            .sort({ joinedAt: 1, _id: 1 })
+            .populate("user", "firstName lastName elo email phoneNr");
 
           // Load all rounds once and derive the three status flags in JS.
           // .some() returns true as soon as one round matches the condition.
