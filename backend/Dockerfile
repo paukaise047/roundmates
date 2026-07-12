@@ -1,5 +1,6 @@
-# Node 22 LTS, "slim" = smaller Debian base. All our dependencies are pure
-# JavaScript, so we don't need the full image.
+# Node 22 LTS, "slim" = smaller Debian base. We use the Debian (glibc) slim
+# image rather than Alpine because sharp ships prebuilt native binaries for
+# glibc; npm ci fetches the correct Linux binary during the build below.
 FROM node:22-slim
 
 WORKDIR /app

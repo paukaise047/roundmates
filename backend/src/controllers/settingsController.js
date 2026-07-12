@@ -7,6 +7,7 @@ import {
   validatePhoneNr,
   validatePassword,
 } from "../utils/validators.js";
+import { processProfilePicture } from "../utils/profilePicture.js";
 
 // PUT /api/settings/update-first-name
 // Updates the logged-in user's first name after validating it.
@@ -133,9 +134,20 @@ export async function updateProfilePicture(req, res) {
         .json({ message: "Profile picture must be 5 MB or smaller." });
     }
 
+    // Downscale + re-encode to a small WebP before storing. A throw here means
+    // the bytes weren't a decodable image, so reject the upload.
+    let picture;
+    try {
+      picture = await processProfilePicture(data);
+    } catch {
+      return res
+        .status(400)
+        .json({ message: "Profile picture must be a valid image." });
+    }
+
     const user = await User.findByIdAndUpdate(
       req.userId,
-      { profilePicture: { data: data, contentType: mimetype } },
+      { profilePicture: picture },
       // Don't return the blob we just wrote — we only respond with a message.
       { returnDocument: "after", projection: { profilePicture: 0 } },
     );

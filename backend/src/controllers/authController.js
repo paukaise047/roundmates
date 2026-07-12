@@ -15,6 +15,7 @@ import {
   sendResetPasswordEmail,
   sendVerifyEmail,
 } from "../services/emailService.js";
+import { processProfilePicture } from "../utils/profilePicture.js";
 
 export async function login(req, res) {
   try {
@@ -138,7 +139,15 @@ export async function register(req, res) {
           .json({ message: "Profile picture must be 5 MB or smaller." });
       }
 
-      profilePicture = { data: data, contentType: mimetype };
+      // Downscale + re-encode to a small WebP before storing. A throw here
+      // means the bytes weren't a decodable image, so reject the upload.
+      try {
+        profilePicture = await processProfilePicture(data);
+      } catch {
+        return res
+          .status(400)
+          .json({ message: "Profile picture must be a valid image." });
+      }
     }
 
     const newUser = await User.create({
