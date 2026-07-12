@@ -37,26 +37,17 @@ export async function getLeaderboard(req, res) {
         .select("firstName lastName elo");
     }
 
-    // The 1st of the current month, computed once and reused for every user.
-    // We only sum elo changes recorded on or after this date.
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-    // Net elo change this month per player, in ONE aggregation instead of one
-    // find() per leader (which was N+1 round-trips — slow on Atlas M0). Sums
-    // eloChange since startOfMonth, grouped by user; players with no change
-    // this month simply don't appear in the result.
+    // Each player's most recent ranked-game elo change, in ONE aggregation
+    // instead of one find() per leader. We match this board's players, sort newest-first, then $first
+    // per user picks the latest entry's eloChange. Players who have never
+    // played a ranked game simply don't appear in the result.
     const changeRows = await EloHistory.aggregate([
-      {
-        $match: {
-          user: { $in: leaders.map((u) => u._id) },
-          createdAt: { $gte: startOfMonth },
-        },
-      },
-      { $group: { _id: "$user", eloThisMonth: { $sum: "$eloChange" } } },
+      { $match: { user: { $in: leaders.map((u) => u._id) } } },
+      { $sort: { createdAt: -1 } },
+      { $group: { _id: "$user", lastChange: { $first: "$eloChange" } } },
     ]);
-    const changeByUser = new Map(
-      changeRows.map((r) => [String(r._id), r.eloThisMonth]),
+    const lastChangeByUser = new Map(
+      changeRows.map((r) => [String(r._id), r.lastChange]),
     );
 
     const entries = leaders.map((user) => ({
@@ -64,22 +55,23 @@ export async function getLeaderboard(req, res) {
       firstName: user.firstName,
       lastName: user.lastName,
       elo: user.elo,
-      // The image is fetched separately by the client via
-      // ?? returns left unless null or undefined
-      eloThisMonth: changeByUser.get(String(user._id)) ?? 0,
+      // Elo delta from this player's last game (0 if they've never played).
+      // ?? returns the left value unless it is null or undefined.
+      lastChange: lastChangeByUser.get(String(user._id)) ?? 0,
     }));
 
-    const byMonthAgo = [...entries].sort(
-      (a, b) => b.elo - b.eloThisMonth - (a.elo - a.eloThisMonth),
+    // Rebuild the board as it stood just before everyone's most recent game by
+    // subtracting each player's last elo change, then rank that ordering.
+    // previousRank[id] = position (1-based) on that "before the last game" board.
+    const beforeLastGame = [...entries].sort(
+      (a, b) => b.elo - b.lastChange - (a.elo - a.lastChange),
     );
-
-    // previousRank[id] = position (1-based) in the month-ago ordering.
     const previousRank = new Map();
-    byMonthAgo.forEach((entry, index) => {
+    beforeLastGame.forEach((entry, index) => {
       previousRank.set(String(entry.id), index + 1);
     });
 
-    // rankChange > 0 means they moved UP (better) since a month ago.
+    // rankChange > 0 means they moved UP (better) as a result of their last game.
     const result = entries.map((entry, index) => {
       const currentRank = index + 1;
       const rankChange = previousRank.get(String(entry.id)) - currentRank;
