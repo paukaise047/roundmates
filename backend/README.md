@@ -32,7 +32,12 @@ Run the following command to install all necessary packages specified in `packag
 npm install
 ```
 
-### 3. Run the Development Server
+### 3. Run the application with docker
+
+If you want to run the full application with docker, switch to the frontend repo 
+
+### 4. Run the Development Server
+
 
 To start the backend server with auto-reload enabled (via Nodemon), run:
 
@@ -42,7 +47,7 @@ npm run dev
 
 The server should now be running, typically at `http://localhost:8080` (or the port specified in `index.js`).
 
-### 4. Production Start
+### 5. Production Start
 
 If you want to start the server normally without auto-reload:
 
