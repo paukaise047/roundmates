@@ -1,12 +1,6 @@
 import { useState } from "react";
-// useNavigate gives us the function that changes the route (e.g. to the
-// subscription page when a free user clicks the PRO badge to upgrade).
 import { useNavigate } from "react-router-dom";
-// react-datepicker draws its own calendar/time popup, so it looks and behaves
-// the same in every browser (Chrome, Safari, Firefox) — unlike the native
-// <input type="date/time">, whose popup Safari wouldn't reliably open.
 import DatePicker from "react-datepicker";
-// The picker's own stylesheet — without it the calendar renders unstyled.
 import "react-datepicker/dist/react-datepicker.css";
 import { BACKEND_URL } from "../../config";
 import { useUser } from "../../hooks/userHooks";
@@ -30,19 +24,13 @@ export default function HostGameModal({
   onCreated,
   defaultLocation,
 }) {
-  // The logged-in user from the shared context (null until /me resolves).
-  // We only read their ELO to show the automatic range for ELO games.
+ 
   const user = useUser();
   const isPro = user?.isPremium;
-  // Lets us send a free user to the subscription page when they click ★ PRO.
   const navigate = useNavigate();
-  // The shared toast popup, so we can confirm success or show an error.
   const showToast = useToast();
 
   // Form state for the fields in the popup.
-  // "When" is two pickers but one moment in time, so we keep the date and the
-  // time as separate Date objects (null until picked) and combine them only
-  // when we submit. react-datepicker hands us a Date from each picker.
   const [date, setDate] = useState(null);
   const [time, setTime] = useState(null);
   const [spot, setSpot] = useState(null);
@@ -50,9 +38,6 @@ export default function HostGameModal({
   const [bringingSet, setBringingSet] = useState(false);
   const [premiumOnly, setPremiumOnly] = useState(false);
   const [shareNumber, setShareNumber] = useState(true);
-  // True while a create request is in flight. We use it to ignore extra clicks
-  // (e.g. a fast double-click) so we never send the POST twice and create two
-  // games. Starts false; flipped in handleSubmit and cleared when it finishes.
   const [submitting, setSubmitting] = useState(false);
 
   // Reset fields of inputs to default
@@ -73,23 +58,17 @@ export default function HostGameModal({
     onClose();
   }
 
-  // The three required fields. Game type, the toggles, and share-number all have
-  // sensible defaults, so only these gate submission. We use this one flag for
-  // BOTH the disabled Create button and the Enter-key guard below, so the two
-  // paths can never disagree. Boolean(...) collapses null to true/false.
+  // To check if required fields are filled
   const canSubmit = Boolean(date && time && spot);
 
   // Handles the form submission. async so we can await the network request.
   async function handleSubmit(e) {
     e.preventDefault(); // stop the browser's default page reload
 
-    // Block the Enter-key submit path when the form isn't ready — same condition
-    // as the disabled button. This also guarantees `date` and `time` are real
-    // Dates below, so reading .getHours() on them can't blow up on null.
+    // Block the Enter-key submit path when the form isn't ready
     if (!canSubmit) return;
 
-    // Guard against a second submit while the first is still running. Without
-    // this, a quick double-click fires handleSubmit twice and creates two games.
+    // Guard against a second submit while the first is still running.
     if (submitting) return;
 
     // `date` holds the chosen day (its clock time is midnight); `time` holds the
@@ -133,8 +112,6 @@ export default function HostGameModal({
         credentials: "include", // send the session cookie so the backend knows the host
         body: JSON.stringify(body),
       });
-      // The backend replies with a JSON body that carries a `message` in both
-      // the success and the error case, so we read it once here.
       const data = await res.json();
       // res.ok is true for any 2xx (e.g. 201 Created): green toast on success,
       // red toast otherwise. ?? gives a fallback if no message came back.
@@ -160,8 +137,6 @@ export default function HostGameModal({
   // Shared class strings so the inputs stay visually consistent.
   const inputClasses =
     "w-full rounded-lg border border-border py-3 pl-12 pr-4 text-ink placeholder:text-ink-muted focus:outline-none focus:border-green";
-  // pointer-events-none so a click on the icon passes through to the picker
-  // input behind it and still opens the calendar/time popup.
   const iconClasses =
     "absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none z-10";
 
@@ -178,18 +153,11 @@ export default function HostGameModal({
   const maxDate = new Date(now);
   maxDate.setMonth(now.getMonth() + 1);
 
-  // Is the chosen day today? toDateString() drops the clock part, so this is a
-  // simple same-calendar-day check (date is null until the user picks one). We
-  // use it to block past TIMES only when the game is today — on a future day
-  // every time of day is still valid.
+  // Needed for blocking dates & times in the calendar
   const isToday = date && date.toDateString() === now.toDateString();
 
-  // Store a picked time only if it isn't in the past. `filterTime` below greys
-  // out past slots in the dropdown, but a time TYPED into the field skips that
-  // filter, so we re-check here — the one place every time value flows through.
-  // Same rule as filterTime: only block past times when the game is today; on a
-  // future day every time is valid. A rejected time is simply not stored, so the
-  // field keeps the last valid value.
+  // Store a picked time only if it isn't in the past.
+  // Handle typed date values
   function handleTimeChange(picked) {
     if (picked && isToday && picked < now) {
       return;

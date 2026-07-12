@@ -60,31 +60,19 @@ export default function JoinGameModal({
   onJoin,
 }) {
   const user = useUser();
-  // The shared toast popup, so we can confirm success or show an error.
   const showToast = useToast();
-  // Lets us send the user to another page in code (react-router). After a
-  // successful join we redirect to "My Games" so they see the game they joined.
   const navigate = useNavigate();
-  // The two interactive inputs in this modal.
   const [bringsSet, setBringsSet] = useState(false);
   const [shareNumber, setShareNumber] = useState(true);
-  // True while a join request is in flight. We use it to ignore extra clicks
-  // (e.g. a fast double-click) so we never send the POST twice and double-join.
-  // Same pattern as HostGameModal. Starts false; flipped in handleJoin.
   const [submitting, setSubmitting] = useState(false);
 
   // Nothing to render without a game. We return AFTER the hooks above so they
   // run in the same order on every render (the rules-of-hooks rule).
   if (!game) return null;
 
-  // A Pro-only game can only be joined by a Pro (active Premium) member. For
-  // everyone else we replace the Join button with an upgrade link below.
   const isPro = user?.isPremium;
   const proLocked = game.proOnly && !isPro;
 
-  // "When" — the host stores one moment; we split it back into a date + a time
-  // line for display. en-GB matches the rest of the app (see lib/games
-  // formatDayTime): date as DD/MM/YYYY, time as 24-hour "17:00".
   const when = new Date(game.scheduledAt);
   const dateLabel = when.toLocaleDateString("en-GB", {
     day: "2-digit",
@@ -119,9 +107,7 @@ export default function JoinGameModal({
     typeof game.spot.longitude === "number";
 
   // Every game needs at least one set. If nobody in the game brings one yet AND
-  // we'd be taking the last open slot, the game would start with no set — so we
-  // block joining until the user turns "I'm bringing a set" on. With more slots
-  // still open, bringing one stays optional (a later player can bring it).
+  // we'd be taking the last open slot, the game would start with no set
   const someoneBringsSet = Boolean(carrier);
   const isLastSlot = openSlots === 1;
   const mustBringSet = isLastSlot && !someoneBringsSet;
@@ -162,7 +148,7 @@ export default function JoinGameModal({
         navigate("/games"); // send the user to "My Games" to see the joined game
       }
     } catch {
-      // Network error, or a response that wasn't JSON — show a red fallback.
+      // Network error, or a response that wasn't JSON, show a red fallback.
       showToast("Could not join the game. Please try again.", false);
     } finally {
       // Runs whether we succeeded or failed: allow submitting again. On success
@@ -413,7 +399,7 @@ export default function JoinGameModal({
 
         {/* "I'm bringing a set" switch. Hidden when an existing player already
             brings one (the note above covers that case). When shown and we'd take
-            the last slot, this must be on to join — see `mustBringSet` above. */}
+            the last slot, this must be on to join */}
         {!someoneBringsSet && (
           <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3.5">
             <span className="font-semibold text-ink">
@@ -423,7 +409,7 @@ export default function JoinGameModal({
           </div>
         )}
 
-        {/* Share phone number — a plain checkbox. Wrapping it in the <label>
+        {/* Share phone number: a plain checkbox. Wrapping it in the <label>
             makes the text clickable too. accent-green-dark colors the tick. */}
         <label className="flex items-center gap-2.5 cursor-pointer">
           <input
