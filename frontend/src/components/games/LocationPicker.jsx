@@ -6,6 +6,8 @@ import Map, { NavigationControl } from 'react-map-gl/mapbox'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { MapPin } from 'lucide-react'
 import { MAPBOX_TOKEN } from '../../config'
+// The shared toast popup, so we can warn when a spot lands outside Germany.
+import { useToast } from '../../hooks/useToast'
 // Germany-restricted address autocomplete, shared with the Discover location
 // filter (lib/geocode). We reuse it so both search boxes behave the same.
 import { searchAddresses } from '../../lib/geocode'
@@ -16,6 +18,15 @@ const GEOCODE_URL = 'https://api.mapbox.com/search/geocode/v6'
 // Fallback centre for the map when we don't know where the user is (they
 // blocked location, or the browser can't provide it).
 const MUNICH = { longitude: 11.582, latitude: 48.135, zoom: 11 }
+
+// The map may not be dragged/zoomed outside these corners, so the picker stays
+// inside Germany. Mapbox wants [[west, south], [east, north]] — i.e. the
+// south-west corner first, then the north-east one. These are Germany's rough
+// bounding box (a little padding included so the edges aren't cut off tight).
+const GERMANY_BOUNDS = [
+  [5.5, 47.2], // south-west: near the Swiss/French corner
+  [15.2, 55.2], // north-east: near the Baltic/Polish corner
+]
 
 // Pull the bits we need out of one Mapbox feature into our own Spot shape.
 function toPlace(feature, longitude, latitude) {
@@ -33,7 +44,11 @@ function toPlace(feature, longitude, latitude) {
   }
 }
 
-// coords -> place name. Runs after the user drags the map to a new centre.
+// coords -> { place, countryCode }. Runs after the user drags the map to a new
+// centre. We return the country code alongside the place so the caller can
+// reject spots outside Germany. Returns null only on a genuine failure (network
+// error, or no match) — that's different from "found, but not in Germany", which
+// still returns an object (with a non-'de' countryCode).
 async function reverseGeocode(longitude, latitude) {
   try {
     const url = `${GEOCODE_URL}/reverse?longitude=${longitude}&latitude=${latitude}&limit=1&access_token=${MAPBOX_TOKEN}`
@@ -43,7 +58,9 @@ async function reverseGeocode(longitude, latitude) {
     // ?.[0] safely reads the first match, or undefined if there are none.
     const feature = data.features?.[0]
     if (!feature) return null
-    return toPlace(feature, longitude, latitude)
+    // context.country carries the ISO country code (e.g. "de") for the point.
+    const countryCode = feature.properties.context?.country?.country_code
+    return { place: toPlace(feature, longitude, latitude), countryCode }
   } catch {
     return null
   }
@@ -54,6 +71,8 @@ async function reverseGeocode(longitude, latitude) {
 // `center` ({ latitude, longitude }) is where the map starts — the user's own
 // location, passed down from the page. It's optional; we fall back to Munich.
 export default function LocationPicker({ onChange, center }) {
+  // The shared toast popup, so we can warn when a spot is outside Germany.
+  const showToast = useToast()
   // A handle to the live map so we can fly it to a searched location.
   const mapRef = useRef(null)
   // The text shown in the search box.
@@ -80,21 +99,42 @@ export default function LocationPicker({ onChange, center }) {
     ? { longitude: center.longitude, latitude: center.latitude, zoom: 13 }
     : MUNICH
 
+  // The last centre we accepted as being inside Germany. We fly back here when a
+  // move lands outside Germany. Seeded with the opening centre (the user's own
+  // location, or the Munich fallback — both expected to be in Germany), so there
+  // is always a valid spot to snap back to, even on the very first move.
+  const lastValidCenter = useRef(initialViewState)
+
   // After any map move (drag OR a flyTo), the centre is the chosen point.
   async function handleMoveEnd(event) {
     const { longitude, latitude } = event.viewState
     // Pre-increment: bump the counter, then keep the new value as this move's
     // ticket number.
     const requestId = ++latestMove.current
-    const place = await reverseGeocode(longitude, latitude)
+    const result = await reverseGeocode(longitude, latitude)
     // If another move started while we were waiting, latestMove moved on and our
     // ticket is stale — drop this result so it can't commit the previous pin.
     if (requestId !== latestMove.current) return
-    if (place) {
-      setSuggestions([]) // a committed move closes any open autocomplete list
-      setQuery(place.name)
-      onChange(place)
+    // Lookup failed (network error / no match): leave the current spot as-is.
+    if (!result) return
+    // Outside Germany: don't commit it. Warn the user and fly the map back to the
+    // last valid German centre. toLowerCase() is a defensive guard — Mapbox
+    // already returns lowercase, but this can't break if that ever changes.
+    if (result.countryCode?.toLowerCase() !== 'de') {
+      showToast('Please pick a spot inside Germany.', false)
+      // The fly-back is itself a move, so it re-runs handleMoveEnd; because its
+      // target is a valid German point, that pass commits it with no toast and no
+      // loop. We don't call onChange here, so the parent keeps its last valid spot.
+      mapRef.current?.flyTo({
+        center: [lastValidCenter.current.longitude, lastValidCenter.current.latitude],
+      })
+      return
     }
+    // Valid German point: remember it, then commit it up to the parent.
+    lastValidCenter.current = { longitude, latitude }
+    setSuggestions([]) // a committed move closes any open autocomplete list
+    setQuery(result.place.name)
+    onChange(result.place)
   }
 
   // Type -> debounced, Germany-restricted address search (searchAddresses uses
@@ -183,6 +223,9 @@ export default function LocationPicker({ onChange, center }) {
           initialViewState={initialViewState}
           mapStyle="mapbox://styles/mapbox/streets-v12"
           onMoveEnd={handleMoveEnd}
+          // Keep the view locked to Germany: the map can't be panned past these
+          // corners, and it can't be zoomed out far enough to leave them behind.
+          maxBounds={GERMANY_BOUNDS}
           style={{ width: '100%', height: '100%' }}
         >
           {/* The +/− zoom buttons, top-right. showCompass={false} hides the
