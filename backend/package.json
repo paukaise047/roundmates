@@ -7,7 +7,6 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "test_db": "node src/test-db.js",
-    "migrate:pictures": "node src/scripts/shrinkProfilePictures.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
