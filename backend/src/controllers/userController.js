@@ -98,7 +98,8 @@ export async function deleteMe(req, res) {
 // this URL via <img src="...">, so we respond with the actual image, not JSON.
 export async function getProfilePicture(req, res) {
   try {
-    const user = await User.findById(req.params.id);
+    // Only the picture field is needed here, not the whole user document.
+    const user = await User.findById(req.params.id).select("profilePicture");
 
     if (!user || !user.profilePicture || !user.profilePicture.data) {
       // 204 No Content: kein Bild vorhanden. Der Browser feuert trotzdem onError
@@ -106,7 +107,12 @@ export async function getProfilePicture(req, res) {
       return res.status(204).end();
     }
 
-    // Tells the browser what kind of file is coming (e.g. image/jpeg).
+    // Let the browser cache the avatar so a page like the leaderboard (which
+    // shows ~20 of them) doesn't re-request every image on each visit. Views of
+    // the current user's own avatar bust this with a ?t=<version> query param
+    // when they upload a new one (see AppNav), so a stale image self-corrects.
+    res.set("Cache-Control", "private, max-age=3600");
+    // Tells the browser what kind of file is coming (e.g. image/webp).
     // Without this the browser does not know how to display the bytes.
     res.set("Content-Type", user.profilePicture.contentType);
     // Send the raw image bytes — not JSON, actual image data.

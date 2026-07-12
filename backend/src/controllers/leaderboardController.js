@@ -42,33 +42,32 @@ export async function getLeaderboard(req, res) {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    // Build each entry. Promise.all runs the per-user lookups in parallel; fine
-    // for this many users in a demo (the friends list uses the same pattern).
-    const entries = await Promise.all(
-      leaders.map(async (user) => {
-        const monthEntries = await EloHistory.find({
-          user: user._id,
+    // Net elo change this month per player, in ONE aggregation instead of one
+    // find() per leader (which was N+1 round-trips — slow on Atlas M0). Sums
+    // eloChange since startOfMonth, grouped by user; players with no change
+    // this month simply don't appear in the result.
+    const changeRows = await EloHistory.aggregate([
+      {
+        $match: {
+          user: { $in: leaders.map((u) => u._id) },
           createdAt: { $gte: startOfMonth },
-        }).select("eloChange");
-        const eloThisMonth = monthEntries.reduce(
-          (sum, entry) => sum + entry.eloChange,
-          0,
-        );
-
-        return {
-          id: user._id,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          elo: user.elo,
-          // The image is fetched separately by the client via
-          // GET /api/users/:id/profile-picture, so we no longer inline the
-          // (up to ~2.8 MB) base64 blob into this response.
-          // eloThisMonth is not sent to the client; it is only used below to
-          // work out each player's rank a month ago (elo - eloThisMonth).
-          eloThisMonth,
-        };
-      }),
+        },
+      },
+      { $group: { _id: "$user", eloThisMonth: { $sum: "$eloChange" } } },
+    ]);
+    const changeByUser = new Map(
+      changeRows.map((r) => [String(r._id), r.eloThisMonth]),
     );
+
+    const entries = leaders.map((user) => ({
+      id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      elo: user.elo,
+      // The image is fetched separately by the client via
+      // ?? returns left unless null or undefined
+      eloThisMonth: changeByUser.get(String(user._id)) ?? 0,
+    }));
 
     const byMonthAgo = [...entries].sort(
       (a, b) => b.elo - b.eloThisMonth - (a.elo - a.eloThisMonth),
@@ -105,9 +104,7 @@ export async function getLeaderboard(req, res) {
 // can pin "Your position — #34" at the bottom when they are outside the top 20.
 export async function getMyRank(req, res) {
   try {
-    const me = await User.findById(req.userId).select(
-      "firstName lastName elo",
-    );
+    const me = await User.findById(req.userId).select("firstName lastName elo");
     if (!me) {
       return res.status(404).json({ message: "User not found" });
     }
