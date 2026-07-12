@@ -15,16 +15,13 @@ function encodePicture(picture) {
 // GET /api/leaderboard?scope=global|friends
 // global (default): the top 20 players by elo.
 // friends: the logged-in user plus their accepted friends, ranked among
-// themselves. Either way each entry carries how the player's rank changed this
-// month WITHIN the returned set.
+// themselves.
 export async function getLeaderboard(req, res) {
   try {
     const scope = req.query.scope === "friends" ? "friends" : "global";
 
-    // Build the set of players to rank, depending on the scope.
     let leaders;
     if (scope === "friends") {
-      // Every accepted friendship that involves me, in either direction.
       const friendships = await Friendship.find({
         status: "accepted",
         $or: [{ requester: req.userId }, { recipient: req.userId }],
@@ -59,7 +56,6 @@ export async function getLeaderboard(req, res) {
     // for this many users in a demo (the friends list uses the same pattern).
     const entries = await Promise.all(
       leaders.map(async (user) => {
-        // Net elo change so far this month: every change since the 1st, summed.
         const monthEntries = await EloHistory.find({
           user: user._id,
           createdAt: { $gte: startOfMonth },
@@ -75,8 +71,7 @@ export async function getLeaderboard(req, res) {
           lastName: user.lastName,
           elo: user.elo,
           profilePicture: encodePicture(user.profilePicture),
-          // eloThisMonth is not sent to the client; it is only used below to
-          // work out each player's rank a month ago (elo - eloThisMonth).
+         
           eloThisMonth,
         };
       }),
@@ -93,7 +88,6 @@ export async function getLeaderboard(req, res) {
     });
 
     // rankChange > 0 means they moved UP (better) since a month ago.
-    // We drop eloThisMonth here: it was only needed for the ranking above.
     const result = entries.map((entry, index) => {
       const currentRank = index + 1;
       const rankChange = previousRank.get(String(entry.id)) - currentRank;
@@ -137,8 +131,6 @@ export async function getMyRank(req, res) {
       elo: me.elo,
       profilePicture: encodePicture(me.profilePicture),
       rank: higher + 1,
-      // No rankChange: a true global rank-change would need every user's
-      // month-ago elo, so the pinned row simply shows no movement arrow.
     });
   } catch (error) {
     console.error(error);

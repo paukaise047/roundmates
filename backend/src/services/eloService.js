@@ -9,10 +9,7 @@ const K_FACTOR = 32;
 // Apply the ELO change for a whole finished game. Called once a game is Finished.
 //
 // We rate each confirmed round as its own win/loss/draw, but score every round
-// against the players' ratings FROZEN at the start of this game. That way the
-// order rounds were entered in can't change the outcome: two equal teams who
-// split the rounds 1-1 end up exactly where they started.
-////
+// against the players' ratings FROZEN at the start of this game. 
 // Standard ELO formula on each team's average rating; both players on a team
 // get the same delta.
 export async function applyEloForGame(gameSessionId) {
