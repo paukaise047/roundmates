@@ -1,9 +1,7 @@
 import Team from '../models/Team.js';
 import Round from '../models/Round.js';
 
-// These models are referenced by name inside .populate() below. Importing them
-// here makes sure Mongoose has registered each one, otherwise populate throws
-// "Schema hasn't been registered for model ...".
+
 import '../models/GameSession.js';
 import '../models/Spot.js';
 import '../models/User.js';
@@ -19,12 +17,9 @@ import '../models/User.js';
 // players) and the game session (and its spot) populated. "limit" caps how many
 // rounds we load.
 export async function getRecentRounds(userId, limit) {
-  // 1. Teams that include this user. .distinct('_id') returns just an array of
-  //    team ids, not full Team documents.
+
   const teamIds = await Team.find({ players: userId }).distinct('_id');
 
-  // 2. The confirmed rounds those teams played, newest first. $in means "the
-  //    round's teams array contains one of these team ids".
   const rounds = await Round.find({ teams: { $in: teamIds }, phase: 'Confirmed' })
     .populate({ path: 'teams', populate: { path: 'players', select: 'firstName lastName elo' } })
     .populate({ path: 'gameSession', populate: { path: 'spot' } })
@@ -39,8 +34,6 @@ export async function getRecentRounds(userId, limit) {
 // do not track logins separately.
 export async function getLastActive(userId) {
   const rounds = await getRecentRounds(userId, 1);
-  // Optional chaining (?.) returns undefined instead of crashing when the array
-  // is empty; we turn that into null for a clean "never played" value.
   return rounds[0]?.confirmedAt ?? null;
 }
 
@@ -51,8 +44,7 @@ export async function getLastActive(userId) {
 // the round count. Same win/loss logic used on the profile stats page, but for any
 // user id (not just me).
 export async function getOverallWinRate(userId) {
-  // Same traversal as getRecentRounds, but with no limit (we need every round to
-  // get a true overall rate) and we only need each player's id to find the user.
+
   const teamIds = await Team.find({ players: userId }).distinct('_id');
   const rounds = await Round.find({ teams: { $in: teamIds }, phase: 'Confirmed' })
     .populate({ path: 'teams', select: 'side players' });
@@ -71,8 +63,7 @@ export async function getOverallWinRate(userId) {
     const teamB = round.teams.find((t) => t.side === 'B');
     if (!teamA || !teamB) continue;
 
-    // Which side was the user on? .some() checks if any player id matches. We
-    // compare as strings because MongoDB ids are objects, not plain values.
+
     const onA = teamA.players.some((p) => String(p) === String(userId));
     const won = onA
       ? round.scoreTeamA > round.scoreTeamB

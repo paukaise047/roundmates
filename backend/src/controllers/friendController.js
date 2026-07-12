@@ -7,14 +7,12 @@ import { sendFriendRequestNotification } from '../services/emailService.js';
 // Small helpers used by several endpoints below.
 // ---------------------------------------------------------------------------
 
-// MongoDB ids are objects, so comparing them with === does not work. We turn
-// both into strings first. This is used everywhere we compare two user ids.
+// turn objects into strings to make them comparable
 function sameId(a, b) {
   return String(a) === String(b);
 }
 
-// Build the filter for "an accepted friendship between me and otherId", in
-// either direction (it does not matter who sent the request).
+// filter object for accepted friendships
 function friendshipBetween(myId, otherId) {
   return {
     status: 'accepted',
@@ -26,7 +24,7 @@ function friendshipBetween(myId, otherId) {
 }
 
 // The set of user ids that `userId` is accepted friends with (as strings, so we
-// can compare them with a Set — MongoDB ObjectIds don't compare with ===).
+// can compare them with a Set
 async function getFriendIds(userId) {
   const friendships = await Friendship.find({
     status: 'accepted',
@@ -110,11 +108,8 @@ export async function getFriends(req, res) {
     );
 
     if (req.query.sort === 'elo') {
-      // Highest ELO first, lowest last (descending).
       friends.sort((a, b) => b.elo - a.elo);
     } else {
-      // Most recently active first. Friends who never played (null) sort last
-      // because we treat their time as 0.
       friends.sort((a, b) => {
         const ta = a.lastActive ? new Date(a.lastActive).getTime() : 0;
         const tb = b.lastActive ? new Date(b.lastActive).getTime() : 0;
@@ -131,7 +126,7 @@ export async function getFriends(req, res) {
 
 // GET /api/friends/requests
 // Returns pending requests split into "incoming" (someone asked to add me, so I
-// can Accept/Decline) and "sent" (I asked to add them, shown as "Sent").
+// can Accept/Decline) and "sent" (shown as "Sent").
 export async function getRequests(req, res) {
   try {
     const myId = req.userId;

@@ -2,33 +2,22 @@ import Round from "../models/Round.js";
 import EloHistory from "../models/EloHistory.js";
 import User from "../models/User.js";
 
-// The K-factor controls how big a single round's ELO swing can be. 32 is the
-// classic chess value: a player who fully out- or under-performs expectation
-// moves by at most 32 points in one round.
+// The K-factor caps how far one round can move a player's ELO. 32 is the
+// standard chess value.
 const K_FACTOR = 32;
 
-// Apply the ELO change for a whole finished game.
+// Apply the ELO change for a whole finished game. Called once a game is Finished.
 //
-// The confirmation flow calls this once a game is Finished. We still rate each
-// confirmed round as its own game (win / loss / draw), but every round is
-// scored against the players' ratings as they were at the START of this game —
-// we "freeze" them. That way the order the rounds were entered in cannot change
-// the outcome: two equal teams who split the rounds 1-1 end up exactly where
-// they started, instead of leaving whoever won the first round slightly down.
-// (This is the same idea as FIDE chess rating periods, which score every game
-// in a period against your starting rating.)
-//
-// It is a no-op for Casual games, and it never applies twice for the same game.
-//
-// We use the standard ELO formula on the two teams' average ratings: winning
-// against a stronger team gains more than winning against a weaker one, and
-// both players on a team get the same delta.
+// We rate each confirmed round as its own win/loss/draw, but score every round
+// against the players' ratings FROZEN at the start of this game. That way the
+// order rounds were entered in can't change the outcome: two equal teams who
+// split the rounds 1-1 end up exactly where they started.
+////
+// Standard ELO formula on each team's average rating; both players on a team
+// get the same delta.
 export async function applyEloForGame(gameSessionId) {
-  // Load this game's confirmed rounds together with the data we need: the game
-  // session (to read gameType) and both teams with their players (to read each
-  // player's elo). We sort by roundNumber so the history entries read in the
-  // order the rounds were played. The nested populate replaces the Team and
-  // User ObjectIds with the full documents so we can read .players and .elo.
+
+  // loading confirmed rounds
   const rounds = await Round.find({
     gameSession: gameSessionId,
     phase: "Confirmed",
@@ -37,19 +26,16 @@ export async function applyEloForGame(gameSessionId) {
     .populate("gameSession")
     .populate({ path: "teams", populate: { path: "players" } });
 
-  // No confirmed rounds → nothing to rate.
   if (rounds.length === 0) {
     return;
   }
 
-  // Skip Casual games entirely — they have no ELO restriction and never change
-  // any player's ELO.
+  // Skip Casual games
   if (rounds[0].gameSession.gameType === "Casual") {
     return;
   }
 
-  // Idempotency guard: if we already wrote history for any round of this game,
-  // do nothing. This prevents a double call from applying the change twice.
+  // Preventing a double call from applying the change twice.
   const alreadyApplied = await EloHistory.findOne({
     round: { $in: rounds.map((round) => round._id) },
   });
@@ -57,10 +43,7 @@ export async function applyEloForGame(gameSessionId) {
     return;
   }
 
-  // FREEZE: snapshot every player's rating at the start of the game. Every
-  // round below is scored against these frozen numbers, so round order does not
-  // matter. We key the maps by the player's id as a string, because ObjectIds
-  // are objects and can't be compared with === inside a Map.
+  // Freezing the player rating at beginning of game, so each round is rated against the same starting point.
   const frozenElo = new Map();
   const peakElo = new Map();
   for (const round of rounds) {
@@ -75,14 +58,12 @@ export async function applyEloForGame(gameSessionId) {
     }
   }
 
-  // The running ELO we build up as we apply each round. It starts from the
-  // frozen values (new Map(...) copies the entries) and is what we finally save.
-  // Only the EXPECTED score below reads the frozen map; the running map just
-  // lets each round's history entry chain correctly (previousElo -> newElo).
+  // The running ELO we build up round by round, starting from a copy of the
+  // frozen values, and what we finally save. The frozen map drives the EXPECTED
+  // score; this running map chains each history entry (previousElo -> newElo).
   const currentElo = new Map(frozenElo);
 
   for (const round of rounds) {
-    // Find the two sides. Every round is 2v2, so each side has two players.
     const teamA = round.teams.find((team) => team.side === "A");
     const teamB = round.teams.find((team) => team.side === "B");
 
@@ -91,7 +72,7 @@ export async function applyEloForGame(gameSessionId) {
     const teamBElo = averageFrozenElo(teamB.players, frozenElo);
 
     // Turn the score into a result for each side: 1 for a win, 0 for a loss,
-    // 0.5 each for a draw. We ignore the margin (11-1 counts the same as 11-9).
+    // 0.5 each for a draw. we ignore the margin (11-1 counts the same as 11-9).
     let resultA;
     let resultB;
     if (round.scoreTeamA > round.scoreTeamB) {

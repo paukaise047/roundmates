@@ -1,8 +1,6 @@
 import mongoose from 'mongoose';
 
-// A Friendship is one relationship between two users. We store a single
-// document per pair (not a "friends" array on the User), so the same row also
-// represents a pending request before it is accepted.
+// A Friendship is one relationship between two users. 
 const friendshipSchema = new mongoose.Schema(
   {
     // Who sent the request, and who received it. The direction matters: it lets
@@ -18,9 +16,8 @@ const friendshipSchema = new mongoose.Schema(
       required: true,
     },
 
-    // "pending" = request sent, not yet answered. "accepted" = they are friends.
-    // Declining a request simply deletes the document, so there is no
-    // "declined" state to store.
+    // There is no declined status because the document is deleted when a request is declined. 
+    // there is only two states.
     status: {
       type: String,
       enum: ['pending', 'accepted'],
