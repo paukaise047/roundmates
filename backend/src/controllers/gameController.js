@@ -560,9 +560,8 @@ export async function leaveGame(req, res) {
 }
 
 // POST /api/games/:id/demo-advance  (DEMO ONLY)
-// Advances one game past its current review window so we don't have to wait for
-// the timer during a live demo. Guarded by DEMO_MODE, so once demo mode is off
-// this endpoint refuses and stops being a usable shortcut.
+// Advances a game past its review window so we don't wait for the timer in a
+// live demo. Guarded by DEMO_MODE — refuses once demo mode is off.
 export async function advanceGameForDemo(req, res) {
   try {
     if (!DEMO_MODE) {
@@ -586,60 +585,11 @@ export async function advanceGameForDemo(req, res) {
   }
 }
 
-// GET /api/games/:id
-// Public: returns one game's details (spot + players) so a shared game link can
-// show a preview to a logged-out visitor before they log in. Same public shape
-// as getLiveGames/getOpenGames — no session required, no private fields.
-export async function getGameById(req, res) {
-  try {
-    // Guard first: findById with a malformed id string would throw a CastError
-    // (→ 500). isValid lets us answer a clean 404 for a bad or unknown id.
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(404).json({ message: "No game with that id." });
-    }
-
-    const session = await GameSession.findById(req.params.id).populate("spot");
-    if (!session) {
-      return res.status(404).json({ message: "No game with that id." });
-    }
-
-    // Load the game's players, same approach as the list endpoints above.
-    const allParticipants = await GameParticipation.find({
-      gameSession: session._id,
-    }).populate("user", "firstName lastName elo");
-
-    res.status(200).json({
-      id: session._id,
-      scheduledAt: session.scheduledAt,
-      status: session.status,
-      gameType: session.gameType,
-      minElo: session.minElo,
-      maxElo: session.maxElo,
-      proOnly: session.proOnly,
-      spot: session.spot,
-      players: allParticipants
-        .filter((p) => p.user) // skip players whose user was deleted
-        .map((p) => ({
-          id: p.user._id,
-          firstName: p.user.firstName,
-          lastName: p.user.lastName,
-          elo: p.user.elo,
-          isHost: p.isHost,
-          bringsSet: p.bringsSet,
-        })),
-    });
-  } catch (error) {
-    console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to load game" });
-  }
-}
-
 // GET /api/games/live
-// PUBLIC (no auth): returns the open, upcoming games whose spot is near 
-// passed location or fallback munich. Used by the public landing page 
-// to show real games to visitors who aren't logged in yet.
+// PUBLIC (no auth): returns the open, upcoming games whose spot is near Munich.
+// Used by the public landing page to show real games to visitors who aren't
+// logged in yet. Same response shape as getOpenGames so the frontend can reuse
+// its card-shaping logic.
 export async function getLiveGames(req, res) {
   try {
     // 0. The search center comes from optional ?lat=&lng= query params (the

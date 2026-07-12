@@ -11,8 +11,6 @@ const REPORT_CATEGORIES = [
 
 // POST /api/reports
 // Any participant of a game can report another participant of that same game
-// (e.g. suspected cheating, unsportsmanlike behavior). This just saves the
-// report — there is no admin workflow yet, the team reviews these by hand.
 export async function createReport(req, res) {
   try {
     const { reportedUser, gameSession, category, description } = req.body;
@@ -27,8 +25,7 @@ export async function createReport(req, res) {
       return res.status(400).json({ message: "Invalid category" });
     }
 
-    // Both players must actually have taken part in this game — otherwise
-    // there is no shared game to substantiate the report.
+    // Both players must actually have taken part in this game
     const [reporterParticipation, reportedParticipation] = await Promise.all([
       GameParticipation.findOne({ gameSession, user: req.userId }),
       GameParticipation.findOne({ gameSession, user: reportedUser }),
@@ -49,8 +46,6 @@ export async function createReport(req, res) {
     res.status(201).json(report);
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ message: "Failed to submit report" });
+    res.status(500).json({ message: "Failed to submit report" });
   }
 }

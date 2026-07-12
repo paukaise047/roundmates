@@ -3,7 +3,6 @@ import {
   getMyGames,
   getOpenGames,
   getLiveGames,
-  getGameById,
   createGame,
   leaveGame,
   joinGame,
@@ -145,8 +144,8 @@ router.post("/:id/join", requireAuth, joinGame);
  */
 router.post("/:id/leave", requireAuth, leaveGame);
 
-// DEMO ONLY: advance a game past its current review window (skips the timer wait
-// so we can show the enter-results flow live). Guarded by DEMO_MODE in the controller.
+// DEMO ONLY: advance a game past its review window, skipping the timer wait.
+// Guarded by DEMO_MODE in the controller.
 router.post("/:id/demo-advance", requireAuth, advanceGameForDemo);
 
 /**
@@ -213,30 +212,6 @@ router.get("/host-eligibility", requireAuth, getHostEligibility);
  *         description: Something went wrong while loading the games.
  */
 router.get("/live", getLiveGames);
-
-/**
- * @openapi
- * /api/games/{id}:
- *   get:
- *     summary: Get one game's public details (public)
- *     description: Returns a single game with its spot and player list, so a shared game link can show a preview to a logged-out visitor. Public — no session token required. Registered after the literal GET routes so "/mine", "/live" and "/host-eligibility" are matched first.
- *     tags:
- *       - Games/Rounds
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *         description: The id of the game to load.
- *     responses:
- *       200:
- *         description: The game's public details.
- *       404:
- *         description: No game with that id.
- *       500:
- *         description: Something went wrong while loading the game.
- */
-router.get("/:id", getGameById);
 
 router.post("/:gameId/report-missing-round", requireAuth, reportMissingRound);
 

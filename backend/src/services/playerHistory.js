@@ -8,10 +8,6 @@ import '../models/User.js';
 
 // Helper functions for reading a player's game history. Several friend endpoints
 // need the same Round/Team traversal, so it lives in one place.
-//
-// How the data is linked: a Round points to two Team documents, and each Team
-// has a "players" array of User ids. So "rounds a user played in" means: find
-// the teams that contain the user, then the rounds those teams belong to.
 
 // Returns the user's Confirmed rounds, newest first, with the teams (and their
 // players) and the game session (and its spot) populated. "limit" caps how many
@@ -37,12 +33,9 @@ export async function getLastActive(userId) {
   return rounds[0]?.confirmedAt ?? null;
 }
 
-// Returns { winRate, gamesPlayed } for a user across all their confirmed rounds.
-// winRate is a whole-number percentage (0-100) computed over rounds, or null if
-// they have never played a confirmed round; gamesPlayed is the number of distinct
-// games (GameSessions) they played in — a game has several rounds, so this is not
-// the round count. Same win/loss logic used on the profile stats page, but for any
-// user id (not just me).
+// Returns { winRate, gamesPlayed } for a user's confirmed rounds.
+// winRate is a percentage (0-100) over rounds, or null if they never played one.
+// gamesPlayed counts distinct games (GameSessions), not rounds.
 export async function getOverallWinRate(userId) {
 
   const teamIds = await Team.find({ players: userId }).distinct('_id');
@@ -51,14 +44,12 @@ export async function getOverallWinRate(userId) {
 
   let wins = 0;
   let losses = 0;
-  // Collect the distinct games these rounds belong to. round.gameSession is an
-  // ObjectId (not populated here), so we key the Set by its string form. Several
+  // Collect the distinct games these rounds belong to. Several
   // rounds share one gameSession, so the Set's size is the real games-played count.
   const uniqueGameIds = new Set();
   for (const round of rounds) {
     uniqueGameIds.add(String(round.gameSession));
 
-    // Find the two sides. side 'A' and 'B' tell us which score belongs to whom.
     const teamA = round.teams.find((t) => t.side === 'A');
     const teamB = round.teams.find((t) => t.side === 'B');
     if (!teamA || !teamB) continue;
@@ -75,7 +66,6 @@ export async function getOverallWinRate(userId) {
 
   const total = wins + losses;
   // null winRate (not 0) means "never played", so the UI can show a dash instead of 0%.
-  // gamesPlayed is the count of distinct games, so it can be lower than the round total.
   return {
     winRate: total > 0 ? Math.round((wins / total) * 100) : null,
     gamesPlayed: uniqueGameIds.size,

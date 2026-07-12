@@ -221,8 +221,7 @@ export async function sendRequest(req, res) {
     // for the email, which is not loaded yet (we only have myId), so look it up.
     const requester = await User.findById(myId).select('firstName lastName');
 
-    // Wrapped in its own try/catch so a mail problem (e.g. Gmail down) never
-    // fails the friend request itself — the request was already saved above.
+    // own try/ctach so mail can fail without failing request.
     try {
       await sendFriendRequestNotification(target, requester);
     } catch (mailError) {
@@ -333,21 +332,14 @@ export async function getFriendGames(req, res) {
 
 // GET /api/friends/recently-played-with
 // Returns the other players (teammates and opponents) from the logged-in user's
-// last 10 games whom they are not already connected to (no friendship and no
-// pending request). Used by the "Add" list.
+// last 10 games whom they are not already connected to 
 export async function getRecentlyPlayedWith(req, res) {
   try {
     const myId = req.userId;
 
-    // My confirmed rounds, newest first. A game (GameSession) has several rounds,
-    // so we scan well past 10 to comfortably cover the last 10 games. (At our
-    // scale 150 is plenty; if someone had far more rounds than that, a very old
-    // game could be missed, which is fine for the demo.)
     const rounds = await getRecentRounds(myId, 150);
 
-    // The 10 most recent distinct games these rounds belong to. We push each new
-    // game id in the order we meet it (rounds are newest-first), then keep the
-    // first 10 in a Set for fast lookup below.
+    // The 10 most recent distinct games these rounds belong to. 
     const gameIds = [];
     for (const round of rounds) {
       const gameId = String(round.gameSession?._id);
@@ -356,9 +348,8 @@ export async function getRecentlyPlayedWith(req, res) {
     const recentGames = new Set(gameIds.slice(0, 10));
 
     // Collect every OTHER player from rounds in those games — both teams, so
-    // teammates count too, not just opponents. A Map keyed by user id keeps each
-    // person once; because rounds are newest-first, the first time we see someone
-    // is the most recent game we shared, so we keep that "when".
+    // teammates count too, not just opponents. Keyed by player id so each
+    // person is stored only once (their most recent game).
     const seen = new Map();
     for (const round of rounds) {
       if (!recentGames.has(String(round.gameSession?._id))) continue;
@@ -382,9 +373,7 @@ export async function getRecentlyPlayedWith(req, res) {
 
     const players = [...seen.values()]
       .filter((o) => !excluded.has(String(o.user._id)))
-      // Most recent game first. new Date(...) turns the stored date into a
-      // timestamp; subtracting gives a positive number when b is newer, which
-      // sorts b before a (descending by recency).
+
       .sort((a, b) => new Date(b.when) - new Date(a.when))
       .map((o) => ({
         id: o.user._id,
