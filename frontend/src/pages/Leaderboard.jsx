@@ -108,8 +108,8 @@ export default function Leaderboard() {
           repeated on every row. rankChange is the places moved as a result of
           each player's last game (see leaderboardController.js). */}
       <p className="text-ink-muted text-sm mt-1">
-        <span className="font-medium">Change</span> shows places moved in the
-        last game.
+        <span className="font-medium">Change</span> shows places moved since each
+        player's last game.
       </p>
 
       {/* Scope toggle: switch between the global and friends leaderboards. */}

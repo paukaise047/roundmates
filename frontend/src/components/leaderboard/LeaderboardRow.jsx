@@ -20,7 +20,7 @@ const PODIUM = {
   },
 };
 
-// Arrow + count for how the player moved on the leaderboard this month:
+// Arrow + count for how the player moved on the leaderboard in their last game:
 // ▲ green = moved up, ▼ red = moved down, — grey = no change. Math.abs() drops
 // the minus sign so a drop shows "▼ 1", not "▼ -1". title gives a tooltip too.
 function RankArrow({ change }) {
@@ -89,7 +89,7 @@ export default function LeaderboardRow({ entry, rank, isMe = false }) {
         )}
       </p>
 
-      {/* Movement this month, then the ELO — each with a small label above it. */}
+      {/* Movement in the last game, then the ELO — each with a small label above it. */}
       <div className="w-14 text-right shrink-0">
         <p className="text-[11px] font-medium tracking-wide text-ink-muted uppercase">
           Change
