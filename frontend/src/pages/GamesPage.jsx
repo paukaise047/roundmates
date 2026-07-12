@@ -26,31 +26,17 @@ export default function GamesPage() {
   // We only need their id to tell which player in each game is "you".
   const user = useUser();
   const userId = user?.id;
-
-  // The shared toast, used to surface errors (e.g. a failed "leave game").
   const showToast = useToast();
-
-  // Whether the user can still host this month (free users have a monthly cap).
-  // `refetch` is called after a game is created so the remaining count updates.
   const { eligibility, refetch: refetchEligibility } = useHostEligibility();
 
-  // State: the fetched games, a loading flag, and an error message (or null) as well as modal state.
+  // States
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  // The game whose modal is currently open, or null if no modal is shown.
   const [activeGame, setActiveGame] = useState(null);
-  // The past game a "Report a player" click was made from (its shaped
-  // ResultCard props, so we already have gameId + players), or null.
   const [reportGame, setReportGame] = useState(null);
-  // The upcoming game the user is about to leave, or null when the confirm
-  // dialog is closed. We keep the whole game so the dialog can name its spot.
   const [gameToLeave, setGameToLeave] = useState(null);
-
-  // The user's current position { latitude, longitude }, or null if we don't
-  // have it (not asked yet, or the user blocked the prompt). We never store it
-  // anywhere — it lives only here for this page view.
   const [userLocation, setUserLocation] = useState(null);
 
   // Fetch the user's games. Called once on mount and again after the modal
@@ -140,14 +126,7 @@ export default function GamesPage() {
   }
 
   // Return a copy of the games sorted by how close their start time is to right
-  // now, closest first. Each section is entirely in the future (Upcoming) or
-  // entirely in the past (Live, In review, Past), so this one rule gives the
-  // order we want everywhere: soonest-first for upcoming games, most-recent-first
-  // for past ones. We read `now` ONCE here — calling new Date() inside the
-  // comparator would let "now" drift between its many calls and break the order.
-  // [...list] copies so we don't mutate state; Math.abs turns each signed time
-  // gap into a distance, and subtracting the two distances orders the closer one
-  // first (negative → a is closer → a comes before b).
+  // now, closest first
   function sortByTime(list) {
     const now = new Date();
     return [...list].sort(
@@ -164,16 +143,11 @@ export default function GamesPage() {
     (game) => game.status === "Open" || game.status === "Full",
   );
   // Games the host submitted results for sit in "InReview" until every round is
-  // settled. They get their own section — no longer live or upcoming, but not
-  // finished either. Sorted newest game first.
+  // settled.
   const reviewGames = games
     .filter((game) => game.status === "InReview")
     .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
-  // Live and upcoming games are sorted nearest-first using the user's location.
-  // Only "Full" games can go live: a game needs all 4 players to be played and
-  // have results entered. An "Open" game that reaches its start time never
-  // filled up, so it shows in neither section here — it just stops rendering,
-  // and the backend deletes it lazily on the next /games/mine fetch (a refresh).
+    
   const liveGames = sortByTime(
     openGames.filter(
       (game) => game.status === "Full" && isLiveNow(game.scheduledAt),
