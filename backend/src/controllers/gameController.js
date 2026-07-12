@@ -215,7 +215,11 @@ export async function getOpenGames(req, res) {
       sessions.map(async (session) => {
         const allParticipants = await GameParticipation.find({
           gameSession: session._id,
-        }).populate("user", "firstName lastName elo");
+        }).populate("user", "firstName lastName elo isPremium");
+
+        // The host participant, used to expose whether the host has a Pro
+        // subscription. The Discover feed sorts Pro-hosted games to the top.
+        const hostParticipant = allParticipants.find((p) => p.isHost);
 
         return {
           id: session._id,
@@ -225,6 +229,8 @@ export async function getOpenGames(req, res) {
           minElo: session.minElo,
           maxElo: session.maxElo,
           proOnly: session.proOnly,
+          // True when the host is a Premium ("Pro") member.
+          hostIsPro: hostParticipant?.user?.isPremium === true,
           spot: session.spot,
           players: allParticipants
             .filter((p) => p.user) // skip players whose user was deleted
