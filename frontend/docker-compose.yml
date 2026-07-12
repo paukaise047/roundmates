@@ -13,8 +13,11 @@
 #
 # Run it with:  docker compose up --build
 
+name: roundmates
+
 services:
   frontend:
+    container_name: roundmates-frontend
     build: .
     ports:
       # nginx serves on container port 80. We map it to host 5173 so the browser
@@ -25,6 +28,7 @@ services:
       - backend
 
   backend:
+    container_name: roundmates-backend
     build: ../Backend
     ports:
       # The browser AND the Stripe CLI reach the API on 8080.
