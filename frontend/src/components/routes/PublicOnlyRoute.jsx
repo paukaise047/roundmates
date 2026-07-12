@@ -7,10 +7,9 @@ export default function PublicRouteOnly() {
   const loading = useUserLoading();
 
   if (loading) return null;
-  // Verified users (the only case where user is set) don't belong on
-  // login/sign-up pages.
+  // Verified users -> forward from login/sign-up pages.
   if (user) return <Navigate to="/discover" replace />;
-  // Logged in but unverified: keep them on the verify step instead.
+  // Logged in but unverified -> keep them on the verify step instead.
   if (isVerified === false) return <Navigate to="/verify-email" replace />;
   return <Outlet />;
 }

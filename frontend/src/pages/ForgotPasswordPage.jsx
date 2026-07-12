@@ -31,8 +31,6 @@ export default function ForgotPasswordPage() {
 
       setSubmitted(true);
     } catch (error) {
-      // fetch only throws when the request never completes (server down, no
-      // internet). Tell the user instead of failing silently.
       console.log({ message: error });
       showToast("Something went wrong, please try again", false);
     }
@@ -42,8 +40,6 @@ export default function ForgotPasswordPage() {
     <div className="flex justify-center px-6 py-20">
       <Card className="w-full max-w-md">
         {submitted ? (
-          // Confirmation view. We keep the message neutral on purpose: the
-          // backend never reveals whether the email belongs to an account.
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-4">Check your inbox</h1>
             <p className="text-sm text-ink-muted mb-10">

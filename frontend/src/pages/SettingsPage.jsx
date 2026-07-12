@@ -24,9 +24,7 @@ export default function SettingsPage() {
   const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
   const [pictureModalOpen, setPictureModalOpen] = useState(false);
 
-  // Shared cache-busting counter from MainLayout. pictureVersion goes into the
-  // avatar's ?t= URL; bumpPicture() changes it after an upload so both this
-  // avatar and the navbar reload the new picture.
+  // Shared value by settings and NavBar lives in MainLayout
   const { pictureVersion, bumpPicture } = useOutletContext();
 
   const handleUpgrade = () => {
@@ -34,8 +32,7 @@ export default function SettingsPage() {
   };
 
   // Send the user to Stripe's own billing portal, where they can change,
-  // cancel or resume their plan and update payment details. The backend
-  // creates the session and returns the URL we redirect the browser to.
+  // cancel or resume their plan and update payment details.
   const handleManageSubscription = async () => {
     try {
       const res = await fetch(`${BACKEND_URL}/payments/create-portal-session`, {

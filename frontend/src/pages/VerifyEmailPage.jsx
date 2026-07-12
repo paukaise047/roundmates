@@ -18,8 +18,7 @@ export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
-  // With a token we verify it; without one we show the "check your inbox"
-  // message and let the user resend the link.
+  // Ui of the page depends, if token is provided
   const [status, setStatus] = useState(token ? "verifying" : "no-token");
   const [errorMessage, setErrorMessage] = useState("");
   // Swaps the resend button for a confirmation once we've asked for a new link.
@@ -54,8 +53,6 @@ export default function VerifyEmailPage() {
 
         showToast(body.message, true);
         setStatus("success");
-        // Pull the now-verified session into shared state. The redirect below
-        // waits for that to arrive.
         refreshUser();
       } catch {
         setErrorMessage("Could not reach the server. Please try again.");
@@ -66,8 +63,7 @@ export default function VerifyEmailPage() {
     verify();
   }, [token, showToast, refreshUser]);
 
-  // A verified session has no reason to sit on the verify page, so forward it
-  // away.
+  // Redirect once user is verified.
   useEffect(() => {
     if (!user) return;
     if (status === "success") {
@@ -77,9 +73,7 @@ export default function VerifyEmailPage() {
     }
   }, [user, status, navigate]);
 
-  // Leaving for the login page. An unverified session would otherwise be
-  // redirected straight back here, so we log out first, clear the session
-  // locally (so guards see "logged out" on the next render), then go to /login.
+  // Log out when returning to login, to avoid weird states
   async function handleBackToLogin() {
     try {
       await fetch(`${BACKEND_URL}/auth/logout`, {
@@ -93,8 +87,6 @@ export default function VerifyEmailPage() {
     navigate("/login", { replace: true });
   }
 
-  // Resend uses the session cookie only — no email typed in. That's why it
-  // needs a logged-in session; a 401 means there's none.
   async function handleResend() {
     try {
       const rep = await fetch(`${BACKEND_URL}/auth/resend-verification`, {
@@ -112,7 +104,6 @@ export default function VerifyEmailPage() {
       }
 
       if (!rep.ok) {
-        // 400 → already verified, or another error. Show the backend message.
         showToast(body.message, false);
         return;
       }

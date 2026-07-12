@@ -6,16 +6,11 @@ import { useRefreshUser } from "../../hooks/userHooks";
 import { useToast } from "../../hooks/useToast";
 
 // Callback ref: when the input becomes the one being edited, React attaches the
-// node here and we focus it. (A callback ref runs with the DOM node when it is
-// set, and with null when it is removed.)
+// node here and we focus it.
 function focusOnEdit(node) {
   if (node) node.focus();
 }
 
-// One row of the "Personal Information" list: an input plus either a "Change X"
-// button (when idle) or a Save/Abort pair (when this row is being edited). The
-// four rows only differ by label and which piece of state they read/write, so
-// the parent passes those in as props and this component holds the shared markup.
 function EditableRow({
   label,
   placeholder,
@@ -74,8 +69,7 @@ function EditableRow({
 //   open    — whether the modal is shown (owned by the parent page)
 //   onClose — called when the modal should close
 //   user    — the current user, used to pre-fill the inputs
-// The four "editX" booleans are local because they only control which row is
-// currently being edited inside this modal — the parent does not need them.
+
 export default function EditProfileModal({ open, onClose, user }) {
   const refreshUser = useRefreshUser();
   const showToast = useToast();
@@ -86,29 +80,46 @@ export default function EditProfileModal({ open, onClose, user }) {
   const [email, setEmail] = useState("");
   const [phoneNr, setPhoneNr] = useState("");
 
-  // The password row needs three inputs (current, new, confirm) instead of the
-  // single input the other rows use, so it gets its own state and save handler.
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
-  // The password inputs are always on screen now, so autoFocus (which only
-  // fires on mount) won't help. We keep a ref to the first input and focus it
-  // whenever the password row switches into edit mode.
   const currentPasswordRef = useRef(null);
   useEffect(() => {
     if (edit === "password") currentPasswordRef.current?.focus();
   }, [edit]);
 
-  // One entry per editable field. Each row reads/writes its own piece of state;
-  // `field` matches the `edit` value and the `endpoints`/`values` keys below so
-  // saveSetting knows which name to send.
+  // One entry per editable field. Each row reads/writes its own piece of state
   const rows = [
-    { field: "firstName", label: "First Name", placeholder: user?.firstName, value: firstName, setValue: setFirstName },
-    { field: "lastName", label: "Last Name", placeholder: user?.lastName, value: lastName, setValue: setLastName },
-    { field: "email", label: "Email", placeholder: user?.email, value: email, setValue: setEmail },
-    { field: "phoneNr", label: "Phone Number", placeholder: user?.phoneNr, value: phoneNr, setValue: setPhoneNr },
+    {
+      field: "firstName",
+      label: "First Name",
+      placeholder: user?.firstName,
+      value: firstName,
+      setValue: setFirstName,
+    },
+    {
+      field: "lastName",
+      label: "Last Name",
+      placeholder: user?.lastName,
+      value: lastName,
+      setValue: setLastName,
+    },
+    {
+      field: "email",
+      label: "Email",
+      placeholder: user?.email,
+      value: email,
+      setValue: setEmail,
+    },
+    {
+      field: "phoneNr",
+      label: "Phone Number",
+      placeholder: user?.phoneNr,
+      value: phoneNr,
+      setValue: setPhoneNr,
+    },
   ];
 
   const values = { firstName, lastName, email, phoneNr };
@@ -152,8 +163,6 @@ export default function EditProfileModal({ open, onClose, user }) {
     changeEdit("");
   }
 
-  // Password has its own handler because the body shape and the checks differ
-  // from the simple one-field rows above.
   async function savePassword() {
     // 1. All three fields must be filled in.
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -161,8 +170,7 @@ export default function EditProfileModal({ open, onClose, user }) {
       return;
     }
 
-    // 2. The two "new" fields must match. This is only a client-side typo
-    //    check, so we never send confirmPassword to the server.
+    // 2. The two "new" fields must match.
     if (newPassword !== confirmPassword) {
       setPasswordError("New passwords don't match.");
       return;
@@ -176,7 +184,6 @@ export default function EditProfileModal({ open, onClose, user }) {
     });
 
     if (!res.ok) {
-      // 3. The server rejected it — most likely the current password was wrong.
       const data = await res.json();
       setPasswordError(data.message || "Could not change password.");
       return;
@@ -211,9 +218,7 @@ export default function EditProfileModal({ open, onClose, user }) {
           />
         ))}
 
-        {/* Password section. Separated from the fields above by a divider line,
-            the same way the modal header is divided from its body. Collapsed it
-            is just a button; expanded it shows three stacked password inputs. */}
+        {/* Password section. */}
         <div className="mt-2 pt-5 border-t border-border flex flex-col gap-y-3">
           <p className="text-xs font-bold uppercase tracking-widest text-green">
             Password

@@ -4,9 +4,10 @@ import { BACKEND_URL } from "../../config.js";
 
 export default function AvatarDropdown({ onClose }) {
   const navigate = useNavigate();
-  const clearUser = useClearUser();
 
+  const clearUser = useClearUser();
   const user = useUser();
+
   const handleLogout = () => {
     const logout = async () => {
       const res = await fetch(`${BACKEND_URL}/auth/logout`, {

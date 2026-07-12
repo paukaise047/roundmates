@@ -11,32 +11,25 @@ export default function SuccessfulSubscriptionPage() {
   const refreshUser = useRefreshUser();
   const user = useUser();
 
-  // status is derived, not stored: it follows directly from the user and how
-  // many times we've polled. ?. guards against user being null while the first
-  // fetch is in flight. "success" once Premium is active, "pending" if it still
-  // hasn't landed after 5 tries, otherwise "loading".
   const status = user?.isPremium
     ? "success"
     : tries >= 5
       ? "pending" // "Payment received — activating shortly"
       : "loading";
 
-  // The Stripe webhook that flips the user to Premium can land a second or two
-  // after we arrive here. So we refetch the user a few times (up to 5) and stop
-  // as soon as it turns Premium. This effect re-runs whenever `user` or `tries`
-  // changes, so it always sees the latest user — no stale closure.
+  // The Stripe webhook that flips might be slow, so refetch multiple times
   useEffect(() => {
-    if (user?.isPremium || tries >= 5) return; // nothing left to poll for
-    // First attempt fires immediately; later ones wait a second between polls.
+    if (user?.isPremium || tries >= 5) return;
+    // First attempt fires immediately, afterwards delay
     const delay = tries === 0 ? 0 : 1000;
     const timer = setTimeout(() => {
       refreshUser();
-      setTries((t) => t + 1); // functional update: safe without `tries` closure
+      setTries((t) => t + 1);
     }, delay);
     return () => clearTimeout(timer);
   }, [user, tries, refreshUser]);
 
-  // Once we're successful, auto-forward to /discover after a short wait.
+  // On success: auto-forward to /discover after a short wait.
   useEffect(() => {
     if (status !== "success") return;
     const timer = setTimeout(() => navigate("/discover"), REDIRECT_DELAY_MS);

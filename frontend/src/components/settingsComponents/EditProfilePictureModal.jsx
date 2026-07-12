@@ -20,8 +20,7 @@ export default function EditProfilePictureModal({ open, onClose, onUploaded }) {
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
 
-  // Shared by the file picker and drag-and-drop. We check type and size on the
-  // client for quick feedback; the backend re-checks both as the real gate.
+  // Shared by the file picker and drag-and-drop -> check type and size
   function selectFile(selectedFile) {
     if (!selectedFile) return;
     if (!selectedFile.type.startsWith("image/")) {
@@ -60,11 +59,14 @@ export default function EditProfilePictureModal({ open, onClose, onUploaded }) {
     formData.append("file", file);
 
     try {
-      const res = await fetch(`${BACKEND_URL}/settings/update-profile-picture`, {
-        method: "PUT",
-        credentials: "include",
-        body: formData, // no Content-Type header: the browser sets the boundary
-      });
+      const res = await fetch(
+        `${BACKEND_URL}/settings/update-profile-picture`,
+        {
+          method: "PUT",
+          credentials: "include",
+          body: formData, // no Content-Type header: the browser sets the boundary
+        },
+      );
 
       if (!res.ok) {
         const data = await res.json();

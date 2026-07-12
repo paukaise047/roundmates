@@ -7,16 +7,6 @@ import Avatar from "../ui/Avatar";
 import { useUser } from "../../hooks/userHooks";
 import { BACKEND_URL } from "../../config";
 
-// Navigation bar shown on the logged-in app pages (everything except the landing
-// page). Same shell as LandingNav, but shows the user's Avatar instead of a
-// "Login" button. <NavLink> navigates without a full page reload and also tells
-// us whether its route is the current page (via the `isActive` flag), which we
-// use to highlight the link for the page we're on.
-// NavLink calls these with { isActive } — true when the link's route is the
-// current page. The active page's link becomes a green-soft pill with dark
-// green text, while inactive links stay muted with no background.
-// Both states carry a border and the same padding, so switching pages never
-// shifts the layout — the inactive border is just transparent.
 function desktopLinkClass({ isActive }) {
   return isActive
     ? "text-[15px] font-medium py-1.5 px-3 rounded-xl border border-transparent bg-green-soft text-green-dark"
@@ -56,7 +46,10 @@ export default function AppNav({ pictureVersion }) {
   // Close the mobile nav panel when clicking outside it — same pattern as above.
   useEffect(() => {
     function handleClickOutside(event) {
-      if (mobileNavRef.current && !mobileNavRef.current.contains(event.target)) {
+      if (
+        mobileNavRef.current &&
+        !mobileNavRef.current.contains(event.target)
+      ) {
         setMobileNavOpen(false);
       }
     }
@@ -76,8 +69,7 @@ export default function AppNav({ pictureVersion }) {
           </span>
         </div>
 
-        {/* Desktop links — hidden below md, where the hamburger panel takes over.
-            mr-auto pushes the links to the left and the avatar to the far right. */}
+        {/* Desktop links — hidden below md (768 px)*/}
         <nav className="hidden md:flex gap-7 mr-auto">
           <NavLink to="/discover" className={desktopLinkClass}>
             Discover
@@ -93,9 +85,7 @@ export default function AppNav({ pictureVersion }) {
           </NavLink>
         </nav>
 
-        {/* Hamburger toggle — only shown below md. ml-auto pushes it to the far
-            right (taking over the desktop nav's mr-auto role) since the <nav>
-            above is hidden here. */}
+        {/* Hamburger toggle — only shown below md (768px)*/}
         <div ref={mobileNavRef} className="md:hidden ml-auto relative">
           <button
             onClick={() => setMobileNavOpen((prev) => !prev)}
@@ -105,9 +95,7 @@ export default function AppNav({ pictureVersion }) {
             {mobileNavOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
 
-          {/* Panel with the same 4 links, stacked. Clicking a link navigates and
-              closes the panel; absolute positioning keeps it from pushing the
-              rest of the page down. */}
+          {/* Panel with the same 4 links for smaller navbar on mobile view*/}
           {mobileNavOpen && (
             <nav className="absolute right-0 top-full mt-2 w-48 bg-page border border-border rounded-xl shadow-card py-2 flex flex-col z-20">
               <NavLink

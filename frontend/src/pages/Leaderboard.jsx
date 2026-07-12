@@ -21,8 +21,7 @@ function SkeletonRow() {
 }
 
 // Turn the elo-sorted list into { entry, rank } pairs using "competition"
-// ranking: players with the same elo share a rank, and the next distinct elo
-// skips ahead (e.g. 1, 2, 2, 4). This is what makes ties show as two "#4"s.
+// ranking: players with the same elo share a rank
 function withRanks(list) {
   const ranked = [];
   list.forEach((entry, index) => {
@@ -34,18 +33,17 @@ function withRanks(list) {
 }
 
 export default function Leaderboard() {
-  const me = useUser(); // logged-in user (or null while loading); we read me.id
-  const isPro = me?.isPremium; // Pro users unlock their out-of-top-20 position
+  const me = useUser();
+  const isPro = me?.isPremium;
   const showToast = useToast();
   const navigate = useNavigate();
 
   const [scope, setScope] = useState("global"); // 'global' | 'friends'
   const [leaders, setLeaders] = useState();
-  const [meRow, setMeRow] = useState(null); // my own row + global rank (global only)
+  const [meRow, setMeRow] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Reload whenever the scope changes. In global scope we also fetch my own
-  // rank so we can pin it at the bottom if I'm not in the top 20.
+  // Reload whenever the scope changes.
   useEffect(() => {
     const load = async () => {
       setLoading(true);
@@ -110,7 +108,8 @@ export default function Leaderboard() {
           repeated on every row. rankChange is the places moved since the 1st
           of the current month (see leaderboardController.js). */}
       <p className="text-ink-muted text-sm mt-1">
-        <span className="font-medium">Change</span> shows places moved this month.
+        <span className="font-medium">Change</span> shows places moved this
+        month.
       </p>
 
       {/* Scope toggle: switch between the global and friends leaderboards. */}

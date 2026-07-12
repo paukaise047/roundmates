@@ -30,15 +30,9 @@ export default function LoginPage() {
         return;
       }
 
-      // On success we only refresh the shared session. This page sits behind
-      // PublicRouteOnly, which then forwards us based on that session: verified
-      // → /discover, unverified → /verify-email. We deliberately don't navigate
-      // here ourselves — doing so races ahead of the refresh and briefly
-      // bounces the URL through /login.
       refreshUser();
+      // No navigation, the route protection handles this
     } catch {
-      // fetch only throws on a network-level failure (backend down, offline),
-      // not on a 4xx/5xx — those are handled by the !rep.ok check above.
       showToast("Could not reach the server. Please try again.", false);
     }
   }
@@ -49,7 +43,6 @@ export default function LoginPage() {
         <h1 className="text-4xl font-bold text-center mb-10">Log In</h1>
 
         <form onSubmit={handleSubmit} className="flex flex-col">
-          {/* The two fields sit close together. */}
           <div className="flex flex-col gap-4">
             <TextField
               type="email"
@@ -64,8 +57,6 @@ export default function LoginPage() {
               required
             />
           </div>
-
-          {/* self-start keeps the link at its natural width on the left. */}
           <Link
             to="/forgot-password"
             className="self-start mt-3 text-sm text-ink-muted underline"

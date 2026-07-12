@@ -6,11 +6,6 @@ import { UserContext } from "../hooks/userHooks";
 // It fetches /api/users/me once and shares the result with all children.
 export function UserProvider({ children }) {
   const [user, setUser] = useState(null);
-  // Three-way flag, because "not logged in" and "logged in but email not
-  // verified" need different redirects:
-  //   true  → verified session (user object is loaded)
-  //   false → logged in but not verified yet
-  //   null  → not logged in (or we don't know yet)
   const [isVerified, setIsVerified] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);

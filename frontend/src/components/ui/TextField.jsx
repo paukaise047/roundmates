@@ -29,8 +29,7 @@ export default function TextField({ type = "email", error, ...rest }) {
   };
 
   // The real HTML input type for each field. 'firstname'/'lastname' aren't
-  // valid input types (they'd fall back to 'text' anyway), and 'phone' needs
-  // 'tel' so mobile browsers show the numeric keypad.
+  // valid input types (they'd fall back to 'text' anyway)
   const inputTypes = {
     email: "email",
     password: "password",

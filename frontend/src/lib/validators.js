@@ -1,20 +1,13 @@
 // Shared input validators, used by both the settings endpoints and account
-// creation. Each function takes a raw value and returns an error message
-// string when the value is invalid, or null when it is fine. Returning the
-// message (instead of true/false) lets the caller send it straight back to
-// the client.
+// creation.
 
-// Any letter, plus spaces, hyphens and apostrophes (so "Müller", "Anne-Marie"
-// and "O'Brien" all pass). \p{L} matches any Unicode letter; the "u" flag at
-// the end is what turns that escape on.
+// Any letter, plus spaces, hyphens and apostrophes
+// \p{L} matches any Unicode letter; the "u" flag at the end is what turns that escape on.
 const NAME_PATTERN = /^[\p{L} '-]+$/u;
 
-// The same shape the User model uses: something, an @, something, a dot,
-// something, with no spaces (\S means "not whitespace").
+//\S means not whitespace
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
-// An optional leading +, then digits, spaces, hyphens and parentheses.
-// {7,20} means the whole thing must be 7 to 20 characters long.
 const PHONE_PATTERN = /^\+?[0-9 ()-]{7,20}$/;
 
 export function validateName(value) {

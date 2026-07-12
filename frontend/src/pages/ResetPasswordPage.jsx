@@ -10,7 +10,6 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const showToast = useToast();
   // The reset link the backend e-mails looks like /reset-password?token=abc123,
-  // so we read that token out of the URL's query string.
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
@@ -18,11 +17,9 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   async function handleSubmit(event) {
+    // Stop reloading entire page
     event.preventDefault();
 
-    // The only check we do on the client: that the two fields match. The
-    // backend owns the real password rules (length, type) and sends back a
-    // message if they fail, so we don't duplicate that logic here.
     if (password !== confirmPassword) {
       showToast("Passwords do not match", false);
       return;
@@ -57,9 +54,7 @@ export default function ResetPasswordPage() {
     <div className="flex justify-center px-6 py-20">
       <Card className="w-full max-w-md">
         {!token ? (
-          // No token in the URL means this isn't a real reset link, so there's
-          // nothing to submit. Show a dead end instead of a form that can only
-          // fail.
+          // No token in the URL -> Render Warning
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-4">Invalid link</h1>
             <p className="text-sm text-ink-muted mb-10">

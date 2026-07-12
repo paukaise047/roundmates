@@ -3,8 +3,8 @@ import { useUser, useUserLoading, useIsVerified } from "../../hooks/userHooks";
 
 // Guards the subscription pages. Unlike ProtectedRoute, it lets a logged-in
 // user through even if their email isn't verified yet, so the redirect right
-// after verifying can land here without bouncing. Only fully logged-out
-// visitors are sent to /login.
+// after verifying can land here without bouncing.
+
 export default function SubscriptionRoute() {
   const user = useUser();
   const isVerified = useIsVerified();
