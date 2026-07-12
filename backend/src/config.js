@@ -5,8 +5,7 @@ export const MONGODB_URI =
   "mongodb+srv://<DB_USER>:<DB_PASSWORD>@<CLUSTER>.mongodb.net/roundmates";
 export const PORT = 8080;
 
-// DEMO ONLY: enables a "DEMO" button that skips the review-window wait so we can
-// walk the enter-results flow live without waiting for a timer.
+// DEMO ONLY: enables a button that skips the review-window wait for live demos.
 export const DEMO_MODE = true;
 
 export const JWT_SECRET =

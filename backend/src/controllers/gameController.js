@@ -623,9 +623,8 @@ export async function leaveGame(req, res) {
 }
 
 // POST /api/games/:id/demo-advance  (DEMO ONLY)
-// Advances one game past its current review window so we don't have to wait for
-// the timer during a live demo. Guarded by DEMO_MODE, so once demo mode is off
-// this endpoint refuses and stops being a usable shortcut.
+// Advances a game past its review window so we don't wait for the timer in a
+// live demo. Guarded by DEMO_MODE — refuses once demo mode is off.
 export async function advanceGameForDemo(req, res) {
   try {
     if (!DEMO_MODE) {

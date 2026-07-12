@@ -24,15 +24,7 @@ const roundSchema = new mongoose.Schema(
 
     teams: [{ type: mongoose.Schema.Types.ObjectId, ref: "Team" }],
 
-    // The round's single source of truth for where it is in its lifecycle.
-    //   Draft      — host is still entering results; nobody else can respond.
-    //   Review     — host submitted; first review window is open for disputes.
-    //   Disputed   — someone disputed; waiting for the host to correct it.
-    //   Recheck    — host corrected once; final review window is open.
-    //   Confirmed  — settled and accepted; this round counts towards ELO.
-    //   Unresolved — settled but still contested (disputed again, or the host
-    //                missed the correction deadline); it does NOT count for ELO.
-    // "terminal" = Confirmed or Unresolved.
+    // Where the round is in its lifeciycle
     phase: {
       type: String,
       enum: [
@@ -52,7 +44,6 @@ const roundSchema = new mongoose.Schema(
     },
 
     // Only set on a Recheck round: whether the host actually changed the score
-    // when correcting the Disputed round it replaced, or resubmitted it as-is.
     wasCorrected: {
       type: Boolean,
     },

@@ -145,8 +145,8 @@ router.post("/:id/join", requireAuth, joinGame);
  */
 router.post("/:id/leave", requireAuth, leaveGame);
 
-// DEMO ONLY: advance a game past its current review window (skips the timer wait
-// so we can show the enter-results flow live). Guarded by DEMO_MODE in the controller.
+// DEMO ONLY: advance a game past its review window, skipping the timer wait.
+// Guarded by DEMO_MODE in the controller.
 router.post("/:id/demo-advance", requireAuth, advanceGameForDemo);
 
 /**
