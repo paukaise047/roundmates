@@ -637,10 +637,9 @@ export async function getGameById(req, res) {
 }
 
 // GET /api/games/live
-// PUBLIC (no auth): returns the open, upcoming games whose spot is near Munich.
-// Used by the public landing page to show real games to visitors who aren't
-// logged in yet. Same response shape as getOpenGames so the frontend can reuse
-// its card-shaping logic.
+// PUBLIC (no auth): returns the open, upcoming games whose spot is near 
+// passed location or fallback munich. Used by the public landing page 
+// to show real games to visitors who aren't logged in yet.
 export async function getLiveGames(req, res) {
   try {
     // 0. The search center comes from optional ?lat=&lng= query params (the
@@ -654,10 +653,7 @@ export async function getLiveGames(req, res) {
         ? { latitude: lat, longitude: lng }
         : MUNICH_CENTER;
 
-    // 1. Load every open game whose start time is now or later. $gte means ">=",
-    //    so past games drop out. The $or keeps Casual games (open to anyone) plus
-    //    Elo games whose minElo–maxElo band contains a new user's 1000 ELO
-    //    ($lte = "<=", $gte = ">="). Pull in each game's spot and sort soonest-first.
+    // 1. Load every open game whose start time is now or in the future
     const sessions = await GameSession.find({
       status: "Open",
       scheduledAt: { $gte: new Date() },
