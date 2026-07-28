@@ -1,0 +1,500 @@
+# =============================================================================
+# COMPREHENSIVE .GITIGNORE
+# TypeScript + Vue + Document Database project
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Node / npm / yarn / pnpm / bun
+# -----------------------------------------------------------------------------
+node_modules/
+jspm_packages/
+bower_components/
+web_modules/
+
+# Lock file debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# npm
+.npm
+.npmrc.local
+
+# yarn v2/v3 (Berry) — uncomment if NOT using zero-installs
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+
+# pnpm
+.pnpm-store/
+
+# Bun
+bun.lockb.debug
+
+# Optional REPL history
+.node_repl_history
+
+# Output of `npm pack`
+*.tgz
+
+
+# -----------------------------------------------------------------------------
+# TypeScript
+# -----------------------------------------------------------------------------
+*.tsbuildinfo
+.tscache/
+tsconfig.tsbuildinfo
+*.d.ts.map
+
+# Compiled JS from TS (uncomment if you publish compiled output elsewhere)
+# dist/
+# build/
+# lib/
+# out/
+
+
+# -----------------------------------------------------------------------------
+# Build outputs (Vite / Vue CLI / Webpack / Rollup / Parcel / esbuild / etc.)
+# -----------------------------------------------------------------------------
+dist/
+dist-ssr/
+dist-electron/
+build/
+out/
+output/
+.output/
+.nuxt/
+.nitro/
+.vite/
+.vite-inspect/
+.rollup.cache/
+.parcel-cache/
+.cache/
+.turbo/
+.swc/
+.rspack/
+.rsbuild/
+.webpack/
+.next/
+.svelte-kit/
+.astro/
+.docusaurus/
+.vuepress/dist/
+.vitepress/dist/
+.vitepress/cache/
+
+# Source maps in production (optional — keep if you upload to Sentry etc.)
+# *.map
+
+
+# -----------------------------------------------------------------------------
+# Environment / Secrets
+# -----------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+
+# Secret files
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+secrets/
+secrets.json
+credentials.json
+service-account*.json
+*.secret
+*.private
+
+
+# -----------------------------------------------------------------------------
+# Logs
+# -----------------------------------------------------------------------------
+logs/
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+
+# -----------------------------------------------------------------------------
+# Testing / Coverage
+# -----------------------------------------------------------------------------
+coverage/
+*.lcov
+.nyc_output/
+.coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+playwright/.auth/
+cypress/videos/
+cypress/screenshots/
+cypress/downloads/
+.cypress/
+.vitest-cache/
+.jest-cache/
+jest-results/
+__snapshots__/.tmp/
+
+
+# -----------------------------------------------------------------------------
+# Document Databases (MongoDB, CouchDB, PouchDB, RavenDB, etc.)
+# -----------------------------------------------------------------------------
+# Local data directories
+data/
+db/
+database/
+mongo-data/
+mongodb-data/
+mongo-volume/
+couchdb-data/
+rethinkdb_data/
+pouchdb/
+ravendb-data/
+arangodb-data/
+
+# Dumps and backups
+dump/
+dumps/
+*.bson
+*.mongo
+*.dump
+*.dmp
+backup/
+backups/
+*.bak
+*.backup
+*.gz.dump
+
+# SQLite (in case you add it for local dev)
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Database seed scripts
+seed.js
+
+
+# -----------------------------------------------------------------------------
+# Docker / Containers
+# -----------------------------------------------------------------------------
+.dockerignore.local
+docker-compose.override.yml
+docker-compose.local.yml
+.docker/
+volumes/
+
+
+# -----------------------------------------------------------------------------
+# Cloud / Deployment / Serverless
+# -----------------------------------------------------------------------------
+.vercel/
+.netlify/
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+database-debug.log
+pubsub-debug.log
+.firebaserc.local
+.serverless/
+.sst/
+.amplify/
+amplify/.config/local-*
+amplify/mock-data/
+amplify/backend/.temp/
+.aws-sam/
+cdk.out/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terragrunt-cache/
+.pulumi/
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Render / Railway / Fly
+.render/
+.railway/
+fly.toml.local
+
+
+# -----------------------------------------------------------------------------
+# IDE / Editors
+# -----------------------------------------------------------------------------
+
+# VSCode — keep shared settings/extensions, ignore personal stuff
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+.vscode/.ropeproject
+.history/
+
+# JetBrains (WebStorm, IntelliJ, etc.)
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Sublime
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*.swn
+*~
+Session.vim
+.netrwhist
+
+# Emacs
+\#*\#
+.\#*
+*.elc
+auto-save-list
+tramp
+
+# Helix
+.helix/
+
+# Zed
+.zed/
+
+# Cursor / Windsurf / Continue / AI editors
+.cursor/
+.windsurf/
+.continue/
+
+# Generic
+*.bak
+*.tmp
+*.temp
+*.orig
+*.rej
+
+
+# -----------------------------------------------------------------------------
+# OS files
+# -----------------------------------------------------------------------------
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+Icon
+.DocumentRevisions-V100
+.fseventsd
+.TemporaryItems
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.stackdump
+
+# Linux
+.directory
+.Trash-*
+.nfs*
+
+
+# -----------------------------------------------------------------------------
+# Storybook
+# -----------------------------------------------------------------------------
+storybook-static/
+.storybook/build/
+
+
+# -----------------------------------------------------------------------------
+# Documentation generators
+# -----------------------------------------------------------------------------
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+docs/_book/
+docs/build/
+typedoc/
+api-docs/
+jsdoc-output/
+
+
+# -----------------------------------------------------------------------------
+# Linters / Formatters caches
+# -----------------------------------------------------------------------------
+.eslintcache
+.stylelintcache
+.prettiercache
+.rome/
+.biome/
+
+
+# -----------------------------------------------------------------------------
+# Electron / Tauri (if you go desktop)
+# -----------------------------------------------------------------------------
+# Electron
+release/
+app-builds/
+*.dmg
+*.exe
+*.AppImage
+*.deb
+*.rpm
+*.snap
+*.msi
+electron-builder.env
+
+# Tauri
+src-tauri/target/
+src-tauri/gen/
+src-tauri/WixTools/
+
+
+# -----------------------------------------------------------------------------
+# Mobile (Capacitor / Ionic / React Native — if added later)
+# -----------------------------------------------------------------------------
+ios/Pods/
+ios/build/
+ios/DerivedData/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+*.ipa
+.expo/
+.expo-shared/
+
+
+# -----------------------------------------------------------------------------
+# Python (in case you add scripts or ML stuff)
+# -----------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.env/
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+
+
+# -----------------------------------------------------------------------------
+# Misc tooling
+# -----------------------------------------------------------------------------
+
+# Husky
+.husky/_
+
+# Lefthook
+lefthook-local.yml
+
+# Rush
+common/temp/
+common/deploy/
+
+# Nx
+.nx/cache
+.nx/workspace-data
+
+# Bit
+.bit/
+
+# Sentry
+.sentryclirc
+
+# Localization tools (i18n)
+.i18n-cache/
+
+# Stryker mutator
+.stryker-tmp/
+
+# CodeceptJS, TestCafe
+.testcaferc.local.json
+
+# Bundler analysis
+stats.html
+bundle-stats.html
+.bundle-analyzer/
+
+# Workbox / PWA
+sw.js.map
+workbox-*.js
+workbox-*.js.map
+
+
+# -----------------------------------------------------------------------------
+# Generated / Temporary
+# -----------------------------------------------------------------------------
+tmp/
+temp/
+.tmp/
+.temp/
+.cache/
+*.pid
+*.seed
+*.pid.lock
+
+# Editor swap/lock files
+.~lock.*#
+
+# Archives (usually shouldn't be committed)
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+
+
+# -----------------------------------------------------------------------------
+# Project-specific (add yours below)
+# -----------------------------------------------------------------------------
+# /uploads/
+# /public/uploads/
+# /private/

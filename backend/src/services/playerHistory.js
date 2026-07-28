@@ -1,0 +1,73 @@
+import Team from '../models/Team.js';
+import Round from '../models/Round.js';
+
+
+import '../models/GameSession.js';
+import '../models/Spot.js';
+import '../models/User.js';
+
+// Helper functions for reading a player's game history. Several friend endpoints
+// need the same Round/Team traversal, so it lives in one place.
+
+// Returns the user's Confirmed rounds, newest first, with the teams (and their
+// players) and the game session (and its spot) populated. "limit" caps how many
+// rounds we load.
+export async function getRecentRounds(userId, limit) {
+
+  const teamIds = await Team.find({ players: userId }).distinct('_id');
+
+  const rounds = await Round.find({ teams: { $in: teamIds }, phase: 'Confirmed' })
+    .populate({ path: 'teams', populate: { path: 'players', select: 'firstName lastName elo' } })
+    .populate({ path: 'gameSession', populate: { path: 'spot' } })
+    .sort({ confirmedAt: -1 })
+    .limit(limit);
+
+  return rounds;
+}
+
+// Returns the date of the user's most recent confirmed round, or null if they
+// have never played one. We use this as the user's "last active" time, since we
+// do not track logins separately.
+export async function getLastActive(userId) {
+  const rounds = await getRecentRounds(userId, 1);
+  return rounds[0]?.confirmedAt ?? null;
+}
+
+// Returns { winRate, gamesPlayed } for a user's confirmed rounds.
+// winRate is a percentage (0-100) over rounds, or null if they never played one.
+// gamesPlayed counts distinct games (GameSessions), not rounds.
+export async function getOverallWinRate(userId) {
+
+  const teamIds = await Team.find({ players: userId }).distinct('_id');
+  const rounds = await Round.find({ teams: { $in: teamIds }, phase: 'Confirmed' })
+    .populate({ path: 'teams', select: 'side players' });
+
+  let wins = 0;
+  let losses = 0;
+  // Collect the distinct games these rounds belong to. Several
+  // rounds share one gameSession, so the Set's size is the real games-played count.
+  const uniqueGameIds = new Set();
+  for (const round of rounds) {
+    uniqueGameIds.add(String(round.gameSession));
+
+    const teamA = round.teams.find((t) => t.side === 'A');
+    const teamB = round.teams.find((t) => t.side === 'B');
+    if (!teamA || !teamB) continue;
+
+
+    const onA = teamA.players.some((p) => String(p) === String(userId));
+    const won = onA
+      ? round.scoreTeamA > round.scoreTeamB
+      : round.scoreTeamB > round.scoreTeamA;
+
+    if (won) wins += 1;
+    else losses += 1;
+  }
+
+  const total = wins + losses;
+  // null winRate (not 0) means "never played", so the UI can show a dash instead of 0%.
+  return {
+    winRate: total > 0 ? Math.round((wins / total) * 100) : null,
+    gamesPlayed: uniqueGameIds.size,
+  };
+}

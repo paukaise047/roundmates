@@ -1,0 +1,84 @@
+import express from "express";
+import requireAuth from "../middleware/authMiddleware.js";
+import { getLeaderboard, getMyRank } from "../controllers/leaderboardController.js";
+
+const router = express.Router();
+
+/**
+ * @openapi
+ * /api/leaderboard:
+ *   get:
+ *     summary: Get the leaderboard (top 20, or friends)
+ *     description: Returns players ordered from highest to lowest elo. By default this is the top 20 players overall; with scope=friends it is the logged-in user plus their accepted friends.
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: scope
+ *         schema:
+ *           type: string
+ *           enum: [global, friends]
+ *         description: "global (default): top 20 overall. friends: the logged-in user plus their accepted friends."
+ *     responses:
+ *       200:
+ *         description: The top 20 players.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: string
+ *                     description: The player's user id.
+ *                   firstName:
+ *                     type: string
+ *                   lastName:
+ *                     type: string
+ *                   elo:
+ *                     type: number
+ *       401:
+ *         description: No session token was sent, or the token is invalid or expired.
+ *       500:
+ *         description: Something went wrong while loading the leaderboard.
+ */
+router.get("/", requireAuth, getLeaderboard);
+
+/**
+ * @openapi
+ * /api/leaderboard/me:
+ *   get:
+ *     summary: Get the logged-in user's own leaderboard row and global rank
+ *     description: Returns the logged-in user's row plus their global rank (position among all players by elo). Used to pin "Your position" at the bottom of the leaderboard when the user is outside the top 20.
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: The logged-in user's row and rank.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                 firstName:
+ *                   type: string
+ *                 lastName:
+ *                   type: string
+ *                 elo:
+ *                   type: number
+ *                 rank:
+ *                   type: number
+ *                   description: The user's position among all players by elo (1 = highest).
+ *       401:
+ *         description: No session token was sent, or the token is invalid or expired.
+ *       404:
+ *         description: The user was not found.
+ *       500:
+ *         description: Something went wrong while loading the rank.
+ */
+router.get("/me", requireAuth, getMyRank);
+
+export default router;
