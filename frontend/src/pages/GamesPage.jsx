@@ -1,0 +1,436 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { BACKEND_URL, DEMO_MODE } from "../config";
+import { useUser } from "../hooks/userHooks";
+import { useToast } from "../hooks/useToast";
+import { useHostEligibility } from "../hooks/useHostEligibility";
+import {
+  formatDayTime,
+  isLiveNow,
+  eloRange,
+  bringingText,
+  withYouFlag,
+  toResultProps,
+} from "../lib/games";
+import { getCurrentLocation, distanceInKm } from "../lib/location";
+import MyGameCard from "../components/games/MyGameCard";
+import ResultCard from "../components/games/ResultCard";
+import GamesEmptyState from "../components/games/GamesEmptyState";
+import HostGameModal from "../components/games/HostGameModal";
+import EnterResultsModal from "../components/games/enter-results/EnterResultsModal";
+import ReportPlayerModal from "../components/games/ReportPlayerModal";
+import ConfirmDialog from "../components/ui/ConfirmDialog";
+
+export default function GamesPage() {
+  // The logged-in user from the shared context (null until /me resolves).
+  // We only need their id to tell which player in each game is "you".
+  const user = useUser();
+  const userId = user?.id;
+  const showToast = useToast();
+  const { eligibility, refetch: refetchEligibility } = useHostEligibility();
+
+  // States
+  const [games, setGames] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [activeGame, setActiveGame] = useState(null);
+  const [reportGame, setReportGame] = useState(null);
+  const [gameToLeave, setGameToLeave] = useState(null);
+  const [userLocation, setUserLocation] = useState(null);
+
+  // Fetch the user's games. Called once on mount and again after the modal
+  // closes so the page reflects any status changes (e.g. game finished).
+  async function loadGames() {
+    try {
+      const response = await fetch(`${BACKEND_URL}/games/mine`, {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        throw new Error("Request failed");
+      }
+      const data = await response.json();
+      setGames(data);
+    } catch {
+      // We don't need the error object itself, just show a friendly message.
+      setError("Could not load your games. Is the backend running?");
+    } finally {
+      // Runs whether the try succeeded or failed: stop showing the loader.
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    // loadGames only updates state after the awaited fetch, so it never sets
+    // state synchronously here — the lint rule can't see that across the
+    // function boundary, so we tell it this call is intentional.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadGames();
+  }, []);
+
+  // Leave the game the user confirmed in the dialog. Leaving frees their spot, so
+  // we ask first via the ConfirmDialog below — same flow as removing a friend.
+  async function confirmLeaveGame() {
+    const game = gameToLeave;
+    setGameToLeave(null); // close the dialog right away
+    try {
+      const res = await fetch(`${BACKEND_URL}/games/${game.id}/leave`, {
+        method: "POST",
+        credentials: "include", // session cookie tells the backend who is leaving
+      });
+      if (!res.ok) throw new Error("Request failed");
+      // Reload so the game we just left disappears from the list.
+      await loadGames();
+    } catch {
+      showToast("Could not leave the game. Please try again.", false);
+    }
+  }
+
+  // DEMO ONLY: advance one game past its current review window, then reload the
+  // list so its new phase shows. Lets us walk the flow live without the timer wait.
+  async function demoAdvance(gameId) {
+    try {
+      const res = await fetch(`${BACKEND_URL}/games/${gameId}/demo-advance`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Request failed");
+      await loadGames();
+    } catch {
+      showToast("Could not advance the game.", false);
+    }
+  }
+
+  // Ask the browser where the user is, once, so we can show how far each game's
+  // spot is. If the user blocks the prompt (or the browser can't provide it) we
+  // simply skip distances and the page keeps working as before.
+  useEffect(() => {
+    async function loadLocation() {
+      try {
+        const location = await getCurrentLocation();
+        setUserLocation(location);
+      } catch {
+        // No location available — leave userLocation as null.
+      }
+    }
+    loadLocation();
+  }, []);
+
+  // Distance in km from the user to a game's spot, or null if we don't have the
+  // user's location yet or the spot has no coordinates.
+  function gameDistance(game) {
+    if (!userLocation || !game.spot) {
+      return null;
+    }
+    return distanceInKm(userLocation, game.spot);
+  }
+
+  // Return a copy of the games sorted by how close their start time is to right
+  // now, closest first
+  function sortByTime(list) {
+    const now = new Date();
+    return [...list].sort(
+      (a, b) =>
+        Math.abs(new Date(a.scheduledAt) - now) -
+        Math.abs(new Date(b.scheduledAt) - now),
+    );
+  }
+
+  // Split the games into the groups the page shows.
+  // Both "Open" (still accepting players) and "Full" (all slots taken) games
+  // can be live or upcoming — include both here.
+  const openGames = games.filter(
+    (game) => game.status === "Open" || game.status === "Full",
+  );
+  // Games the host submitted results for sit in "InReview" until every round is
+  // settled.
+  const reviewGames = games
+    .filter((game) => game.status === "InReview")
+    .sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt));
+    
+  const liveGames = sortByTime(
+    openGames.filter(
+      (game) => game.status === "Full" && isLiveNow(game.scheduledAt),
+    ),
+  );
+  const upcomingGames = sortByTime(
+    openGames.filter((game) => !isLiveNow(game.scheduledAt)),
+  );
+  // Past games are all before now, so closest-to-now first means most-recent
+  // first (the newest finished game at the top).
+  const pastGames = sortByTime(
+    games.filter(
+      (game) =>
+        game.status === "Finished" || game.status === "NoResultsSubmitted",
+    ),
+  );
+
+  // Flags for the empty states below. "Active" = anything live, in review, or
+  // upcoming; "any" = that plus past games. When there's nothing active but the
+  // user has history, we show a slim prompt above Past games instead.
+  const hasActiveGames =
+    liveGames.length + reviewGames.length + upcomingGames.length > 0;
+  const hasAnyGames = hasActiveGames || pastGames.length > 0;
+
+  return (
+    <div className="max-w-content mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      {/* Header: title + subtitle on the left, a compact "Host" button on the
+          right (same row at every width). The button reads "+ Host" on phones
+          and "+ Host a game" from sm up. */}
+      <div>
+        <div className="flex justify-between items-start gap-3">
+          <div>
+            <h1 className="text-3xl font-bold">My Games</h1>
+            <p className="text-ink-muted mt-1">
+              Your upcoming and past roundnet games
+            </p>
+          </div>
+          {/* Button + limit line stacked on the right. items-end right-aligns
+              the limit text under the button so it sits on the same row as
+              the subtitle. shrink-0 keeps it from being squeezed. */}
+          <div className="shrink-0 flex flex-col items-end">
+            <button
+              onClick={() => setIsModalOpen(true)}
+              disabled={!eligibility?.canHost}
+              className="bg-green-dark text-white text-sm font-semibold py-2 px-3 sm:px-4 rounded-lg hover:opacity-90 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              + Host<span className="hidden sm:inline"> a game</span>
+            </button>
+            {/* Limit line: shown as visible text (not a hover title) because a
+                disabled button never fires hover events, so a tooltip would be
+                unreachable. */}
+            {/* Host-abuse suspension takes priority and shows regardless of
+                isPremium, since it can apply to premium hosts too. */}
+            {eligibility?.reason === "hostBanned" && (
+              <p className="text-xs text-loss mt-1 text-right">
+                Hosting disabled until{" "}
+                {new Date(eligibility.hostBannedUntil).toLocaleDateString("en-GB")}{" "}
+                — too many of your games ended without submitted results.
+              </p>
+            )}
+            {/* Only free users (isPremium false) see a limit line; premium users
+                host unlimited, so nothing shows for them. */}
+            {eligibility && eligibility.reason !== "hostBanned" && !eligibility.isPremium && (
+              eligibility.canHost ? (
+                /* max-w on mobile forces the text to wrap to two rows so it
+                   stays narrow and doesn't push the title onto two lines; the
+                   cap is removed from sm up, where there's room for one line. */
+                <p className="text-xs text-ink-muted mt-1 text-right max-w-28 sm:max-w-none">
+                  {eligibility.remaining} of {eligibility.limit} free games left this month
+                </p>
+              ) : (
+                <p className="text-xs text-loss mt-1 text-right">
+                  {/* {" "} is a literal space so there's a gap before the link. */}
+                  You’ve used all {eligibility.limit} free games this month.{" "}
+                  <Link to="/choose-subscription" className="font-semibold underline">
+                    Upgrade to Premium
+                  </Link>
+                </p>
+              )
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* While the games load (or on error) show a single line under the header
+          instead of the sections. The header above always renders, so the title
+          and Host button appear immediately. The game sections below stay hidden
+          on their own because `games` is still empty until the fetch resolves. */}
+      {loading && <p className="text-ink-muted mt-10">Loading your games…</p>}
+      {error && <p className="text-loss mt-10">{error}</p>}
+
+      {/* Nothing at all yet — the full two-card empty state. Gated on
+          !loading && !error so it doesn't flash before the games arrive. */}
+      {!loading && !error && !hasAnyGames && (
+        <GamesEmptyState
+          onHost={() => setIsModalOpen(true)}
+          canHost={eligibility?.canHost}
+        />
+      )}
+
+      {/* Live game(s) — dark green card(s). Hidden if there are none. */}
+      {liveGames.length > 0 && (
+        <section className="mt-10">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-3">
+            Live game
+          </p>
+          <div className="flex flex-col gap-5">
+            {liveGames.map((game) => (
+              <MyGameCard
+                key={game.id}
+                variant="live"
+                title={game.spot.name}
+                time={formatDayTime(game.scheduledAt)}
+                eloRange={eloRange(game)}
+                distanceKm={gameDistance(game)}
+                players={withYouFlag(game.players, userId)}
+                spot={game.spot}
+                bringing={bringingText(game)}
+                actionLabel={game.isHost ? "Enter results" : "Review results"}
+                onAction={() => setActiveGame(game)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Games in review — results submitted (24 h window) or disputed. White
+          cards so they read as "done, awaiting confirmation", not live. */}
+      {reviewGames.length > 0 && (
+        <section className="mt-10">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-3">
+            In review
+          </p>
+          <div className="flex flex-col gap-5">
+            {reviewGames.map((game) => (
+              <MyGameCard
+                key={game.id}
+                variant="upcoming"
+                title={game.spot.name}
+                time={formatDayTime(game.scheduledAt)}
+                eloRange={eloRange(game)}
+                distanceKm={gameDistance(game)}
+                players={withYouFlag(game.players, userId)}
+                spot={game.spot}
+                bringing={bringingText(game)}
+                actionLabel={
+                  game.isHost
+                    ? (() => {
+                        const windowOpen = game.rounds?.some(
+                          (r) => r.phase === "Review" || r.phase === "Recheck"
+                        );
+                        if (windowOpen) return "View results";
+                        if (game.rounds?.some((r) => r.phase === "Disputed") || game.missingRoundReported) {
+                          return "⚠ Action needed";
+                        }
+                        return "View results";
+                      })()
+                    : game.rounds?.some((r) => r.phase === "Recheck")
+                    ? "Re-Review"
+                    : "Review results"
+                }
+                onAction={() => setActiveGame(game)}
+                onDemoAdvance={DEMO_MODE ? () => demoAdvance(game.id) : undefined}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Upcoming game(s) — white card(s). */}
+      {upcomingGames.length > 0 && (
+        <section className="mt-10">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-3">
+            Upcoming game
+          </p>
+          <div className="flex flex-col gap-5">
+            {upcomingGames.map((game) => (
+              <MyGameCard
+                key={game.id}
+                variant="upcoming"
+                title={game.spot.name}
+                time={formatDayTime(game.scheduledAt)}
+                eloRange={eloRange(game)}
+                distanceKm={gameDistance(game)}
+                players={withYouFlag(game.players, userId)}
+                spot={game.spot}
+                bringing={bringingText(game)}
+                actionLabel="Leave game"
+                onAction={() => setGameToLeave(game)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Nothing coming up but there is history — slim prompt above Past games. */}
+      {!hasActiveGames && pastGames.length > 0 && (
+        <GamesEmptyState
+          compact
+          onHost={() => setIsModalOpen(true)}
+          canHost={eligibility?.canHost}
+        />
+      )}
+
+      {/* Past games — 3-column grid of result cards. */}
+      {pastGames.length > 0 && (
+        <section className="mt-10">
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-3">
+            Past games
+          </p>
+          {/* items-start so an expanded card grows taller on its own instead of
+              stretching the other two cards in its row (grid defaults to stretch). */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+            {pastGames.map((game) => {
+              const resultProps = toResultProps(game, userId);
+              return (
+                <ResultCard
+                  key={game.id}
+                  {...resultProps}
+                  onReport={() => setReportGame(resultProps)}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {/* userLocation is the user's position (or null → the map falls back to
+          Munich), so the Host map starts where they are. */}
+      <HostGameModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onCreated={() => {
+          loadGames();
+          refetchEligibility();
+        }}
+        defaultLocation={userLocation}
+      />
+      {/* Enter/Confirm results modal — shown when a live game's button is clicked. */}
+      {activeGame && (
+        <EnterResultsModal
+          open={true}
+          onClose={() => {
+            setActiveGame(null);
+            loadGames();
+          }}
+          isHost={activeGame.isHost}
+          players={activeGame.players}
+          subtitle={activeGame.spot?.name}
+          gameId={activeGame.id}
+          gameType={activeGame.gameType}
+          missingRoundReported={activeGame.missingRoundReported}
+          missingRoundReportedByMe={activeGame.missingRoundReportedByMe}
+          missingRoundComment={activeGame.missingRoundComment}
+        />
+      )}
+
+      {/* Report a player from a past game's result card. resultProps.players is
+          already shaped as [{ id, name, ... }], which is exactly what the modal
+          needs — just drop the logged-in user themselves from the list. */}
+      {reportGame && (
+        <ReportPlayerModal
+          open={true}
+          onClose={() => setReportGame(null)}
+          gameId={reportGame.id}
+          players={reportGame.players.filter((p) => p.id !== userId)}
+        />
+      )}
+
+      {/* Confirm before leaving an upcoming game. open is true whenever a game
+          is staged for leaving; cancelling just clears that state. */}
+      <ConfirmDialog
+        open={gameToLeave !== null}
+        title="Leave this game?"
+        message={
+          gameToLeave
+            ? `You'll give up your spot in the game at ${gameToLeave.spot.name}.`
+            : ""
+        }
+        confirmLabel="Leave game"
+        destructive
+        onConfirm={confirmLeaveGame}
+        onCancel={() => setGameToLeave(null)}
+      />
+    </div>
+  );
+}

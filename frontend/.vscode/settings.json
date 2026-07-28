@@ -1,0 +1,9 @@
+{
+  // Treat .css files as "Tailwind CSS" so the Tailwind IntelliSense extension
+  // validates them instead of VS Code's built-in CSS checker. The extension
+  // understands @import "tailwindcss", @theme and @apply, so those at-rules
+  // are recognized properly rather than flagged as unknown.
+  "files.associations": {
+    "*.css": "tailwindcss"
+  }
+}

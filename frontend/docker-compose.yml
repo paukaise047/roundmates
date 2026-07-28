@@ -1,0 +1,51 @@
+# Starts the whole local stack with one command:
+#   - frontend : the built React app served by nginx (this repo)
+#   - backend  : the Express API (../Backend repo)
+#   - stripe   : the Stripe CLI, forwarding webhook events to the backend
+#
+# MongoDB is NOT a service here — the app uses MongoDB Atlas (see MONGODB_URI
+# in the backend's src/config.js), so it connects out to the cloud.
+#
+# Assumes the Backend repo is checked out next to Frontend:
+#   SEBA/
+#     Frontend/   <- this file lives here
+#     Backend/
+#
+# Run it with:  docker compose up --build
+
+name: roundmates
+
+services:
+  frontend:
+    container_name: roundmates-frontend
+    build: .
+    ports:
+      # nginx serves on container port 80. We map it to host 5173 so the browser
+      # origin stays http://localhost:5173 — which is exactly what the backend's
+      # CORS origin and FRONTEND_URL expect, so nothing in the backend changes.
+      - "5173:80"
+    depends_on:
+      - backend
+
+  backend:
+    container_name: roundmates-backend
+    build: ../Backend
+    ports:
+      # The browser AND the Stripe CLI reach the API on 8080.
+      - "8080:8080"
+
+  stripe:
+    image: stripe/stripe-cli:latest
+    # Forward incoming Stripe webhook events to the backend container. On the
+    # compose network the backend is reachable by its service name, "backend".
+    # --api-key is the SAME test key as Backend/src/config.js (the canonical
+    # copy). If you change it there, change it here too — and re-derive the
+    # webhook secret (see the comment on STRIPE_WEBHOOK_SECRET in that file).
+    command:
+      - listen
+      - --api-key
+      - <YOUR_STRIPE_SECRET_KEY>
+      - --forward-to
+      - http://backend:8080/api/payments/webhook
+    depends_on:
+      - backend

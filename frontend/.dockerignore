@@ -1,0 +1,7 @@
+# Keep the build context (and final image) small and reproducible.
+# node_modules is reinstalled inside the image via "npm ci".
+node_modules
+dist
+.git
+.gitignore
+.vscode
